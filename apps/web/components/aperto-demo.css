@@ -1,10 +1,9 @@
 @reference "../app/globals.css";
 
-/* The plate holds the thumbnails in its top-left corner, 3 across at 165 by
-   110, as drawn. */
+/* The thumbnails sit in the middle of the plate, 3 across. */
 .aperto-grid {
   --aperto-radius: 6px;
-  @apply absolute top-12 left-12 grid w-[520px] max-w-[calc(100%-6rem)] grid-cols-3 gap-3;
+  @apply grid w-[600px] max-w-full grid-cols-3 gap-3;
 }
 
 .aperto-thumb {

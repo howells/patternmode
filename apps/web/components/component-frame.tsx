@@ -9,20 +9,24 @@ import { readPackageFacts } from "@/lib/package-facts";
 import "./component-frame.css";
 
 /**
- * Every component page: the name, what it does and its live demo held still
- * on a plate on the left, with the reference scrolling on its own beside it.
- * On narrow screens the two become one column under the header.
+ * Every component page, one column that scrolls under the header: the name
+ * and what it does beside the package facts, the live demo on a full-width
+ * plate, then the reference as sections, each titled on the left.
  */
 export const ComponentFrame = ({
   caption,
   children,
   demo,
+  plate = "fit",
   slug,
 }: {
   /** One line under the plate saying what to try. */
-  caption?: string;
+  caption: string;
   children: ReactNode;
   demo: ReactNode;
+  /** "fit" sizes the plate to the demo; "stage" gives a fixed 540px stage for
+      a demo that places itself absolutely, like a page with a sheet over it. */
+  plate?: "fit" | "stage";
   slug: string;
 }) => {
   const entry = findEntry(slug);
@@ -38,86 +42,72 @@ export const ComponentFrame = ({
       memoryKey={`${slug}:page`}
       tabIndex={-1}
     >
-      <header className="frame-identity">
-        <div className="frame-name">
-          <h1 className="frame-title" id="component-title">
-            {entry.name}
-          </h1>
-          <p className="frame-lead">{entry.lead}</p>
-        </div>
-        <p className="frame-package">{entry.packageName}</p>
-      </header>
+      <div className="frame-page">
+        <header className="frame-identity">
+          <div className="frame-name">
+            <Link className="frame-breadcrumb" href="/components">
+              Components
+            </Link>
+            <h1 className="frame-title" id="component-title">
+              {entry.name}
+            </h1>
+            <p className="frame-lead">{entry.lead}</p>
+          </div>
+          <dl className="package-facts">
+            <div>
+              <dt>Package</dt>
+              <dd className="package-fact-code">{entry.packageName}</dd>
+            </div>
+            <div>
+              <dt>Version</dt>
+              <dd className="package-fact-code">{facts.version}</dd>
+            </div>
+            <div>
+              <dt>Needs</dt>
+              <dd className="package-fact-code">{facts.needs.join(", ")}</dd>
+            </div>
+            <div>
+              <dt>Licence</dt>
+              <dd>{facts.licence}</dd>
+            </div>
+          </dl>
+        </header>
 
-      <div className="frame-body">
         <section aria-label={`${entry.name} demo`} className="frame-stage">
-          <div className="frame-plate">{demo}</div>
-          {caption === undefined ? null : <p className="frame-caption">{caption}</p>}
+          <div className="frame-plate" data-plate={plate}>
+            {demo}
+          </div>
+          <p className="frame-caption">{caption}</p>
         </section>
 
-        <ScrollPane
-          aria-label={`${entry.name} reference`}
-          as="section"
-          className="frame-reference"
-          memoryKey={`${slug}:reference`}
-        >
-          <div className="reference">
-            <h2 className="sr-only">Reference</h2>
-            {children}
+        {children}
 
-            <ReferenceRows
-              id="access-title"
-              lead={entry.access.intro}
-              rows={entry.access.rows}
-              title={entry.access.title}
-            />
+        <ReferenceRows
+          id="access-title"
+          lead={entry.access.intro}
+          rows={entry.access.rows}
+          title={entry.access.title}
+        />
 
-            <section aria-labelledby="package-title" className="reference-block">
-              <div className="reference-heading">
-                <h3 className="reference-title" id="package-title">
-                  Package
-                </h3>
-              </div>
-              <dl className="package-facts">
-                <div>
-                  <dt>Package</dt>
-                  <dd className="package-fact-code">{entry.packageName}</dd>
-                </div>
-                <div>
-                  <dt>Version</dt>
-                  <dd className="package-fact-code">{facts.version}</dd>
-                </div>
-                <div>
-                  <dt>Needs</dt>
-                  <dd className="package-fact-code">{facts.needs.join(", ")}</dd>
-                </div>
-                <div>
-                  <dt>Licence</dt>
-                  <dd>{facts.licence}</dd>
-                </div>
-              </dl>
-            </section>
-
-            <nav aria-labelledby="related-title" className="reference-block">
-              <div className="reference-heading">
-                <h3 className="reference-title" id="related-title">
-                  Related
-                </h3>
-              </div>
-              <ul className="related-list">
-                {related.map((item) => (
-                  <li key={item.slug}>
-                    <Link className="related-card" href={`/${item.slug}`}>
-                      <span className="related-name">{item.name}</span>
-                      <span className="related-line">{item.relatedLine}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-
-            <SiteFooter />
+        <nav aria-labelledby="related-title" className="reference-block">
+          <div className="reference-heading">
+            <h2 className="reference-title" id="related-title">
+              Related
+            </h2>
           </div>
-        </ScrollPane>
+          <ul className="related-list">
+            {related.map((item) => (
+              <li key={item.slug}>
+                <Link className="related-card" href={`/${item.slug}`}>
+                  <span className="related-name">{item.name}</span>
+                  <span className="related-line">{item.relatedLine}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <SiteFooter />
       </div>
     </ScrollPane>
   );

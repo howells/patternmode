@@ -80,6 +80,7 @@ export default function DeckPage() {
   return (
     <PackageDocs
       api={deckApi}
+      caption="Drag the top card past the threshold or fling it. The next card is already in place underneath."
       demo={<DeckDemo />}
       example={deckExample}
       installLead="Cards render their children unchanged, so use the image component your app already has."

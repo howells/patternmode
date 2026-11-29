@@ -42,7 +42,7 @@
 }
 
 .deck-side {
-  @apply flex w-[280px] max-w-full flex-col gap-4;
+  @apply flex flex-col gap-4;
 }
 
 .deck-arrows {
@@ -50,38 +50,25 @@
 }
 
 .deck-arrow {
-  @apply type-row type-mono inline-flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-md border border-[color:var(--border)] bg-[var(--card)] px-2 text-[color:var(--foreground)];
+  @apply type-row inline-flex size-11 cursor-pointer items-center justify-center rounded-lg bg-[var(--card)] shadow-[inset_0_0_0_var(--hairline)_var(--border)] text-[color:var(--foreground)];
 }
 
 .deck-arrow:focus-visible {
   @apply outline-2 outline-offset-2 outline-[color:var(--ring)];
 }
 
-.deck-hint {
-  @apply type-body m-0 text-[color:var(--muted-foreground)];
-  line-height: 21px;
-}
-
-.deck-code {
-  @apply type-row type-mono text-[color:var(--foreground)];
-}
-
-/* States and variants: small live decks, 84 by 96. They are specimens, so
-   the cards are plain chips and the back cards keep to two flat tones. */
+/* States and variants: small live decks, 84 by 96, holding the hero's
+   photographs. */
 .deck-chip-deck {
   @apply h-24 w-[84px] shrink-0;
 }
 
 .deck-chip {
-  @apply rounded-lg border-0 bg-[var(--card)] p-0 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_2px_6px_rgb(0_0_0/0.1)];
+  @apply overflow-hidden rounded-lg border-0 bg-[var(--card)] p-0 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_2px_6px_rgb(0_0_0/0.1)];
 }
 
-.deck-chip[data-tone="mid"] {
-  background: #c4b59e;
-}
-
-.deck-chip[data-tone="far"] {
-  background: #d8cfc0;
+.deck-chip-photo {
+  @apply pointer-events-none object-cover select-none;
 }
 
 .deck-chip-deck[data-disabled="true"] {
@@ -93,11 +80,11 @@
 }
 
 .deck-chip-keep {
-  @apply absolute inset-0 flex items-center justify-center rounded-[inherit] bg-[#315c4b1f] type-body text-[color:var(--accent-foreground)];
+  @apply absolute inset-0 flex items-center justify-center rounded-[inherit] bg-[#315c4bcc] type-body text-white;
 }
 
 .deck-chip-hint {
-  @apply pointer-events-none absolute top-[58px] left-[36px] text-[color:var(--muted-foreground)];
+  @apply pointer-events-none absolute top-[58px] left-[36px] text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.4)];
 }
 
 .deck-chevron {

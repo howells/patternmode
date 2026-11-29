@@ -64,10 +64,10 @@ const parquetExample = `import { Parquet } from "@patternmode/parquet";
 import "@patternmode/parquet/styles.css";
 
 const palette = [
-  { color: "#c2703e", value: 0.42, label: "Terracotta" },
-  { color: "#2d5a27", value: 0.28, label: "Forest" },
-  { color: "#1b2a4a", value: 0.18, label: "Navy" },
-  { color: "#e8b4b8", value: 0.12, label: "Blush" },
+  { color: "#315c4b", value: 0.42, label: "Evergreen" },
+  { color: "#d9a441", value: 0.28, label: "Saffron" },
+  { color: "#9b3d32", value: 0.18, label: "Oxblood" },
+  { color: "#e8dcc4", value: 0.12, label: "Linen" },
 ];
 
 <Parquet colors={palette} showLabels />`;

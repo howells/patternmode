@@ -73,6 +73,7 @@ export default function HaloPage() {
   return (
     <PackageDocs
       api={haloApi}
+      caption="Drag across the pad for saturation, up and down for lightness, and along the arc for hue."
       demo={<HaloDemo />}
       example={haloExample}
       installLead="Controlled. Hold the HSL value in state and pass it back in."

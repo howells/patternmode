@@ -16,11 +16,36 @@ import "./stacksheet-demo.css";
  * under each cell names the prop and the sheet shows what it does.
  */
 
-const Handle = () => <Sheet.Handle />;
+/** A sheet drawn small: the colour it opened on, then its title and a fact. */
+const SideContent = () => (
+  <div className="cell-sheet">
+    <span className="cell-colour" />
+    <span className="cell-bar w-14" />
+    <span className="cell-bar w-10" />
+  </div>
+);
 
-const Bars = () => (
+/** A bottom sheet drawn small: the handle, the palette, a line of text. */
+const PaletteRow = () => (
+  <div className="cell-sheet cell-sheet-row">
+    {["#315c4b", "#d9a441", "#9b3d32"].map((colour) => (
+      <span className="cell-dot" key={colour} style={{ background: colour }} />
+    ))}
+    <span className="cell-bar ml-1 w-16" />
+  </div>
+);
+
+const BottomContent = () => (
   <>
     <Sheet.Handle />
+    <PaletteRow />
+  </>
+);
+
+const Fitted = () => (
+  <>
+    <Sheet.Handle />
+    <PaletteRow />
     <div className="cell-bars">
       <span className="w-[120px]" />
       <span className="w-20" />
@@ -32,12 +57,19 @@ const Bars = () => (
 const Guides = () => (
   <>
     <Sheet.Handle />
+    <PaletteRow />
     <span className="cell-guide bottom-[78px]" />
     <span className="cell-guide bottom-11" />
   </>
 );
 
-const Empty = () => null;
+/** The page the sheet opens over: two lines of text at its top. */
+const PageLines = ({ end = false }: { end?: boolean }) => (
+  <>
+    <span className={`cell-line top-5 w-[110px] ${end ? "cell-line-end" : ""}`} />
+    <span className={`cell-line top-9 w-20 ${end ? "cell-line-end" : ""}`} />
+  </>
+);
 
 type Content = () => ReactNode;
 
@@ -76,11 +108,11 @@ const cell = (
 const SIDE_INSET: [number, number, number, number] = [10, 10, 10, 10];
 const BOTTOM_INSET: [number, number, number, number] = [10, 10, 0, 10];
 
-const RightSide = cell({ side: "right", width: 92 }, Empty, SIDE_INSET, "cell-panel");
-const LeftSide = cell({ side: "left", width: 92 }, Empty, SIDE_INSET, "cell-panel");
+const RightSide = cell({ side: "right", width: 92 }, SideContent, SIDE_INSET, "cell-panel");
+const LeftSide = cell({ side: "left", width: 92 }, SideContent, SIDE_INSET, "cell-panel");
 const BottomSheet = cell(
   { side: "bottom", snapPoints: [96] },
-  Handle,
+  BottomContent,
   BOTTOM_INSET,
   "cell-panel cell-panel-bottom",
 );
@@ -90,13 +122,13 @@ const SnapPoints = cell(
   BOTTOM_INSET,
   "cell-panel cell-panel-bottom",
 );
-const Fitted = cell(
+const FittedHeight = cell(
   { height: "fit", side: "bottom" },
-  Bars,
+  Fitted,
   BOTTOM_INSET,
   "cell-panel cell-panel-bottom",
 );
-const NonModal = cell({ side: "right", width: 92 }, Empty, SIDE_INSET, "cell-panel");
+const NonModal = cell({ side: "right", width: 92 }, SideContent, SIDE_INSET, "cell-panel");
 
 export const StacksheetVariants = () => (
   <VariantsBlock
@@ -104,24 +136,33 @@ export const StacksheetVariants = () => (
     lead="Set once on the provider, or per sheet when you open it."
   >
     <VariantCell code='side: "right", width: 420' name="Right side">
-      <RightSide />
+      <RightSide>
+        <PageLines />
+      </RightSide>
     </VariantCell>
     <VariantCell code='side: "left"' name="Left side">
-      <LeftSide />
+      <LeftSide>
+        <PageLines end />
+      </LeftSide>
     </VariantCell>
     <VariantCell code='side: "bottom"' name="Bottom sheet">
-      <BottomSheet />
+      <BottomSheet>
+        <PageLines />
+      </BottomSheet>
     </VariantCell>
     <VariantCell code="snapPoints: [0.4, 0.75]" name="Snap points">
-      <SnapPoints />
+      <SnapPoints>
+        <PageLines />
+      </SnapPoints>
     </VariantCell>
     <VariantCell code='height: "fit"' name="Fitted height">
-      <Fitted />
+      <FittedHeight>
+        <PageLines />
+      </FittedHeight>
     </VariantCell>
     <VariantCell code="modal: false, showOverlay: false" name="Non-modal">
       <NonModal>
-        <span className="cell-line top-5 w-[110px]" />
-        <span className="cell-line top-9 w-20" />
+        <PageLines />
       </NonModal>
     </VariantCell>
   </VariantsBlock>

@@ -1,4 +1,4 @@
-import { ApiTable, CodeBlock, DocsBlock } from "@/components/docs-blocks";
+import { ApiTable, CodeBlock, ReferenceSection } from "@/components/docs-blocks";
 import type { ApiSection } from "@/components/docs-blocks";
 
 import { PackageDocs } from "@/components/package-docs";
@@ -76,7 +76,7 @@ export default function VergePage() {
       slug="verge"
       variants={<VergeVariants />}
     >
-      <DocsBlock title="What it already handles">
+      <ReferenceSection id="built-in-title" title="Built in">
         <ApiTable
           sections={[
             {
@@ -123,11 +123,15 @@ export default function VergePage() {
             },
           ]}
         />
-      </DocsBlock>
-      <DocsBlock title="What you must handle: touch hit areas">
+      </ReferenceSection>
+      <ReferenceSection
+        id="hit-areas-title"
+        lead="The one thing left to you: give each control a 44px target on touch."
+        title="Touch hit areas"
+      >
         <CodeBlock>{hitAreaExample}</CodeBlock>
-      </DocsBlock>
-      <DocsBlock title="Theming">
+      </ReferenceSection>
+      <ReferenceSection id="theming-title" title="Theming">
         <ApiTable
           sections={[
             {
@@ -156,7 +160,7 @@ export default function VergePage() {
             },
           ]}
         />
-      </DocsBlock>
+      </ReferenceSection>
     </PackageDocs>
   );
 }

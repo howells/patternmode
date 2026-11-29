@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { ComponentFrame } from "@/components/component-frame";
-import { ApiTable, DocsBlock } from "@/components/docs-blocks";
+import { ApiTable, ReferenceSection } from "@/components/docs-blocks";
 import type { ApiSection } from "@/components/docs-blocks";
 import { InstallBlock } from "@/components/install-block";
 import { findEntry } from "@/lib/catalogue";
@@ -26,13 +26,13 @@ export const PackageDocs = ({
   demo,
   example,
   installLead,
-  readMore,
+  plate,
   slug,
   variants,
 }: {
   api: ApiSection[];
   /** One line under the plate saying what to try. */
-  caption?: string;
+  caption: string;
   /** Further reference blocks, after the Core API. */
   children?: ReactNode;
   demo: ReactNode;
@@ -40,8 +40,7 @@ export const PackageDocs = ({
   example: string;
   /** One line on how the component is meant to be held. */
   installLead: string;
-  /** A closing line pointing at the package README. */
-  readMore?: string;
+  plate?: "fit" | "stage";
   slug: string;
   /** The first block in the reference: states and variants, or what the component does. */
   variants?: ReactNode;
@@ -51,14 +50,17 @@ export const PackageDocs = ({
   const command = ["npm i", packageName, ...peers].join(" ");
 
   return (
-    <ComponentFrame caption={caption} demo={demo} slug={slug}>
+    <ComponentFrame caption={caption} demo={demo} plate={plate} slug={slug}>
       {variants}
       <InstallBlock command={command} example={example} lead={installLead} />
-      <DocsBlock title="Core API">
+      <ReferenceSection
+        id="api-title"
+        lead="The props you reach for first. The package README has the rest."
+        title="Core API"
+      >
         <ApiTable sections={api} />
-      </DocsBlock>
+      </ReferenceSection>
       {children}
-      {readMore === undefined ? null : <p className="read-more">{readMore}</p>}
     </ComponentFrame>
   );
 };

@@ -109,6 +109,7 @@ export default function BriolettePage() {
   return (
     <PackageDocs
       api={brioletteApi}
+      caption="Drag to spin the sphere. Select a facet to refine around it; select it again to clear."
       demo={<BrioletteDemo />}
       example={brioletteExample}
       installLead="The value is a hex string, or null when nothing is chosen."

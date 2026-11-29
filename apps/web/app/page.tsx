@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { CatalogueDrawing } from "@/components/catalogue-previews";
+import { CatalogueBento } from "@/components/catalogue-bento";
+import { FLAGSHIP_TILES } from "@/lib/bento";
 import { CopyCommand } from "@/components/copy-command";
 import { HeroSheet } from "@/components/hero-sheet";
 import { HomePane } from "@/components/home-pane";
@@ -43,29 +44,29 @@ const FACES = [
 const TYPE_ROLES = [
   { role: "type-hero", sample: "Patternmode", spec: "Hedvig 44–64" },
   { role: "type-display", sample: "Sheets that stack and step back", spec: "Hedvig 32–40" },
-  { role: "type-heading", sample: "Harewood Lane", spec: "Inter 22 / 28 · 550" },
-  { role: "type-figure", sample: "£148,920", spec: "Inter 26 / 32 · 500" },
-  { role: "type-section", sample: "Install the theme", spec: "Inter 15 / 22 · 500" },
+  { role: "type-heading", sample: "Harewood Lane", spec: "Inter 22 / 28, weight 550" },
+  { role: "type-figure", sample: "£148,920", spec: "Inter 26 / 32, weight 500" },
+  { role: "type-section", sample: "Install the theme", spec: "Inter 15 / 22, weight 500" },
   {
     role: "type-body",
     sample:
       "Paragraphs, descriptions and comments. Muted colour carries hierarchy after the role is chosen.",
-    spec: "Inter 14 / 22 · 450",
+    spec: "Inter 14 / 22, weight 450",
   },
   {
     role: "type-strong",
     sample: "View titles, group headers and actions",
-    spec: "Inter 13 / 20 · 500",
+    spec: "Inter 13 / 20, weight 500",
   },
   {
     role: "type-row",
     sample: "Rows, navigation and fields: the working size",
-    spec: "Inter 13 / 20 · 450",
+    spec: "Inter 13 / 20, weight 450",
   },
-  { role: "type-label", sample: "Updated 14 minutes ago · 12 items", spec: "Inter 12 / 16 · 450" },
+  { role: "type-label", sample: "Updated 14 minutes ago", spec: "Inter 12 / 16, weight 450" },
   {
     role: "type-row type-mono",
-    sample: "#315C4B · 1,204.50 · 0.0086",
+    sample: "#315C4B",
     spec: "Geist Mono modifier",
   },
 ];
@@ -90,8 +91,6 @@ const INSTALL_STEPS = [
   },
 ];
 
-const WIDE_TILES = new Set(["stacksheet", "tags"]);
-
 const TokenList = ({
   label,
   tokens,
@@ -101,7 +100,7 @@ const TokenList = ({
   tokens: TokenSwatch[];
   tone: "dark" | "light";
 }) => (
-  <ul aria-label={label} className="token-list" data-tone={tone}>
+  <ul aria-label={label} className={`token-list theme-${tone}`}>
     {tokens.map((token) => (
       <li className="token-row" key={token.name}>
         <span className="token-swatch" style={{ background: token.swatch }} />
@@ -124,7 +123,7 @@ const Hero = () => (
       </p>
       <div className="hero-actions">
         <CopyCommand command={THEME_COMMAND} />
-        <Link className="hero-browse" href="/#components">
+        <Link className="hero-browse" href="/components">
           Browse components
         </Link>
       </div>
@@ -212,34 +211,20 @@ const ComponentsSection = () => (
         take on whatever theme the app already has. MIT licensed.
       </p>
     </div>
-    <ul className="catalogue-grid">
-      {catalogue.map((entry) => (
-        <li
-          className="catalogue-tile"
-          data-slug={entry.slug}
-          data-wide={WIDE_TILES.has(entry.slug) ? "" : undefined}
-          key={entry.slug}
-        >
-          <Link className="catalogue-link" href={`/${entry.slug}`}>
-            <span aria-hidden="true" className="catalogue-figure">
-              <CatalogueDrawing slug={entry.slug} />
-            </span>
-            <span className="catalogue-caption">
-              <span className="catalogue-heading">
-                <span className="catalogue-name">{entry.name}</span>
-                <span className="catalogue-package">{entry.packageName}</span>
-              </span>
-              <span className="catalogue-summary">{entry.summary}</span>
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <div className="components-flagships">
+      <CatalogueBento tiles={FLAGSHIP_TILES} />
+      <Link className="components-more" href="/components">
+        <span className="components-more-name">All {catalogue.length} components</span>
+        <span className="components-more-line">
+          Filters, Swatch, Status, ScrollFrame and {catalogue.length - 6} more
+        </span>
+      </Link>
+    </div>
   </section>
 );
 
 const InstallSection = () => (
-  <section aria-labelledby="install-title" className="install-band" id="install">
+  <section aria-labelledby="install-title" className="install-band theme-dark" id="install">
     <div className="install-inner">
       <div className="section-intro">
         <h2 className="section-title" id="install-title">
@@ -258,7 +243,7 @@ const InstallSection = () => (
               <p className="install-step-description">{step.description}</p>
             </div>
             <div className="install-step-command">
-              <CopyCommand command={step.command} tone="dark" />
+              <CopyCommand command={step.command} />
               {step.note === undefined ? null : <p className="install-step-note">{step.note}</p>}
             </div>
           </li>

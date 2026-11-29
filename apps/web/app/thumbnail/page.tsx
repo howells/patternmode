@@ -97,7 +97,7 @@ const ThumbnailDemo = () => (
       { dark: false, rows: LIGHT_ROWS },
       { dark: true, rows: DARK_ROWS },
     ].map(({ dark, rows }) => (
-      <ul className="thumbnail-demo-card" data-dark={dark ? "" : undefined} key={String(dark)}>
+      <ul className={`thumbnail-demo-card ${dark ? "theme-dark" : ""}`} key={String(dark)}>
         {rows.map((row) => (
           <li className="thumbnail-demo-row" key={row.name}>
             <Thumbnail alt="" raised={row.raised} src={row.image} />
@@ -117,22 +117,22 @@ const ThumbnailVariants = () => (
     lead="Square at a fixed size by default, so a list stays even. Every value is a custom property."
   >
     <VariantCell code="default" name="Inset edge">
-      <div className="thumbnail-ground">
+      <div className="variant-ground">
         <Thumbnail alt={imageDescription} size={72} src={image} />
       </div>
     </VariantCell>
     <VariantCell code="raised" name="Inset edge with lift">
-      <div className="thumbnail-ground">
+      <div className="variant-ground">
         <Thumbnail alt={imageDescription} raised size={72} src={image} />
       </div>
     </VariantCell>
     <VariantCell code="radius={12}" name="Larger radius">
-      <div className="thumbnail-ground">
+      <div className="variant-ground">
         <Thumbnail alt={imageDescription} radius={12} size={72} src="/media/concrete-room.jpg" />
       </div>
     </VariantCell>
     <VariantCell code='fit="contain"' name="Whole picture">
-      <div className="thumbnail-ground">
+      <div className="variant-ground">
         <Thumbnail
           alt={imageDescription}
           className="thumbnail-contained"
@@ -143,7 +143,7 @@ const ThumbnailVariants = () => (
       </div>
     </VariantCell>
     <VariantCell code="size={null}" name="Sized by the picture">
-      <div className="thumbnail-ground">
+      <div className="variant-ground">
         <Thumbnail
           alt={imageDescription}
           className="thumbnail-unsized"
@@ -153,7 +153,7 @@ const ThumbnailVariants = () => (
       </div>
     </VariantCell>
     <VariantCell code="edge turns to a highlight" name="Dark mode">
-      <div className="thumbnail-ground thumbnail-ground--dark">
+      <div className="variant-ground theme-dark">
         <Thumbnail alt={imageDescription} size={72} src="/media/rammed-light.jpg" />
       </div>
     </VariantCell>
@@ -164,6 +164,7 @@ export default function ThumbnailPage() {
   return (
     <PackageDocs
       api={thumbnailApi}
+      caption="Square thumbnails in a file list, on the page and on a dark panel."
       demo={<ThumbnailDemo />}
       example={example}
       installLead="Pass src for a plain img, or children for your own media element. Needs Tailwind CSS v4."

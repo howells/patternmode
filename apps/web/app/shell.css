@@ -63,8 +63,7 @@ body.site {
 .site-header-inner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 24px;
+  gap: 16px;
   width: min(70rem, 100%);
   height: 64px;
   margin-inline: auto;
@@ -78,6 +77,10 @@ body.site {
   color: var(--foreground);
   text-decoration: none;
   border-radius: 4px;
+}
+
+.site-nav {
+  margin-left: auto;
 }
 
 .site-nav-list {
@@ -110,14 +113,63 @@ body.site {
   }
 }
 
-/* Phones: the name, then the four sections on their own row, GitHub dropped. */
+/* The icon's edge meets the column's edge; its 44px reaches past it. */
+.theme-toggle {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -14px;
+  padding: 0;
+  border-radius: 4px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .theme-toggle:hover {
+    color: var(--foreground);
+  }
+}
+
+.theme-toggle-moon,
+:root.dark .theme-toggle-sun {
+  display: none;
+}
+
+:root.dark .theme-toggle-moon {
+  display: block;
+}
+
+/* Phones: the name and the switch, then the four sections on their own row,
+   GitHub dropped. */
 @media (max-width: 39.99rem) {
   .site-header-inner {
-    flex-direction: column;
-    align-items: flex-start;
+    display: grid;
+    grid-template-areas:
+      "name toggle"
+      "nav nav";
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 0;
     height: auto;
     padding-top: 4px;
+  }
+
+  .site-name {
+    grid-area: name;
+    justify-self: start;
+  }
+
+  .site-nav {
+    grid-area: nav;
+    margin-left: 0;
+  }
+
+  .theme-toggle {
+    grid-area: toggle;
   }
 
   .site-nav-list {
@@ -140,9 +192,8 @@ body.site {
   min-height: 44px;
   overflow: hidden;
   padding-left: 16px;
-  border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--card);
+  background: var(--muted);
   color: var(--foreground);
 }
 
@@ -168,7 +219,6 @@ body.site {
   width: 44px;
   padding: 0;
   border: 0;
-  border-left: 1px solid var(--border);
   background: transparent;
   color: inherit;
   cursor: pointer;
@@ -180,27 +230,7 @@ body.site {
 
 @media (hover: hover) and (pointer: fine) {
   .copy-command-button:hover {
-    background: var(--muted);
-  }
-}
-
-.copy-command[data-tone="dark"] {
-  border-color: var(--dark-border);
-  background: var(--dark-card);
-  color: var(--dark-foreground);
-}
-
-.copy-command[data-tone="dark"] .copy-command-tool {
-  color: var(--dark-muted-foreground);
-}
-
-.copy-command[data-tone="dark"] .copy-command-button {
-  border-left-color: var(--dark-border);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .copy-command[data-tone="dark"] .copy-command-button:hover {
-    background: var(--dark-border);
+    background: color-mix(in oklab, var(--muted), var(--foreground) 5%);
   }
 }
 
@@ -259,6 +289,23 @@ body.site {
 @media (hover: hover) and (pointer: fine) {
   .site-footer-links a:hover {
     color: var(--foreground);
+  }
+}
+
+/* Phone: the links above the credit, flush left. */
+@media (max-width: 47.99rem) {
+  .site-footer {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .site-footer-links a {
+    padding-inline: 0 16px;
+  }
+
+  .site-footer-links li:last-child a {
+    margin-right: 0;
   }
 }
 

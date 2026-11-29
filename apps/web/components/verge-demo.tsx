@@ -14,7 +14,7 @@ const ROWS = [
   { hex: "#315C4B", name: "Evergreen" },
   { hex: "#D9A441", name: "Saffron" },
   { hex: "#9B3D32", name: "Oxblood" },
-  { hex: "#E1EBE5", name: "Linen" },
+  { hex: "#E8DCC4", name: "Linen" },
 ] as const;
 
 export const VergeDemo = () => (

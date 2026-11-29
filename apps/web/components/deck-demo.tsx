@@ -82,11 +82,6 @@ export const DeckDemo = () => {
             symbol="→"
           />
         </div>
-        <p className="deck-hint">
-          Drag the top card past the threshold or fling it. The next card is already in place
-          underneath.
-        </p>
-        <code className="deck-code">{'mode="cycle" visibleCount={3}'}</code>
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import type { ApiSection } from "@/components/docs-blocks";
-import { DocsBlock } from "@/components/docs-blocks";
+import { ReferenceSection } from "@/components/docs-blocks";
 
 import { PackageDocs } from "@/components/package-docs";
 import { StacksheetDemo } from "@/components/stacksheet-demo";
@@ -77,17 +77,17 @@ export default function StacksheetPage() {
   return (
     <PackageDocs
       api={stacksheetApi}
+      plate="stage"
       caption="Two sheets deep. The root sheet steps back; Back pops, Escape pops, Close clears the stack."
       demo={<StacksheetDemo />}
       example={stacksheetExample}
       installLead="Create the stack once, wrap the app in its provider, then open sheets from any component."
-      readMore="Read the package README for callbacks, snap points, accessibility, and styling details."
       slug="stacksheet"
       variants={<StacksheetVariants />}
     >
-      <DocsBlock title="Examples">
+      <ReferenceSection id="examples-title" title="Examples">
         <StacksheetExamples />
-      </DocsBlock>
+      </ReferenceSection>
     </PackageDocs>
   );
 }

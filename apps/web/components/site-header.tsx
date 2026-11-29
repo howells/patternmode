@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { MouseEvent } from "react";
 
+import { ThemeToggle } from "@/components/theme-toggle";
 import { isComponentSlug } from "@/lib/catalogue";
 import { siteNav } from "@/lib/home-sections";
 import { useActiveSection } from "@/lib/shell-store";
@@ -69,15 +70,16 @@ const currentItem = ({
 
 /**
  * One compact header for every route and every scroll position: the name on
- * the left, the contents on the right. Components stays current on all
- * thirteen component pages; on Home the current item follows the section
- * in view.
+ * the left, the contents and the light or dark switch on the right. Components stays current on the
+ * catalogue and every component page; on Home the current item follows the
+ * section in view.
  */
 export const SiteHeader = () => {
   const pathname = usePathname();
   const activeSection = useActiveSection();
   const onHome = pathname === "/";
-  const onComponent = isComponentSlug(pathname.split("/")[1] ?? "");
+  const firstSegment = pathname.split("/")[1] ?? "";
+  const onComponent = firstSegment === "components" || isComponentSlug(firstSegment);
 
   const currentId = currentItem({ activeSection, onComponent, onHome });
   // On Home the item marks the section in view; elsewhere it marks the page.
@@ -105,7 +107,7 @@ export const SiteHeader = () => {
                     className="site-nav-link"
                     href={item.href}
                     onClick={
-                      onHome
+                      onHome && item.href.startsWith("/#")
                         ? (event) => {
                             scrollHomeToSection(event, item.href);
                           }
@@ -119,6 +121,7 @@ export const SiteHeader = () => {
             ))}
           </ul>
         </nav>
+        <ThemeToggle />
       </div>
     </header>
   );

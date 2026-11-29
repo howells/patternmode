@@ -16,7 +16,7 @@ export const homeSections: HomeSectionId[] = ["theme", "type", "components", "in
 export const siteNav: SiteNavItem[] = [
   { href: "/#theme", id: "theme", label: "Theme" },
   { href: "/#type", id: "type", label: "Type" },
-  { href: "/#components", id: "components", label: "Components" },
+  { href: "/components", id: "components", label: "Components" },
   { href: "/#install", id: "install", label: "Install" },
   { external: true, href: GITHUB_URL, id: "github", label: "GitHub" },
 ];

@@ -45,12 +45,13 @@
 }
 
 /* Home's catalogue figures draw each package at small scale with the exact
-   ink, glass and photo values from the accepted Paper tiles. They're named
+   ink, glass and photo values from the accepted Paper tiles. Lines and the
+   scrim are the page's ink, so they hold in dark mode too. They're named
    here, scoped to those figures, rather than repeated as one-off classes. */
 @theme {
-  --color-fixture-line-strong: #1d1d1b24;
-  --color-fixture-line: #1d1d1b12;
-  --color-fixture-scrim: #1d1d1b0f;
+  --color-fixture-line-strong: color-mix(in oklab, var(--foreground) 14%, transparent);
+  --color-fixture-line: color-mix(in oklab, var(--foreground) 7%, transparent);
+  --color-fixture-scrim: color-mix(in oklab, var(--foreground) 6%, transparent);
   --color-fixture-ink: #1d1d1b;
   --color-fixture-clear: #fff0;
   --color-fixture-evergreen-wash: #315c4b66;
@@ -107,6 +108,34 @@ a {
 
 button {
   font: inherit;
+}
+
+/* The site doesn't load Preflight, so a button would keep the browser's
+   bevelled border and grey fill. Cleared in `base`, so a package's own
+   button styles in `components` still win. */
+@layer base {
+  button {
+    border: 0 solid;
+    background-color: transparent;
+  }
+}
+
+/* Thumbnail picks its frame from prefers-color-scheme; the site's mode is a
+   class, so the frame follows that instead (the package's supported path). */
+:root .patternmode-thumbnail {
+  --patternmode-thumbnail-frame: rgb(0 0 0 / 0.1);
+  --patternmode-thumbnail-lift: 0 1px 2px rgb(29 27 22 / 0.1), 0 4px 10px -3px rgb(29 27 22 / 0.16);
+}
+
+:root.dark .patternmode-thumbnail,
+:root .theme-dark .patternmode-thumbnail {
+  --patternmode-thumbnail-frame: rgb(255 255 255 / 0.12);
+  --patternmode-thumbnail-lift: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 10px -3px rgb(0 0 0 / 0.55);
+}
+
+:root .theme-light .patternmode-thumbnail {
+  --patternmode-thumbnail-frame: rgb(0 0 0 / 0.1);
+  --patternmode-thumbnail-lift: 0 1px 2px rgb(29 27 22 / 0.1), 0 4px 10px -3px rgb(29 27 22 / 0.16);
 }
 
 /* iOS Safari zooms into any field under 16px when it takes focus. The zoom

@@ -1,4 +1,4 @@
-import { CodeBlock } from "@/components/docs-blocks";
+import { CodeBlock, ReferenceSection } from "@/components/docs-blocks";
 
 import { CopyCommand } from "@/components/copy-command";
 
@@ -17,14 +17,8 @@ export const InstallBlock = ({
   /** One line on how the component is meant to be held. */
   lead: string;
 }) => (
-  <section aria-labelledby="install-title" className="reference-block">
-    <div className="reference-heading">
-      <h3 className="reference-title" id="install-title">
-        Install and use
-      </h3>
-      <p className="reference-lead">{lead}</p>
-    </div>
+  <ReferenceSection id="install-title" lead={lead} title="Install and use">
     <CopyCommand command={command} />
     <CodeBlock>{example}</CodeBlock>
-  </section>
+  </ReferenceSection>
 );

@@ -56,7 +56,7 @@ const StacksheetPreview = () => (
         <Cross stroke="var(--muted-foreground)" />
       </div>
       <div className="flex flex-col gap-3.5 p-4">
-        <span className="text-4xl leading-9 tracking-fixture-figure">18.90</span>
+        <span className="type-figure">18.90</span>
         <span className="flex flex-col">
           <span className="flex h-8 items-center justify-between border-b border-border type-body">
             <span className="text-muted-foreground">Swatches</span>6
@@ -335,7 +335,7 @@ const HaloPreview = () => (
       />
       <circle cx="17" cy="9.2" fill="hsl(16 80% 55%)" r="6" stroke="#fff" strokeWidth="2.5" />
     </svg>
-    <span className="type-row type-mono text-muted-foreground">16 · 48 · 69</span>
+    <span className="type-row type-mono text-muted-foreground">#D69E8A</span>
   </div>
 );
 
@@ -509,12 +509,12 @@ const FiltersPreview = () => (
       <span className="inline-flex h-7 items-center overflow-hidden rounded-md border border-border bg-card type-label">
         <span className="px-2 text-foreground">Status</span>
         <span className="border-l border-border px-2 text-muted-foreground">is any of</span>
-        <span className="border-l border-border px-2 font-medium text-foreground">Spec ready</span>
+        <span className="border-l border-border px-2 text-foreground">Spec ready</span>
       </span>
       <span className="inline-flex h-7 items-center overflow-hidden rounded-md border border-border bg-card type-label">
         <span className="px-2 text-foreground">Price</span>
         <span className="border-l border-border px-2 text-muted-foreground">is between</span>
-        <span className="border-l border-border px-2 font-medium text-foreground">400–2,000</span>
+        <span className="border-l border-border px-2 text-foreground">400–2,000</span>
       </span>
     </span>
   </div>
@@ -523,11 +523,21 @@ const FiltersPreview = () => (
 const DataGridPreview = () => (
   <div className="preview-stage flex items-center justify-center p-5">
     <span className="flex w-full flex-col overflow-hidden rounded-lg border border-border bg-card shadow-fixture-control">
-      <span className="flex h-8 items-center justify-between border-b border-border px-2.5 type-label text-muted-foreground">
-        <span>Search · Status is ready</span>
-        <span>Sort 1 · Columns</span>
+      <span className="flex h-9 items-center justify-between gap-3 border-b border-border px-2.5 type-label text-muted-foreground">
+        <span className="flex items-center gap-1.5">
+          <span className="flex h-6 w-28 items-center rounded-md border border-border px-2">
+            Search
+          </span>
+          <span className="flex h-6 items-center rounded-md border border-border px-2 whitespace-nowrap text-foreground">
+            Status is Ready
+          </span>
+        </span>
+        <span className="flex items-center gap-3">
+          <span>Sort</span>
+          <span>Columns</span>
+        </span>
       </span>
-      <span className="grid grid-cols-[1.5fr_1fr_0.8fr] border-b border-border bg-muted px-2.5 py-1.5 type-label font-medium text-muted-foreground">
+      <span className="grid grid-cols-[1.5fr_1fr_0.8fr] border-b border-border bg-muted px-2.5 py-1.5 type-label text-muted-foreground">
         <span>Item</span>
         <span>Status</span>
         <span className="text-right">Price</span>
@@ -536,6 +546,9 @@ const DataGridPreview = () => (
         ["Oak console", "Ready", "£1,800"],
         ["Walnut chair", "Draft", "£620"],
         ["Linen pendant", "Ready", "£410"],
+        ["Travertine side table", "Ordered", "£2,340"],
+        ["Bouclé lounge chair", "Ready", "£1,850"],
+        ["Fluted wall lamp", "Draft", "£290"],
       ].map(([name, status, price]) => (
         <span
           className="grid grid-cols-[1.5fr_1fr_0.8fr] border-b border-border px-2.5 py-1.5 type-label last:border-b-0"

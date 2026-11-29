@@ -1,24 +1,32 @@
 "use client";
 
 import { Deck } from "@patternmode/deck";
+import Image from "next/image";
 import type { ComponentProps, ReactNode } from "react";
 
 import { VariantCell, VariantsBlock } from "@/components/variant-cells";
 import "@patternmode/deck/styles.css";
 import "./deck-demo.css";
 
-const TONES = ["front", "mid", "far"] as const;
+/** The three photographs a specimen deck holds, front to back. */
+const FRONT_PHOTO = "/media/warm-chamber.jpg";
+const PHOTOS = [FRONT_PHOTO, "/media/concrete-room.jpg", "/media/slit-window.jpg"];
+
+const ChipPhoto = ({ src }: { src: string }) => (
+  <Image alt="" className="deck-chip-photo" draggable={false} fill sizes="84px" src={src} />
+);
 
 const Chips = ({
   children,
   ...props
 }: {
-  children?: (tone: (typeof TONES)[number]) => ReactNode;
+  children?: ReactNode;
 } & Omit<ComponentProps<typeof Deck>, "children" | "className">) => (
   <Deck className="deck-chip-deck" peekOffset={6} rotation={0} scaleStep={0.05} {...props}>
-    {TONES.map((tone) => (
-      <Deck.Card className="deck-chip" data-tone={tone} key={tone}>
-        {children?.(tone)}
+    {PHOTOS.map((src) => (
+      <Deck.Card className="deck-chip" key={src}>
+        <ChipPhoto src={src} />
+        {children}
       </Deck.Card>
     ))}
   </Deck>
@@ -53,7 +61,9 @@ export const DeckVariants = () => (
     </VariantCell>
     <VariantCell code='mode="finite", Deck.Empty' name="Runs out">
       <Deck aria-label="Finished deck" className="deck-chip-deck" index={1} mode="finite">
-        <Deck.Card className="deck-chip">{null}</Deck.Card>
+        <Deck.Card className="deck-chip">
+          <ChipPhoto src={FRONT_PHOTO} />
+        </Deck.Card>
         <Deck.Empty>
           <div className="deck-chip-empty">No cards left</div>
         </Deck.Empty>

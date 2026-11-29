@@ -1,17 +1,9 @@
 @reference "../app/globals.css";
 
-.docs-block {
-  @apply flex flex-col gap-4;
-}
-
-.docs-header h3 {
-  @apply m-0 type-section;
-}
-
 /* Code keeps its lines whole and scrolls sideways rather than wrapping. */
 .code-block {
-  @apply m-0 overflow-x-auto rounded-[12px] bg-[var(--dark-background)] px-5 py-4 type-row type-mono leading-[21px] whitespace-pre text-[var(--dark-foreground)];
-  scrollbar-color: var(--dark-border) transparent;
+  @apply m-0 overflow-x-auto rounded-[12px] bg-muted px-5 py-4 type-row type-mono leading-[21px] whitespace-pre text-foreground;
+  scrollbar-color: var(--border) transparent;
   scrollbar-width: thin;
 }
 
@@ -19,17 +11,17 @@
   font: inherit;
 }
 
-/* The API reads like the keyboard rows below it: hairline-ruled rows, the
-   name in mono, its type and default quieter, what it does underneath. */
+/* The API reads like the keyboard rows: hairline-ruled rows, the name and
+   its type in mono on the left, what it does beside them. */
 .api-list {
-  @apply flex flex-col gap-8;
+  @apply flex flex-col gap-10;
 }
 
 .api-section-header {
   @apply flex flex-col gap-1 pb-3;
 }
 
-.api-section-header h4 {
+.api-section-header h3 {
   @apply m-0 type-strong type-mono;
 }
 
@@ -42,12 +34,18 @@
 }
 
 .prop-row {
-  @apply flex flex-col gap-1 py-3;
-  border-top: 1px solid var(--border);
+  @apply grid gap-x-6 gap-y-1 py-3;
+  grid-template-columns: 232px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+}
+
+.prop-row + .prop-row {
+  border-top: var(--hairline) solid var(--border);
 }
 
 .prop-row dt {
   @apply flex items-baseline gap-2 type-row type-mono text-foreground;
+  grid-column: 1;
 }
 
 .prop-required {
@@ -59,7 +57,8 @@
 }
 
 .prop-signature {
-  @apply flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1;
+  @apply flex flex-col gap-1;
+  grid-column: 1;
 }
 
 .prop-type,
@@ -73,6 +72,20 @@
 }
 
 .prop-description {
-  @apply pt-1 type-body text-muted-foreground;
+  @apply type-body text-muted-foreground;
+  grid-column: 2;
+  grid-row: 1 / span 2;
   text-wrap: pretty;
+}
+
+@media (max-width: 63.99rem) {
+  .prop-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .prop-description {
+    grid-column: 1;
+    grid-row: auto;
+    padding-top: 4px;
+  }
 }

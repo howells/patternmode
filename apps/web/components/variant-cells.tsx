@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { ReferenceSection } from "@/components/docs-blocks";
+
 /**
  * The reference's "States and variants": each cell is a live specimen on a
  * quiet inset, named, with the prop that produces it. The stage keeps the
@@ -16,15 +18,9 @@ export const VariantsBlock = ({
   lead: string;
   title?: string;
 }) => (
-  <section aria-labelledby={id} className="reference-block">
-    <div className="reference-heading">
-      <h3 className="reference-title" id={id}>
-        {title}
-      </h3>
-      <p className="reference-lead">{lead}</p>
-    </div>
+  <ReferenceSection id={id} lead={lead} title={title}>
     <ul className="variant-cells">{children}</ul>
-  </section>
+  </ReferenceSection>
 );
 
 export const VariantCell = ({
