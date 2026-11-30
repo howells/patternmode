@@ -44,9 +44,14 @@
   max-width: 640px;
 }
 
+/* A 44px target; the negative margin keeps the 20px line in its place. */
 .frame-breadcrumb {
   @apply type-row;
+  display: inline-flex;
+  align-items: center;
   align-self: flex-start;
+  min-height: 44px;
+  margin-block: -12px;
   color: var(--muted-foreground);
   text-decoration: none;
 }
