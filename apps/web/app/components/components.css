@@ -1,0 +1,69 @@
+@reference "../globals.css";
+
+/* The catalogue page: one column under the header, the title above the
+   bento. */
+.components-pane {
+  position: relative;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  outline: none;
+}
+
+.components-page {
+  display: flex;
+  flex-direction: column;
+  gap: 56px;
+  width: var(--inner);
+  margin-inline: auto;
+  padding-top: 48px;
+}
+
+.components-title {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 40px;
+}
+
+.components-name {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 560px;
+}
+
+.components-heading {
+  @apply type-hero;
+  margin: 0;
+}
+
+.components-lead {
+  @apply type-body;
+  margin: 0;
+  color: var(--muted-foreground);
+}
+
+.components-count {
+  @apply type-row;
+  flex-shrink: 0;
+  margin: 0;
+  color: var(--muted-foreground);
+}
+
+.components-page > .site-footer {
+  padding-bottom: calc(40px + env(safe-area-inset-bottom));
+}
+
+@media (max-width: 47.99rem) {
+  .components-page {
+    gap: 32px;
+    padding-top: 28px;
+  }
+
+  .components-title {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+}

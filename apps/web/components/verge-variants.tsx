@@ -72,7 +72,7 @@ export const VergeVariants = () => (
 
     <VariantCell code="@media (hover: none)" name="Always visible, 48px targets">
       <Verge.Root className="vv-row vv-touch">
-        <span className="vv-name">On a touch screen</span>
+        <span className="vv-name">Touch</span>
         <Verge.Slot visible>
           <RowAction action="edit" />
           <RowAction action="more" />

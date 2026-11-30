@@ -37,7 +37,3 @@
 .halo-demo-readout dd {
   @apply m-0 type-row type-mono text-foreground tabular-nums;
 }
-
-.halo-demo-readout p {
-  @apply m-0 type-body text-muted-foreground;
-}

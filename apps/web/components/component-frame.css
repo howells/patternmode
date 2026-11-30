@@ -1,182 +1,176 @@
 @reference "../app/globals.css";
 
 /* ══ Component frame ════════════════════════════════════════════════════════
-   Identity and the demo plate stay put on the left; the reference scrolls on
-   its own in a 368px column on the right. Below 1024px the page is one column
-   that scrolls under the header. */
+   One column that scrolls under the header: the name beside the package
+   facts, the demo on a full-width plate, then the reference as sections
+   titled on the left. Below 1024px each section stacks. */
 
 /* Every pane is positioned, so nothing absolutely placed inside it (a live
    region, a sheet drawing) can escape to the document and make it scroll. */
 .frame,
-.frame-plate,
-.frame-reference {
+.frame-plate {
   position: relative;
 }
 
 .frame {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   outline: none;
 }
 
+.frame-page {
+  display: flex;
+  flex-direction: column;
+  gap: 112px;
+  width: var(--inner);
+  margin-inline: auto;
+  padding-top: 48px;
+}
+
+/* Identity: name, lead and a way back on the left; the facts on the right. */
 .frame-identity {
   display: flex;
-  flex-shrink: 0;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 40px;
-  width: var(--inner);
-  padding-top: 24px;
-  padding-bottom: 28px;
+  gap: 64px;
 }
 
 .frame-name {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
   min-width: 0;
-  max-width: 720px;
+  max-width: 640px;
+}
+
+.frame-breadcrumb {
+  @apply type-row;
+  align-self: flex-start;
+  color: var(--muted-foreground);
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .frame-breadcrumb:hover {
+    color: var(--foreground);
+  }
 }
 
 .frame-title {
-  @apply type-display;
+  @apply type-hero;
   margin: 0;
 }
 
 .frame-lead {
   @apply type-body;
-  max-width: 640px;
   margin: 0;
-  line-height: 20px;
-  color: var(--muted-foreground);
   text-wrap: pretty;
 }
 
-.frame-package {
-  @apply type-row type-mono;
-  flex-shrink: 0;
+.package-facts {
+  flex: 0 0 360px;
   margin: 0;
-  line-height: 20px;
 }
 
-.frame-body {
+.package-facts div {
   display: flex;
-  flex: 1 1 0;
-  gap: 32px;
-  width: var(--inner);
-  min-height: 0;
-  padding-bottom: 32px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 32px;
 }
 
+.package-facts dt {
+  @apply type-row;
+  color: var(--muted-foreground);
+}
+
+.package-facts dd {
+  @apply type-row;
+  margin: 0;
+  text-align: right;
+}
+
+.package-facts .package-fact-code {
+  @apply type-mono;
+}
+
+/* The demo's ground: a quiet inset that fits the demo, with room around it
+   so a small control isn't lost in a large field. A stage plate is a fixed
+   540px for demos that place themselves absolutely. */
 .frame-stage {
   display: flex;
-  flex: 0 1 720px;
   flex-direction: column;
-  justify-content: safe center;
   gap: 16px;
-  min-width: 0;
-  height: 100%;
+  margin-top: -56px;
 }
 
-/* The demo's ground: a quiet inset as tall as the frame allows, up to 540px.
-   Each demo lays itself out inside; one taller than the plate scrolls rather
-   than spilling over the caption. */
 .frame-plate {
   display: flex;
-  flex: 0 1 540px;
   flex-direction: column;
   align-items: center;
   justify-content: safe center;
-  min-height: 0;
-  padding: 40px;
+  min-height: 360px;
+  padding: 72px 40px;
   overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
   border-radius: 12px;
   background: var(--muted);
 }
 
+.frame-plate[data-plate="stage"] {
+  height: 540px;
+  padding: 40px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .frame-caption {
   @apply type-body;
-  flex-shrink: 0;
   margin: 0;
   color: var(--muted-foreground);
 }
 
-.frame-reference {
-  flex: 0 0 368px;
-  height: 100%;
-  min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-left: 24px;
-  border-left: 1px solid var(--border);
-  scrollbar-color: var(--border) transparent;
-  scrollbar-width: thin;
-}
-
-/* 328px of reading column, 15px clear of the scroll track. */
-.reference {
-  display: flex;
-  flex-direction: column;
-  gap: 40px;
-  padding-right: 16px;
-}
-
-.reference > .docs-block,
-.reference > .reference-block {
-  padding-top: 32px;
-  border-top: 1px solid var(--border);
-}
-
-.reference > h2 + .docs-block,
-.reference > h2 + .reference-block {
-  padding-top: 0;
-  border-top: 0;
-}
-
+/* A reference section: title and lead in a 280px column, content beside.
+   Space separates the sections; nothing is ruled between them. */
 .reference-block {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
+  gap: 64px;
 }
 
 .reference-heading {
   display: flex;
+  flex: 0 0 280px;
   flex-direction: column;
   gap: 12px;
-  margin-bottom: 8px;
 }
 
 .reference-title {
-  @apply type-section;
+  @apply type-display;
   margin: 0;
 }
 
 .reference-lead {
   @apply type-body;
   margin: 0;
-  line-height: 21px;
   color: var(--muted-foreground);
+  text-wrap: pretty;
 }
 
-.read-more {
-  @apply type-body;
-  max-width: 62ch;
-  margin: -24px 0 0;
-  line-height: 21px;
-  color: var(--muted-foreground);
+.reference-content {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
 }
 
 /* States and variants: a live specimen on a quiet inset, then its name and
    the prop that makes it. */
 .variant-cells {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 32px 16px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -186,6 +180,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
 }
 
 .variant-preview {
@@ -194,8 +189,8 @@
   align-items: center;
   justify-content: center;
   gap: 16px;
-  min-height: 160px;
-  padding: 24px;
+  height: 192px;
+  padding: 20px;
   overflow: hidden;
   border-radius: 12px;
   background: var(--muted);
@@ -205,6 +200,27 @@
   min-width: 0;
 }
 
+/* A specimen on a card instead of the quiet inset: it fills the whole
+   preview, bleeding over its 20px padding. With `theme-dark` the card is the
+   dark theme's, whatever the page does. */
+.variant-ground {
+  display: flex;
+  flex: 0 0 calc(100% + 40px);
+  align-self: stretch;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  margin: -20px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 var(--hairline) var(--border);
+}
+
+/* A dark ground sits a step below the page, so it still reads as a dark
+   surface when the page is dark too. */
+.variant-ground.theme-dark {
+  background: var(--sidebar);
+}
+
 .variant-caption {
   display: flex;
   flex-direction: column;
@@ -212,7 +228,7 @@
 }
 
 .variant-name {
-  @apply type-body;
+  @apply type-strong;
   margin: 0;
 }
 
@@ -223,36 +239,30 @@
 }
 
 /* Keyboard and accessibility, and features: the name, then what it does,
-   the same shape as the API rows. */
+   with a hairline only between rows. */
 .reference-rows {
   margin: 0;
 }
 
 .reference-row {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 4px 24px;
   padding-block: 12px;
 }
 
-.reference-row:first-child {
-  padding-top: 0;
-}
-
 .reference-row + .reference-row {
-  border-top: 1px solid var(--border);
+  border-top: var(--hairline) solid var(--border);
 }
 
 .reference-key {
-  @apply type-row;
-  line-height: 21px;
+  @apply type-strong;
 }
 
 .reference-value {
   @apply type-body;
   min-width: 0;
   margin: 0;
-  line-height: 21px;
   color: var(--muted-foreground);
   text-wrap: pretty;
 }
@@ -262,161 +272,95 @@
   @apply type-mono;
 }
 
-.package-facts {
-  margin: 0;
-}
-
-.package-facts div:last-child {
-  border-bottom: 0;
-}
-
-.package-facts div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 40px;
-  border-bottom: 1px solid var(--border);
-}
-
-.package-facts dt {
-  @apply type-body;
-  color: var(--muted-foreground);
-}
-
-.package-facts dd {
-  @apply type-body;
-  margin: 0;
-  text-align: right;
-}
-
-.package-facts .package-fact-code {
-  @apply type-row type-mono;
-}
-
-/* Related: rows like the rest of the reference, each a link to its page. */
+/* Related: a card per package, each a link to its page. */
 .related-list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.related-list li + li {
-  border-top: 1px solid var(--border);
-}
-
 .related-card {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding-block: 12px;
+  gap: 4px;
+  height: 100%;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: var(--muted);
   color: var(--foreground);
   text-decoration: none;
 }
 
-.related-list li:first-child .related-card {
-  padding-top: 0;
-}
-
 .related-name {
-  @apply type-row;
-  line-height: 21px;
+  @apply type-strong;
 }
 
 .related-line {
   @apply type-body;
-  line-height: 21px;
   color: var(--muted-foreground);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .related-card:hover .related-name {
-    text-decoration: underline;
-    text-decoration-color: color-mix(in oklab, var(--foreground) 32%, transparent);
-    text-underline-offset: 3px;
+  .related-card:hover {
+    background: color-mix(in oklab, var(--muted), var(--foreground) 4%);
   }
 }
 
-.reference .site-footer {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0;
-  padding-top: 0;
+.related-card:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
-.reference .site-footer-links a {
-  padding-inline: 0 16px;
+.frame-page > .site-footer {
+  margin-top: -48px;
+  padding-bottom: calc(40px + env(safe-area-inset-bottom));
 }
 
 @media (max-width: 63.99rem) {
-  .frame {
-    display: block;
-    overflow-x: hidden;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+  .frame-page {
+    gap: 72px;
+    padding-top: 28px;
   }
 
   .frame-identity {
-    align-items: flex-start;
     flex-direction: column;
-    gap: 8px;
-    margin-inline: auto;
-    padding-top: 28px;
-    padding-bottom: 24px;
+    align-items: stretch;
+    gap: 24px;
   }
 
-  .frame-title {
-    font-size: 40px;
-    line-height: 48px;
-  }
-
-  .frame-body {
-    flex-direction: column;
-    gap: 40px;
-    margin-inline: auto;
-    padding-bottom: 0;
-  }
-
-  .frame-stage,
-  .frame-reference {
+  .package-facts {
     flex: none;
-    height: auto;
-    overflow: visible;
   }
 
   .frame-plate {
-    flex: none;
+    min-height: 280px;
+    padding: 40px 20px;
+  }
+
+  .frame-plate[data-plate="stage"] {
+    height: auto;
     min-height: 420px;
     padding: 32px 20px;
     overflow: visible;
   }
 
-  .frame-reference {
-    padding-left: 0;
-    border-left: 0;
+  .reference-block {
+    flex-direction: column;
+    gap: 20px;
   }
 
-  .reference {
-    padding-right: 0;
+  .reference-heading {
+    flex: none;
   }
 
-  .reference > h2 + .docs-block,
-  .reference > h2 + .reference-block {
-    padding-top: 32px;
-    border-top: 1px solid var(--border);
-  }
-}
-
-/* Short laptops (1280 by 720): tighten the frame's own spacing. */
-@media (min-width: 64rem) and (max-height: 47.5rem) {
-  .frame-identity {
-    padding-top: 16px;
-    padding-bottom: 20px;
+  .reference-row {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .frame-body {
-    padding-bottom: 24px;
+  .related-list {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

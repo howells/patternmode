@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { ThemeProvider } from "next-themes";
 import type { ReactNode } from "react";
 
 import "./globals.css";
@@ -13,7 +14,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#fbfbf9",
+  // The browser bar takes the page's ground; it follows the system, since a
+  // reader's own choice lives on the client.
+  themeColor: [
+    { color: "#fbfbf9", media: "(prefers-color-scheme: light)" },
+    { color: "#111418", media: "(prefers-color-scheme: dark)" },
+  ],
   viewportFit: "cover",
 };
 
@@ -24,13 +30,16 @@ export const viewport: Viewport = {
  */
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en-GB">
+    // next-themes sets the mode class on <html> before React hydrates.
+    <html lang="en-GB" suppressHydrationWarning>
       <body className="site">
-        <a className="skip-link" href="#content">
-          Skip to content
-        </a>
-        <SiteHeader />
-        <div className="site-main">{children}</div>
+        <ThemeProvider attribute="class" disableTransitionOnChange>
+          <a className="skip-link" href="#content">
+            Skip to content
+          </a>
+          <SiteHeader />
+          <div className="site-main">{children}</div>
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -10,12 +10,6 @@ import "@patternmode/briolette/styles.css";
 import "@patternmode/swatch/styles.css";
 import "./briolette-demo.css";
 
-const NOTES = [
-  { key: "Drag", note: "Spin the sphere" },
-  { key: "Select", note: "Choose a facet and refine around it" },
-  { key: "Again", note: "Select the pinned facet to clear" },
-] as const;
-
 /** The facet the design shows picked, so the sphere opens refined around it. */
 const STARTING_COLOR = "#A97C4F";
 
@@ -43,20 +37,6 @@ export const BrioletteDemo = () => {
           <output>{color === null ? "—" : color.toUpperCase()}</output>
         </div>
       </div>
-      <div className="briolette-demo-notes">
-        <dl>
-          {NOTES.map(({ key, note }) => (
-            <div key={key}>
-              <dt>{key}</dt>
-              <dd>{note}</dd>
-            </div>
-          ))}
-        </dl>
-        <p>
-          At rest the 80 facets span every hue around the equator and every lightness from pole to
-          pole.
-        </p>
-      </div>
     </div>
   );
 };
@@ -80,14 +60,14 @@ export const BrioletteVariants = () => (
     id="briolette-variants-title"
     lead="Cut it coarse at 20 facets or fine at 320, and set how much of the seams show."
   >
-    <VariantCell code='density="base"' name="80 facets">
-      <BrioletteVariant density="base" />
+    <VariantCell code='density="coarse"' name="20 facets">
+      <BrioletteVariant density="coarse" showValue={false} />
     </VariantCell>
-    <VariantCell code="showValue={false}" name="Without the hex readout">
-      <BrioletteVariant showValue={false} />
+    <VariantCell code='density="fine"' name="320 facets">
+      <BrioletteVariant density="fine" showValue={false} />
     </VariantCell>
     <VariantCell code="seamColor, seamOpacity" name="On a dark surface">
-      <div className="briolette-demo-ground">
+      <div className="variant-ground theme-dark">
         <BrioletteVariant seamOpacity={0.6} showValue={false} />
       </div>
     </VariantCell>

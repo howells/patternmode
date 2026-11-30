@@ -1,0 +1,161 @@
+@reference "../app/globals.css";
+
+/* ══ Catalogue bento ════════════════════════════════════════════════════════
+   Four columns of 268px tiles on a 1120px page. Big tiles take two columns
+   and two rows, wide tiles two columns. Each tile is one quiet plate: the
+   drawing above, the name and a line inside the plate's foot. On a phone the
+   small tiles pair up and show their name alone. */
+
+.bento {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 300px;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bento-tile[data-size="big"] {
+  grid-row: span 2;
+  grid-column: span 2;
+}
+
+.bento-tile[data-size="wide"] {
+  grid-column: span 2;
+}
+
+.bento-link {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--muted);
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.bento-link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.bento-figure {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* The drawings were made for a fixed stage. Big and wide tiles let the
+   stage fill the figure; small tiles keep it at the size it was drawn for. */
+.bento-figure .preview-stage {
+  flex: none;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  background: transparent;
+}
+
+.bento-tile[data-size="small"] .bento-figure .preview-stage {
+  width: 268px;
+  height: 236px;
+}
+
+/* Stacksheet's drawing dims the page behind its sheets. In a tile the dimmed
+   page is the whole plate, so the tile takes the scrim's tone instead. */
+.bento-tile[data-slug="stacksheet"] .bento-link {
+  background: linear-gradient(var(--color-fixture-scrim), var(--color-fixture-scrim)), var(--muted);
+}
+
+.bento-tile[data-slug="stacksheet"] .bento-figure .bg-fixture-scrim {
+  display: none;
+}
+
+/* Aperto's figure is the open viewer, so its stage is the dark surround. */
+.bento-tile[data-slug="aperto"] .bento-figure {
+  background: var(--color-fixture-ink);
+}
+
+.bento-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 20px 18px;
+}
+
+.bento-tile[data-size="big"] .bento-caption {
+  padding: 4px 24px 22px;
+}
+
+.bento-name {
+  @apply type-section;
+}
+
+.bento-line {
+  @apply type-body;
+  color: var(--muted-foreground);
+}
+
+.bento-tile[data-size="small"] .bento-line {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bento-link {
+    transition: background-color 150ms ease;
+  }
+
+  .bento-link:hover {
+    background: color-mix(in oklab, var(--muted), var(--foreground) 4%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bento-link {
+    transition: none;
+  }
+}
+
+/* Phone: two columns. Big tiles take the width at 420px tall, wide tiles
+   take the width, and small tiles pair up at a smaller drawing. */
+@media (max-width: 47.99rem) {
+  .bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: auto;
+    gap: 12px;
+  }
+
+  .bento-tile[data-size="big"] {
+    grid-row: auto;
+    height: 440px;
+  }
+
+  .bento-tile[data-size="wide"] {
+    height: 300px;
+  }
+
+  .bento-tile[data-size="small"] {
+    height: 196px;
+  }
+
+  .bento-tile[data-size="small"] .bento-figure .preview-stage {
+    zoom: 0.62;
+  }
+
+  .bento-caption,
+  .bento-tile[data-size="big"] .bento-caption {
+    padding: 0 16px 14px;
+  }
+
+  .bento-tile[data-size="small"] .bento-line {
+    display: none;
+  }
+}

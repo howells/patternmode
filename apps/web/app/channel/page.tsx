@@ -165,6 +165,7 @@ export default function ChannelPage() {
   return (
     <PackageDocs
       api={channelApi}
+      caption="A lightness track, a temperature track with named ends, and a two-handle range."
       demo={<ChannelDemo />}
       example={channelExample}
       installLead="Update local state on every move. Run expensive work in onValueCommitted."

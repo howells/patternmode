@@ -42,9 +42,6 @@ export const HaloDemo = () => {
             <dd>{Math.round(color.l)}</dd>
           </div>
         </dl>
-        <p>
-          Drag across the pad for saturation, up and down for lightness. Drag along the arc for hue.
-        </p>
       </div>
     </div>
   );

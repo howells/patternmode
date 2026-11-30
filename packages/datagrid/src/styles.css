@@ -769,8 +769,10 @@
     @apply line-clamp-3;
   }
 
+  /* The cell is nowrap; clamped text has to wrap again, or a long line runs
+     out of the cell with no ellipsis and never measures as cut. */
   .patternmode-datagrid-cell-text {
-    @apply break-words;
+    @apply break-words whitespace-normal;
   }
 
   .patternmode-datagrid-cell-text__trigger {

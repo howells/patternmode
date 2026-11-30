@@ -79,6 +79,7 @@ export default function StatusPage() {
   return (
     <PackageDocs
       api={statusApi}
+      caption="Not measured, then 0 to 100 in quarters. Below, the same marks in a task list."
       demo={<StatusDemo />}
       example={statusExample}
       installLead="Pass a value or a named status. Add a label whenever the mark carries meaning on its own."

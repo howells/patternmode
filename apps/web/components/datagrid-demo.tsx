@@ -213,7 +213,7 @@ const COLUMNS: DataGridColumnDef<SpecRow>[] = [
       </DataGridCellText>
     ),
     header: "Specification",
-    meta: { hideOnPhone: true, width: "260px" },
+    meta: { hideOnPhone: true, width: "204px" },
   },
   {
     accessorKey: "price",

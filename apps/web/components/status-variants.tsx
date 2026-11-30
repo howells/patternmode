@@ -29,13 +29,23 @@ export const StatusVariants = () => (
       ))}
     </VariantCell>
     <VariantCell code="color, trackColor" name="Your own colours">
-      <div className="status-ground">
-        <StatusMark color="#9b3d32" size="lg" trackColor="#efe2dc" value={25} />
-        <StatusMark color="#d9a441" size="lg" trackColor="#f3ead6" value={75} />
+      <div className="variant-ground">
+        <StatusMark
+          color="#9b3d32"
+          size="lg"
+          trackColor="color-mix(in oklab, #9b3d32 18%, transparent)"
+          value={25}
+        />
+        <StatusMark
+          color="#d9a441"
+          size="lg"
+          trackColor="color-mix(in oklab, #d9a441 22%, transparent)"
+          value={75}
+        />
       </div>
     </VariantCell>
     <VariantCell code="--patternmode-status-surface" name="On a dark card">
-      <div className="status-ground status-ground--dark">
+      <div className="variant-ground theme-dark">
         <StatusMark color="#7fa898" size="lg" trackColor="#3a3935" value={50} />
         <StatusMark color="#a3a199" size="lg" status="null" />
       </div>

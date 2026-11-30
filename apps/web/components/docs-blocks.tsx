@@ -19,7 +19,33 @@ export interface ApiSection {
 }
 
 /**
- * A titled block of named rows, each beside what it does: the keyboard and
+ * One section of a component's reference: its title and lead on the left,
+ * the content beside them.
+ */
+export const ReferenceSection = ({
+  children,
+  id,
+  lead,
+  title,
+}: {
+  children: ReactNode;
+  id: string;
+  lead?: string;
+  title: string;
+}) => (
+  <section aria-labelledby={id} className="reference-block">
+    <div className="reference-heading">
+      <h2 className="reference-title" id={id}>
+        {title}
+      </h2>
+      {lead === undefined ? null : <p className="reference-lead">{lead}</p>}
+    </div>
+    <div className="reference-content">{children}</div>
+  </section>
+);
+
+/**
+ * A section of named rows, each beside what it does: the keyboard and
  * accessibility notes, and a component's features.
  */
 export const ReferenceRows = ({
@@ -33,13 +59,7 @@ export const ReferenceRows = ({
   rows: readonly ReferenceRow[];
   title: string;
 }) => (
-  <section aria-labelledby={id} className="reference-block">
-    <div className="reference-heading">
-      <h3 className="reference-title" id={id}>
-        {title}
-      </h3>
-      {lead === undefined ? null : <p className="reference-lead">{lead}</p>}
-    </div>
+  <ReferenceSection id={id} lead={lead} title={title}>
     <dl className="reference-rows">
       {rows.map((row) => (
         <div className="reference-row" key={row.name}>
@@ -48,17 +68,7 @@ export const ReferenceRows = ({
         </div>
       ))}
     </dl>
-  </section>
-);
-
-/** A titled block in a component's reference. */
-export const DocsBlock = ({ children, title }: { children: ReactNode; title: string }) => (
-  <section className="docs-block">
-    <div className="docs-header">
-      <h3>{title}</h3>
-    </div>
-    {children}
-  </section>
+  </ReferenceSection>
 );
 
 /** A code sample on a dark ground that keeps its lines whole. */
@@ -77,7 +87,7 @@ export const ApiTable = ({ sections }: { sections: ApiSection[] }) => (
     {sections.map((section) => (
       <section className="api-section" key={section.name}>
         <div className="api-section-header">
-          <h4>{section.name}</h4>
+          <h3>{section.name}</h3>
           <p>{section.description}</p>
         </div>
         <dl className="prop-list">

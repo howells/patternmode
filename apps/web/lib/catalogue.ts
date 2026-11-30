@@ -33,8 +33,8 @@ export interface CatalogueEntry {
 const HANDLES = "What it handles without extra wiring.";
 
 /**
- * The thirteen components, in the order the Home catalogue lays them out:
- * Stacksheet and Tags take the two wide tiles that open and close the grid.
+ * Every component package. The bento's order and tile sizes live in
+ * lib/bento.ts.
  */
 export const catalogue: CatalogueEntry[] = [
   {

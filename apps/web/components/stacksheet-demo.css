@@ -126,7 +126,7 @@
 
 /* ══ States and variants: a live sheet held open in each 328 by 160 cell ═══ */
 .cell-stage {
-  @apply relative -m-6 h-40 flex-[0_0_calc(100%+3rem)];
+  @apply relative -m-5 h-48 flex-[0_0_calc(100%+2.5rem)];
 }
 
 /* As on the plate, the corners are set over the panel's inline styles. */
@@ -152,8 +152,33 @@
   @apply absolute left-4;
 }
 
+.cell-line-end {
+  @apply right-4 left-auto;
+}
+
+.cell-sheet {
+  @apply flex flex-col gap-2 p-2.5;
+}
+
+.cell-sheet-row {
+  @apply flex-row items-center gap-1.5 px-4 pt-1;
+}
+
+.cell-colour {
+  @apply mb-1 block h-10 rounded-[4px] bg-[#315c4b];
+}
+
+.cell-bar {
+  @apply block h-1.5 rounded-[3px] bg-[var(--border)];
+}
+
+.cell-dot {
+  @apply block size-3.5 shrink-0 rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.08)];
+}
+
 .cell-guide {
-  @apply pointer-events-none absolute left-0 h-0 w-full border-t border-dashed border-[color:var(--muted-foreground)];
+  @apply pointer-events-none absolute left-0 h-px w-full;
+  background: repeating-linear-gradient(90deg, var(--border) 0 4px, transparent 4px 8px);
 }
 
 /* ══ Examples ═══════════════════════════════════════════════════════════════
@@ -213,11 +238,15 @@
 }
 
 .stacksheet-group-rows {
-  @apply flex flex-col border-b border-[color:var(--border)];
+  @apply flex flex-col;
 }
 
 .stacksheet-row {
-  @apply grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.5 border-0 border-t border-[color:var(--border)] bg-transparent px-2 py-[13px] text-left text-inherit transition-[background] duration-[140ms];
+  @apply grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.5 border-0 bg-transparent px-2 py-[13px] text-left text-inherit transition-[background] duration-[140ms];
+}
+
+.stacksheet-row + .stacksheet-row {
+  @apply border-t border-[color:var(--border)];
 }
 
 @media (hover: hover) and (pointer: fine) {

@@ -90,10 +90,10 @@ export default function ApertoPage() {
   return (
     <PackageDocs
       api={apertoApi}
+      caption="Select a photograph to open it full screen. Arrow keys step through the set; Escape or a drag down closes it."
       demo={<ApertoDemo media={apertoMedia} />}
       example={apertoExample}
       installLead="Pass the media once to the group. Each thumbnail only needs its index."
-      readMore="Read the package README for primitive composition, media renderers, and motion presets."
       slug="aperto"
       variants={<ApertoVariants />}
     />

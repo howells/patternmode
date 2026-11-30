@@ -18,7 +18,7 @@
 }
 
 .parquet-demo-label[data-light] {
-  @apply text-[#3a1f22];
+  @apply text-[#1d1d1b];
 }
 
 .parquet-demo-name {
@@ -83,5 +83,5 @@
 }
 
 .parquet-specimen-hex[data-light] {
-  @apply text-[#3a1f22];
+  @apply text-[#1d1d1b];
 }

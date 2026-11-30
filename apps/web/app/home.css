@@ -34,7 +34,6 @@
   gap: 64px;
   padding-top: 96px;
   padding-bottom: 112px;
-  border-bottom: 1px solid var(--border);
 }
 
 .hero-copy {
@@ -77,7 +76,8 @@
 .hero-actions .copy-command {
   flex-shrink: 0;
   justify-content: flex-start;
-  box-shadow: 0 1px 2px #1d1d1b0f;
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
 }
 
 .hero-browse {
@@ -221,11 +221,6 @@
   padding-bottom: 120px;
 }
 
-.home-section--theme,
-#type {
-  border-bottom: 1px solid var(--border);
-}
-
 .section-intro {
   display: flex;
   flex: 0 0 280px;
@@ -304,7 +299,6 @@
   flex-direction: column;
   gap: 2px;
   padding-top: 16px;
-  border-top: 1px solid var(--border);
 }
 
 .face-name {
@@ -329,9 +323,8 @@
   margin: 0;
   padding: 8px 20px;
   list-style: none;
-  border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--card);
+  background: var(--muted);
 }
 
 .token-row {
@@ -351,7 +344,7 @@
   width: 20px;
   height: 20px;
   border-radius: 999px;
-  box-shadow: inset 0 0 0 1px #0000001a;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 12%, transparent);
 }
 
 .token-name {
@@ -363,28 +356,6 @@
 .token-value {
   @apply type-row type-mono;
   color: var(--muted-foreground);
-}
-
-.token-list[data-tone="dark"] {
-  border-color: var(--dark-border);
-  background: var(--dark-background);
-  color: var(--dark-foreground);
-}
-
-.token-list[data-tone="dark"] .token-row {
-  border-bottom-color: var(--dark-border);
-}
-
-.token-list[data-tone="dark"] .token-row:last-child {
-  border-bottom: 0;
-}
-
-.token-list[data-tone="dark"] .token-swatch {
-  box-shadow: inset 0 0 0 1px #ffffff24;
-}
-
-.token-list[data-tone="dark"] .token-value {
-  color: var(--dark-muted-foreground);
 }
 
 /* Type roles */
@@ -402,7 +373,10 @@
   align-items: center;
   gap: 24px;
   padding-block: 16px;
-  border-bottom: 1px solid var(--border);
+}
+
+.type-role + .type-role {
+  border-top: var(--hairline) solid var(--border);
 }
 
 .type-role[data-role="type-hero"] {
@@ -451,104 +425,53 @@
   max-width: 520px;
 }
 
-.catalogue-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 48px 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.catalogue-tile[data-wide] {
-  grid-column: span 2;
-}
-
-.catalogue-link {
+/* The flagships, then a row that leads to every package. */
+.components-flagships {
   display: flex;
   flex-direction: column;
+  gap: 24px;
+}
+
+.components-more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 16px;
+  min-height: 44px;
   color: var(--foreground);
   text-decoration: none;
-  border-radius: 12px;
 }
 
-.catalogue-link:focus-visible {
-  outline-offset: 4px;
+.components-more-name {
+  @apply type-section;
 }
 
-.catalogue-figure {
-  display: block;
-  overflow: hidden;
-  border-radius: 12px;
-}
-
-.preview-stage {
-  height: 260px;
-  border-radius: 12px;
-  background: var(--muted);
-}
-
-.catalogue-tile[data-slug="stacksheet"] .preview-stage,
-.catalogue-tile[data-slug="swatch"] .preview-stage {
-  height: 300px;
-}
-
-/* Aperto's figure is the open viewer, so its stage is the dark surround. */
-.catalogue-tile[data-slug="aperto"] .preview-stage {
-  background: var(--color-fixture-ink);
-}
-
-.catalogue-caption {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.catalogue-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0 12px;
-}
-
-.catalogue-name {
-  @apply type-body;
-  transition: color 150ms ease;
-}
-
-.catalogue-package {
-  @apply type-row type-mono;
-  color: var(--muted-foreground);
-}
-
-.catalogue-summary {
+.components-more-line {
   @apply type-body;
   color: var(--muted-foreground);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .catalogue-link:hover .catalogue-name {
-    color: var(--ring);
+  .components-more:hover .components-more-name {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, var(--foreground) 32%, transparent);
+    text-underline-offset: 3px;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .catalogue-name {
-    transition: none;
-  }
-}
-
-/* Install band: full bleed, on the dark tokens. */
+/* Install band: full bleed, dark in either mode. */
 
 .install-band {
   display: flex;
   justify-content: center;
   padding-top: 96px;
   padding-bottom: 104px;
-  background: var(--dark-background);
-  color: var(--dark-foreground);
+  background: var(--background);
+}
+
+/* On a dark page the band drops a step, so it still reads as its own band. */
+:root.dark .install-band {
+  background: var(--sidebar);
 }
 
 .install-inner {
@@ -558,7 +481,7 @@
 }
 
 .install-band .section-lead {
-  color: var(--dark-muted-foreground);
+  color: var(--muted-foreground);
 }
 
 .install-steps {
@@ -576,7 +499,7 @@
   align-items: flex-start;
   gap: 32px;
   padding-block: 28px;
-  border-bottom: 1px solid var(--dark-border);
+  border-bottom: 1px solid var(--border);
 }
 
 .install-step:first-child {
@@ -603,7 +526,7 @@
 .install-step-description {
   @apply type-body;
   margin: 0;
-  color: var(--dark-muted-foreground);
+  color: var(--muted-foreground);
 }
 
 .install-step-command {
@@ -617,7 +540,7 @@
 .install-step-note {
   @apply type-body;
   margin: 0;
-  color: var(--dark-muted-foreground);
+  color: var(--muted-foreground);
 }
 
 .home > .site-footer {
@@ -654,14 +577,6 @@
   .section-intro {
     flex-basis: auto;
     gap: 8px;
-  }
-
-  .catalogue-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .catalogue-tile[data-wide] {
-    grid-column: auto;
   }
 
   .install-inner {
@@ -738,7 +653,6 @@
   .face-caption {
     flex: 1 1 0;
     padding-top: 0;
-    border-top: 0;
   }
 
   .theme-content {
@@ -777,9 +691,8 @@
     flex-basis: auto;
   }
 
-  .catalogue-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 40px;
+  .components-more-line {
+    display: none;
   }
 
   .install-step {
@@ -793,16 +706,5 @@
 
   .install-step-command {
     width: 100%;
-  }
-
-  .home > .site-footer {
-    flex-direction: column-reverse;
-    align-items: flex-start;
-    gap: 4px;
-    padding-top: 20px;
-  }
-
-  .site-footer-links a {
-    padding-inline: 0 16px;
   }
 }

@@ -49,13 +49,7 @@ const splitCommand = (command: string): [string, string] => {
  * A one-line install command with a copy button. The command stays real,
  * selectable text; the button announces the copy through a live region.
  */
-export const CopyCommand = ({
-  command,
-  tone = "light",
-}: {
-  command: string;
-  tone?: "dark" | "light";
-}) => {
+export const CopyCommand = ({ command }: { command: string }) => {
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [tool, rest] = splitCommand(command);
@@ -86,7 +80,7 @@ export const CopyCommand = ({
   };
 
   return (
-    <div className="copy-command" data-tone={tone}>
+    <div className="copy-command">
       <code className="copy-command-text">
         {tool === "" ? null : <span className="copy-command-tool">{tool}</span>}
         {rest}

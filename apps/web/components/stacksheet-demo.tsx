@@ -12,7 +12,7 @@ const SWATCHES = [
   { hex: "#D9A441", name: "Saffron" },
   { hex: "#9B3D32", name: "Oxblood" },
   { hex: "#B5A38F", name: "Clay" },
-  { hex: "#E8E1D6", name: "Linen" },
+  { hex: "#E8DCC4", name: "Linen" },
   { hex: "#1F2A2E", name: "Slate" },
 ];
 
