@@ -1,7 +1,6 @@
 export { commandScore } from "./command-score";
 
 export {
-  cellSchema,
   cellValues,
   compileRule,
   filterEntrySchema,

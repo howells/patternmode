@@ -6,7 +6,6 @@ import {
   FilterChip,
   RuleEditor,
   filterRuleSchema,
-  isRuleComplete,
   operatorLabels,
   ruleSummary,
 } from "@patternmode/filters";
@@ -68,10 +67,6 @@ export const DataGridFilters = <TData extends RowData>({
             key={id}
             onOpenChange={(next) => {
               onOpenChange(next ? id : null);
-
-              if (!next && !isRuleComplete(rule)) {
-                column.setFilterValue(undefined);
-              }
             }}
             onRemove={() => {
               column.setFilterValue(undefined);

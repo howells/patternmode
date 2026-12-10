@@ -1,5 +1,5 @@
 import { cellValues, compileRule, readCellValue } from "@patternmode/filters/state";
-import type { Cell, CellInput, FilterRule } from "@patternmode/filters/state";
+import type { Cell, FilterRule } from "@patternmode/filters/state";
 import {
   columnFacetingFeature,
   columnFilteringFeature,
@@ -37,27 +37,11 @@ import type {
 
 import type { DataGridColumnMeta } from "./types";
 
-const isCellPrimitive = (raw: unknown): raw is CellInput =>
-  raw === null ||
-  raw === undefined ||
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- hot-path cell narrowing avoids per-cell Zod allocations across 50k+ rows
-  typeof raw === "string" ||
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- hot-path cell narrowing avoids per-cell Zod allocations across 50k+ rows
-  typeof raw === "number" ||
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- hot-path cell narrowing avoids per-cell Zod allocations across 50k+ rows
-  typeof raw === "boolean" ||
-  raw instanceof Date ||
-  Array.isArray(raw);
-
 /** Fast hot-path reader converting a TanStack row cell into a filterable `Cell`. */
 export const readRowCell = <TFeatures extends TableFeatures, TData extends RowData>(
   row: Row<TFeatures, TData>,
   columnId: string,
-): Cell => {
-  const raw: unknown = row.getValue(columnId);
-
-  return isCellPrimitive(raw) ? readCellValue(raw) : { kind: "other" };
-};
+): Cell => readCellValue(row.getValue(columnId));
 
 /** The grid's compiled column filter function: every column filters by a rule. */
 export const filterFn_rule = <TFeatures extends TableFeatures, TData extends RowData>(
@@ -101,11 +85,10 @@ const readColumnMeta = <TFeatures extends TableFeatures, TData extends RowData>(
 ): DataGridColumnMeta | undefined => {
   const rawMeta: unknown = row.table.getColumn(columnId)?.columnDef.meta;
 
-  if (rawMeta === null || rawMeta === undefined) {
+  if (!(rawMeta instanceof Object)) {
     return undefined;
   }
 
-  // SAFETY: `filterFn_gridSearch` is only registered in `dataGridFeatures`, whose `columnMeta` is `DataGridColumnMeta`.
   return rawMeta;
 };
 

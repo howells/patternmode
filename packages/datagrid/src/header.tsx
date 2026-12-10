@@ -15,7 +15,7 @@ import { hasActions, placeHeaders } from "./shape";
 export interface DataGridHeaderProps<TData extends RowData> {
   columnMenus: boolean;
   fixed: boolean;
-  onOpenFilter: (columnId: string) => void;
+  onOpenFilter?: ((columnId: string) => void) | undefined;
   specs: ReadonlyMap<string, FilterSpec>;
   table: DataGridTableInstance<TData>;
 }
@@ -26,13 +26,14 @@ const LeafName = <TData extends RowData>({
   ...props
 }: DataGridHeaderProps<TData> & { column: DataGridColumn<TData>; name: ReactNode }) => {
   const spec = props.specs.get(column.id);
+  const filterSpec = props.onOpenFilter === undefined ? undefined : spec;
 
-  return props.columnMenus && hasActions(column, spec) ? (
+  return props.columnMenus && hasActions(column, filterSpec) ? (
     <ColumnHeader
       column={column}
       name={name}
       onOpenFilter={props.onOpenFilter}
-      spec={spec}
+      spec={filterSpec}
       table={props.table}
     />
   ) : (

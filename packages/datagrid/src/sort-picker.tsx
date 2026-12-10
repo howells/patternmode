@@ -68,7 +68,7 @@ const SortRow = <TData extends RowData>({
     <li className="patternmode-datagrid-sort__row" {...dragProps}>
       <GripVertical aria-hidden="true" className="patternmode-datagrid-columns__grip" />
       <Menu.Root>
-        <Menu.Trigger className="patternmode-datagrid-sort__column">
+        <Menu.Trigger className="patternmode-datagrid-sort__column" disabled={unused.length === 0}>
           <span className="patternmode-datagrid-sort__column-label">{label}</span>
           <ChevronDown aria-hidden="true" className="patternmode-datagrid-icon-xs" />
         </Menu.Trigger>

@@ -3,7 +3,6 @@
 import { Menu } from "@base-ui/react/menu";
 import { NumberField } from "@base-ui/react/number-field";
 import { Check, ChevronDown } from "lucide-react";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { FilterOptions } from "./filter-options";
 import {
@@ -26,17 +25,23 @@ import type {
   NumberRule,
   TextRule,
 } from "./filter-rules";
+import { useDebouncedDraft } from "./use-debounced-draft";
 
 type Change = (rule: FilterRule) => void;
 
 const DEFAULT_DEBOUNCE_MS = 150;
+
+const sameRange = (
+  a: readonly [number | null, number | null],
+  b: readonly [number | null, number | null],
+): boolean => a[0] === b[0] && a[1] === b[1];
 
 const NumberInput = ({
   autoFocus = false,
   label,
   onBlur,
   onChange,
-  onEnter,
+  onCommitKey,
   placeholder,
   value,
 }: {
@@ -44,7 +49,7 @@ const NumberInput = ({
   label: string;
   onBlur?: () => void;
   onChange: (value: number | null) => void;
-  onEnter?: () => void;
+  onCommitKey?: () => void;
   placeholder: string;
   value: number | null;
 }) => (
@@ -62,8 +67,8 @@ const NumberInput = ({
         className="patternmode-rule-editor__input"
         onBlur={onBlur}
         onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            onEnter?.();
+          if (event.key === "Enter" || event.key === "Escape") {
+            onCommitKey?.();
           }
         }}
         placeholder={placeholder}
@@ -81,49 +86,14 @@ const RangeValue = ({
   onChange: Change;
   rule: BetweenRule;
 }) => {
-  const [draft, setDraft] = useState<readonly [number | null, number | null]>(rule.value);
-  const [given, setGiven] = useState(rule.value);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  if (given[0] !== rule.value[0] || given[1] !== rule.value[1]) {
-    setGiven(rule.value);
-    setDraft(rule.value);
-  }
-
-  const commit = (next: readonly [number | null, number | null]) => {
-    if (timerRef.current !== null) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-
-    if (next[0] !== rule.value[0] || next[1] !== rule.value[1]) {
+  const { draft, flush, setDraft } = useDebouncedDraft<readonly [number | null, number | null]>({
+    delayMs,
+    equals: sameRange,
+    onCommit: (next) => {
       onChange({ operator: "between", value: [next[0], next[1]] });
-    }
-  };
-
-  const commitFromEffect = useEffectEvent(commit);
-
-  useEffect(() => {
-    if (draft[0] === rule.value[0] && draft[1] === rule.value[1]) {
-      return () => {
-        // No pending draft.
-      };
-    }
-
-    const timer = setTimeout(() => {
-      timerRef.current = null;
-      commitFromEffect(draft);
-    }, delayMs);
-
-    timerRef.current = timer;
-
-    return () => {
-      clearTimeout(timer);
-      if (timerRef.current === timer) {
-        timerRef.current = null;
-      }
-    };
-  }, [delayMs, draft, rule.value]);
+    },
+    value: rule.value,
+  });
 
   const [min, max] = draft;
 
@@ -132,15 +102,11 @@ const RangeValue = ({
       <NumberInput
         autoFocus
         label="From"
-        onBlur={() => {
-          commit(draft);
-        }}
+        onBlur={flush}
         onChange={(value) => {
           setDraft([value, max]);
         }}
-        onEnter={() => {
-          commit(draft);
-        }}
+        onCommitKey={flush}
         placeholder="From"
         value={min}
       />
@@ -149,15 +115,11 @@ const RangeValue = ({
       </span>
       <NumberInput
         label="To"
-        onBlur={() => {
-          commit(draft);
-        }}
+        onBlur={flush}
         onChange={(value) => {
           setDraft([min, value]);
         }}
-        onEnter={() => {
-          commit(draft);
-        }}
+        onCommitKey={flush}
         placeholder="To"
         value={max}
       />
@@ -176,51 +138,13 @@ const TextValue = ({
   onChange: Change;
   rule: TextRule;
 }) => {
-  const [draft, setDraft] = useState(rule.value);
-  const [given, setGiven] = useState(rule.value);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  if (given !== rule.value) {
-    setGiven(rule.value);
-    if (rule.value !== draft) {
-      setDraft(rule.value);
-    }
-  }
-
-  const commit = (next: string) => {
-    if (timerRef.current !== null) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-
-    if (next !== rule.value) {
+  const { draft, flush, setDraft } = useDebouncedDraft({
+    delayMs,
+    onCommit: (next) => {
       onChange({ operator: rule.operator, value: next });
-    }
-  };
-
-  const commitFromEffect = useEffectEvent(commit);
-
-  useEffect(() => {
-    if (draft === rule.value) {
-      return () => {
-        // No pending draft.
-      };
-    }
-
-    const timer = setTimeout(() => {
-      timerRef.current = null;
-      commitFromEffect(draft);
-    }, delayMs);
-
-    timerRef.current = timer;
-
-    return () => {
-      clearTimeout(timer);
-      if (timerRef.current === timer) {
-        timerRef.current = null;
-      }
-    };
-  }, [delayMs, draft, rule.value]);
+    },
+    value: rule.value,
+  });
 
   return (
     <div className="patternmode-rule-editor__field">
@@ -228,15 +152,13 @@ const TextValue = ({
         aria-label={`${label} ${operatorLabels[rule.operator]}`}
         autoFocus
         className="patternmode-rule-editor__input"
-        onBlur={() => {
-          commit(draft);
-        }}
+        onBlur={flush}
         onChange={(event) => {
           setDraft(event.target.value);
         }}
         onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            commit(draft);
+          if (event.key === "Enter" || event.key === "Escape") {
+            flush();
           }
         }}
         placeholder="Type a value"
@@ -258,62 +180,22 @@ const NumberValue = ({
   onChange: Change;
   rule: NumberRule;
 }) => {
-  const [draft, setDraft] = useState<number | null>(rule.value);
-  const [given, setGiven] = useState(rule.value);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  if (given !== rule.value) {
-    setGiven(rule.value);
-    setDraft(rule.value);
-  }
-
-  const commit = (next: number | null) => {
-    if (timerRef.current !== null) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-
-    if (next !== rule.value) {
+  const { draft, flush, setDraft } = useDebouncedDraft<number | null>({
+    delayMs,
+    onCommit: (next) => {
       onChange({ operator: rule.operator, value: next });
-    }
-  };
-
-  const commitFromEffect = useEffectEvent(commit);
-
-  useEffect(() => {
-    if (draft === rule.value) {
-      return () => {
-        // No pending draft.
-      };
-    }
-
-    const timer = setTimeout(() => {
-      timerRef.current = null;
-      commitFromEffect(draft);
-    }, delayMs);
-
-    timerRef.current = timer;
-
-    return () => {
-      clearTimeout(timer);
-      if (timerRef.current === timer) {
-        timerRef.current = null;
-      }
-    };
-  }, [delayMs, draft, rule.value]);
+    },
+    value: rule.value,
+  });
 
   return (
     <div className="patternmode-rule-editor__field">
       <NumberInput
         autoFocus
         label={`${label} ${operatorLabels[rule.operator]}`}
-        onBlur={() => {
-          commit(draft);
-        }}
+        onBlur={flush}
         onChange={setDraft}
-        onEnter={() => {
-          commit(draft);
-        }}
+        onCommitKey={flush}
         placeholder="Type a number"
         value={draft}
       />

@@ -2,8 +2,9 @@
 
 import { cn } from "cn";
 import { Search } from "lucide-react";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useRef } from "react";
 
+import { useDebouncedDraft } from "./use-debounced-draft";
 import { usePageKey } from "./use-page-key";
 import type { ShortcutScope } from "./use-page-key";
 
@@ -21,6 +22,8 @@ export interface SearchFieldProps {
   value: string;
 }
 
+const trimText = (text: string): string => text.trim();
+
 /**
  * A list's search field. It keeps its own text while typing and hands it on
  * after a pause, so URL or server queries update once per search, not per key.
@@ -37,55 +40,16 @@ export const SearchField = ({
   value,
 }: SearchFieldProps) => {
   const input = useRef<HTMLInputElement>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastSubmittedRef = useRef(value);
-  const [text, setText] = useState(value);
-  const [given, setGiven] = useState(value);
-
-  if (given !== value) {
-    setGiven(value);
-    if (value !== text.trim()) {
-      setText(value);
-    }
-  }
-
-  const commit = (next: string) => {
-    if (timerRef.current !== null) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-
-    if (next !== lastSubmittedRef.current || next !== value) {
-      lastSubmittedRef.current = next;
-      onSearch(next);
-    }
-  };
-
-  const commitFromEffect = useEffectEvent(commit);
-
-  useEffect(() => {
-    const trimmed = text.trim();
-
-    if (trimmed === lastSubmittedRef.current && trimmed === value) {
-      return () => {
-        // Already synchronized.
-      };
-    }
-
-    const timer = setTimeout(() => {
-      timerRef.current = null;
-      commitFromEffect(trimmed);
-    }, delayMs);
-
-    timerRef.current = timer;
-
-    return () => {
-      clearTimeout(timer);
-      if (timerRef.current === timer) {
-        timerRef.current = null;
-      }
-    };
-  }, [delayMs, text, value]);
+  const {
+    draft: text,
+    flush,
+    setDraft: setText,
+  } = useDebouncedDraft({
+    delayMs,
+    normalize: trimText,
+    onCommit: onSearch,
+    value,
+  });
 
   usePageKey(
     "/",
@@ -107,7 +71,7 @@ export const SearchField = ({
         }}
         onKeyDown={(event) => {
           if (event.key === "Enter") {
-            commit(text.trim());
+            flush();
           }
 
           if (event.key === "Escape") {

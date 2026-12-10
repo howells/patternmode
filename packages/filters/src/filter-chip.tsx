@@ -69,7 +69,10 @@ export const FilterChip = ({
               className="patternmode-filters-positioner"
               sideOffset={6}
             >
-              <Popover.Popup className="patternmode-filters-popover patternmode-filter-chip__popup">
+              <Popover.Popup
+                aria-label={`Edit ${field} filter`}
+                className="patternmode-filters-popover patternmode-filter-chip__popup"
+              >
                 {children}
               </Popover.Popup>
             </Popover.Positioner>

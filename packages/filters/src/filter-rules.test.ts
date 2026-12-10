@@ -115,4 +115,22 @@ describe("filter rules", () => {
       ),
     ).toBe("2026-04-01–2026-04-30");
   });
+
+  it("ignores whitespace summaries, non-finite list entries, and unsupported objects", () => {
+    expect(
+      ruleSummary({ operator: "contains", value: "   " }, { kind: "text", options: [] }),
+    ).toBeUndefined();
+    expect(readCellValue([Number.NaN, Number.POSITIVE_INFINITY])).toStrictEqual({ kind: "blank" });
+    expect(readCellValue({ nested: true })).toStrictEqual({ kind: "other" });
+  });
+
+  it("rejects malformed ISO date strings and aligns timezone offsets with Date cells", () => {
+    const offsetString = readCellValue("2026-04-15T23:30:00-05:00");
+    const offsetDate = readCellValue(new Date("2026-04-15T23:30:00-05:00"));
+    const garbage = readCellValue("2026-04-15 not-a-date");
+
+    expect(matchesRule(offsetString, { operator: "on", value: "2026-04-16" })).toBe(true);
+    expect(matchesRule(offsetDate, { operator: "on", value: "2026-04-16" })).toBe(true);
+    expect(matchesRule(garbage, { operator: "on", value: "2026-04-15" })).toBe(false);
+  });
 });

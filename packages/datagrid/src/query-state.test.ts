@@ -44,6 +44,16 @@ describe("DataGrid URL state", () => {
     expect(parseSortingParam("missing.asc", columnIds, defaultSorting)).toStrictEqual(
       defaultSorting,
     );
+    expect(
+      parseSortingParam(
+        "price.usd.asc,price.usd.desc,name.desc",
+        ["price.usd", ...columnIds],
+        defaultSorting,
+      ),
+    ).toStrictEqual([
+      { desc: false, id: "price.usd" },
+      { desc: true, id: "name" },
+    ]);
   });
 
   it("reads rules on known columns and preserves defaultColumnFilters on empty param", () => {

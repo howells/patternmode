@@ -33,6 +33,9 @@ export type { DataGridHeaderProps } from "./header";
 export { DataGridPaging } from "./paging";
 export type { DataGridPagingProps } from "./paging";
 
+export { useBrowserGridAddress } from "./query-state";
+export type { UseBrowserGridAddressOptions } from "./query-state";
+
 export {
   DEFAULT_PAGE_SIZES,
   EMPTY_GRID_PARAMS,
@@ -46,13 +49,8 @@ export {
   parseSortingParam,
   readGridSearchParams,
   serializeGridState,
-  useBrowserGridAddress,
-} from "./query-state";
-export type {
-  GridColumnsState,
-  ReadGridSearchParamsOptions,
-  UseBrowserGridAddressOptions,
-} from "./query-state";
+} from "./state";
+export type { GridColumnsState, ReadGridSearchParamsOptions } from "./state";
 
 export { DataGridSelectionBar } from "./selection-bar";
 export type { DataGridSelectionBarProps } from "./selection-bar";

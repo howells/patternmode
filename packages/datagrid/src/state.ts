@@ -103,11 +103,20 @@ export const parseSortingParam = (
   }
 
   const known = new Set(columnIds);
+  const seen = new Set<string>();
 
   const parsed = sort.split(",").flatMap((part) => {
-    const [id = "", dir] = part.split(".");
+    const dot = part.lastIndexOf(".");
+    const id = dot === -1 ? part : part.slice(0, dot);
+    const dir = dot === -1 ? undefined : part.slice(dot + 1);
 
-    return known.has(id) ? [{ desc: dir !== "asc", id }] : [];
+    if (!known.has(id) || seen.has(id)) {
+      return [];
+    }
+
+    seen.add(id);
+
+    return [{ desc: dir !== "asc", id }];
   });
 
   return parsed.length > 0 ? parsed : defaultSorting;

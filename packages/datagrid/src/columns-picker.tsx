@@ -10,6 +10,7 @@ import { ChevronDown, ChevronUp, Columns3, GripVertical, Lock } from "lucide-rea
 import type { DataGridTableInstance } from "./features";
 import { columnLabel, orderedColumns } from "./fields";
 import { moveId, useDragReorder } from "./reorder";
+import { canHideColumn } from "./shape";
 
 export interface DataGridColumnsProps<TData extends RowData> {
   table: DataGridTableInstance<TData>;
@@ -49,14 +50,15 @@ export const DataGridColumns = <TData extends RowData>({ table }: DataGridColumn
             <ul className="patternmode-datagrid-columns__list">
               {columns.map((column, index) => {
                 const label = columnLabel(column);
+                const canHide = canHideColumn(column);
 
                 return (
                   <li
                     className="patternmode-datagrid-columns__row"
                     key={column.id}
-                    {...reorder(column.id)}
+                    {...(canHide ? reorder(column.id) : {})}
                   >
-                    {column.getCanHide() ? (
+                    {canHide ? (
                       <GripVertical
                         aria-hidden="true"
                         className="patternmode-datagrid-columns__grip"
@@ -65,7 +67,7 @@ export const DataGridColumns = <TData extends RowData>({ table }: DataGridColumn
                       <Lock aria-hidden="true" className="patternmode-datagrid-columns__lock" />
                     )}
                     <span className="patternmode-datagrid-columns__label">{label}</span>
-                    {column.getCanHide() ? (
+                    {canHide ? (
                       <span className="patternmode-datagrid-reorder-steps">
                         <button
                           aria-label={`Move ${label} up`}
@@ -94,7 +96,7 @@ export const DataGridColumns = <TData extends RowData>({ table }: DataGridColumn
                         </button>
                       </span>
                     ) : null}
-                    {column.getCanHide() ? (
+                    {canHide ? (
                       <Switch.Root
                         aria-label={`Show ${label}`}
                         checked={column.getIsVisible()}

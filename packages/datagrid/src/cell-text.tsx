@@ -3,7 +3,7 @@
 import { Popover } from "@base-ui/react/popover";
 import { cn } from "cn";
 import type { ReactNode } from "react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 const CLAMP = {
   1: "patternmode-datagrid-clamp-1",
@@ -32,6 +32,11 @@ const flushMeasurements = () => {
   pendingTargets.clear();
 };
 
+const scheduleMeasurement = (element: Element) => {
+  pendingTargets.add(element);
+  flushFrame ??= requestAnimationFrame(flushMeasurements);
+};
+
 const getSharedObserver = (): ResizeObserver | null => {
   if (typeof ResizeObserver === "undefined") {
     return null;
@@ -39,10 +44,8 @@ const getSharedObserver = (): ResizeObserver | null => {
 
   sharedObserver ??= new ResizeObserver((entries) => {
     for (const entry of entries) {
-      pendingTargets.add(entry.target);
+      scheduleMeasurement(entry.target);
     }
-
-    flushFrame ??= requestAnimationFrame(flushMeasurements);
   });
 
   return sharedObserver;
@@ -68,20 +71,41 @@ export const DataGridCellText = ({
   lines = 3,
 }: DataGridCellTextProps) => {
   const [cut, setCut] = useState(false);
+  const elementRef = useRef<HTMLSpanElement | null>(null);
+  const contentKey = `${lines}:${children}`;
+  const lastMeasuredKeyRef = useRef(contentKey);
 
   // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization -- consumers without React Compiler require stable ref callback identity to avoid ResizeObserver churn
   const measure = useCallback((element: HTMLSpanElement) => {
+    elementRef.current = element;
     const observer = getSharedObserver();
     observedElements.set(element, setCut);
     setCut(element.scrollHeight > element.clientHeight + 1);
     observer?.observe(element);
 
     return () => {
+      if (elementRef.current === element) {
+        elementRef.current = null;
+      }
+
       observer?.unobserve(element);
       observedElements.delete(element);
       pendingTargets.delete(element);
     };
   }, []);
+
+  useEffect(() => {
+    if (lastMeasuredKeyRef.current === contentKey) {
+      return;
+    }
+
+    lastMeasuredKeyRef.current = contentKey;
+    const element = elementRef.current;
+
+    if (element !== null) {
+      scheduleMeasurement(element);
+    }
+  }, [contentKey]);
 
   const text = (
     <span className={cn(CLAMP[lines], "patternmode-datagrid-cell-text", className)} ref={measure}>

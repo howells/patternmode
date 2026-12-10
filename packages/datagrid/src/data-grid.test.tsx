@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
+import type { RowSelectionState, Updater } from "@tanstack/react-table";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DataGrid } from "./data-grid";
@@ -63,7 +65,8 @@ const COLUMNS: DataGridColumnDef<TestRow>[] = [
 ];
 
 const ComposableGrid = () => {
-  const { bindScope, ...grid } = useDataGrid({
+  const scopeRef = useRef<HTMLDivElement | null>(null);
+  const grid = useDataGrid({
     columns: COLUMNS,
     data: ROWS,
     getRowId: (row) => row.id,
@@ -74,11 +77,7 @@ const ComposableGrid = () => {
   };
 
   return (
-    <div
-      ref={(node) => {
-        bindScope(node);
-      }}
-    >
+    <div ref={scopeRef}>
       <DataGridTable onOpenFilter={handleOpenFilter} specs={grid.specs} table={grid.table} />
     </div>
   );
@@ -151,6 +150,9 @@ describe(DataGrid, () => {
 
     fireEvent.click(link);
     expect(onNavigate).toHaveBeenCalledExactlyOnceWith("/items/1");
+
+    fireEvent.click(screen.getByText("£2,100"));
+    expect(onNavigate).toHaveBeenCalledTimes(2);
   });
 
   it("sets aria-sort only on the primary sorted column during multi-sort", () => {
@@ -317,5 +319,59 @@ describe(DataGrid, () => {
     cleanup();
     render(<ComposableGrid />);
     expect(screen.getByText("Walnut chair")).toBeDefined();
+  });
+
+  it("handles Shift+Click range selection once and ignores disabled rows", () => {
+    const onRowSelectionChange = vi.fn<(updater: Updater<RowSelectionState>) => void>();
+
+    render(
+      <DataGrid
+        columns={COLUMNS}
+        data={ROWS}
+        getRowId={(row) => row.id}
+        layout="inline"
+        onRowSelectionChange={onRowSelectionChange}
+        selectable={(row) => row.original.id !== "2"}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select row 1" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select row 2" }));
+    expect(onRowSelectionChange).toHaveBeenCalledOnce();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select row 3" }), { shiftKey: true });
+    expect(onRowSelectionChange).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("2 selected")).toBeDefined();
+  });
+
+  it("omits filterOnly columns from serialized cols and fires onQueryChange once on Clear filters", () => {
+    const writes: SerializedGridParams[] = [];
+    const onQueryChange = vi.fn<(query: GridQueryState) => void>();
+    const address: GridAddress = {
+      params: { ...EMPTY_GRID_PARAMS, q: "missing" },
+      write: (values) => {
+        writes.push(values);
+      },
+    };
+    const columnsWithFilterOnly: DataGridColumnDef<TestRow>[] = [
+      ...COLUMNS,
+      { accessorKey: "active", header: "Active", meta: { filterOnly: true } },
+    ];
+
+    render(
+      <DataGrid
+        address={address}
+        columns={columnsWithFilterOnly}
+        data={ROWS}
+        defaultColumnFilters={[{ id: "price", value: { operator: "gt", value: 9999 } }]}
+        layout="inline"
+        onQueryChange={onQueryChange}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(onQueryChange).toHaveBeenCalledOnce();
+    expect(writes).toHaveLength(1);
+    expect(writes[0]?.cols).toBeNull();
   });
 });

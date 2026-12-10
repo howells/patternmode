@@ -57,49 +57,81 @@ const gridColumn = <TData extends RowData>(
   }
 
   const filterFn = column.filterFn ?? "rule";
-  const pinSide = normalizePinSide(column.meta?.pinned);
 
   if (column.meta?.filterOnly === true) {
     return applySizing({ ...column, enableHiding: false, enableSorting: false, filterFn }, column);
   }
 
-  if (pinSide !== undefined) {
-    return applySizing({ ...column, enableHiding: false, filterFn }, column);
-  }
-
   return applySizing({ ...column, filterFn }, column);
 };
 
-const collectInitialPinned = <TData extends RowData>(
+const extractColumnFlags = <TData extends RowData>(
   leaves: readonly DataGridColumnDef<TData>[],
   hasSelection: boolean,
 ) => {
+  const displayColumnIds: string[] = [];
+  const filterableColumnIds: string[] = [];
+  const phoneHidden: Record<string, false> = {};
+  const filterOnly: Record<string, false> = {};
+  const filterOnlyIds = new Set<string>();
+  const explicitNonHideableIds = new Set<string>();
   const start: string[] = hasSelection ? [SELECTION_COLUMN_ID] : [];
   const end: string[] = [];
 
   for (const column of leaves) {
     const id = columnIdFromDef(column);
+
+    if (id === undefined || id === SELECTION_COLUMN_ID) {
+      continue;
+    }
+
+    filterableColumnIds.push(id);
+
+    if (column.meta?.filterOnly === true) {
+      filterOnly[id] = false;
+      filterOnlyIds.add(id);
+      continue;
+    }
+
+    displayColumnIds.push(id);
+
+    if (column.meta?.hideOnPhone === true) {
+      phoneHidden[id] = false;
+    }
+
+    if (column.enableHiding === false) {
+      explicitNonHideableIds.add(id);
+    }
+
     const side = normalizePinSide(column.meta?.pinned);
 
-    if (id !== undefined && side === "start") {
+    if (side === "start") {
       start.push(id);
-    } else if (id !== undefined && side === "end") {
+    } else if (side === "end") {
       end.push(id);
     }
   }
 
-  return { end, start };
+  return {
+    displayColumnIds,
+    explicitNonHideableIds,
+    filterOnly,
+    filterOnlyIds,
+    filterableColumnIds,
+    initialPinned: { end, start },
+    phoneHidden,
+  };
 };
 
 /** Normalises user columns, injects the optional selection column, and extracts grid column flags. */
 export const useColumnFlags = <TData extends RowData>(
   columns: DataGridColumnDef<TData>[],
   selectable: boolean,
-  lastSelectedIndexRef: RefObject<number | null>,
+  lastSelectedIdRef: RefObject<string | null>,
 ) => {
   const selectionColumn = useMemo(
-    () => (selectable ? createSelectionColumn<TData>(lastSelectedIndexRef) : null),
-    [lastSelectedIndexRef, selectable],
+    () => (selectable ? createSelectionColumn<TData>(lastSelectedIdRef) : null),
+    [lastSelectedIdRef, selectable],
   );
 
   const gridColumns = useMemo(() => {
@@ -108,71 +140,13 @@ export const useColumnFlags = <TData extends RowData>(
     return selectionColumn === null ? normalized : [selectionColumn, ...normalized];
   }, [columns, selectionColumn]);
 
-  const userLeaves = useMemo(
-    () =>
-      leafColumns(gridColumns).filter((column) => columnIdFromDef(column) !== SELECTION_COLUMN_ID),
-    [gridColumns],
-  );
-
-  const columnIds = useMemo(
-    () => userLeaves.flatMap((column) => columnIdFromDef(column) ?? []),
-    [userLeaves],
-  );
-
-  const phoneHidden = useMemo(
-    () =>
-      Object.fromEntries(
-        userLeaves.flatMap((column) => {
-          const id = columnIdFromDef(column);
-
-          return id !== undefined && column.meta?.hideOnPhone === true ? [[id, false]] : [];
-        }),
-      ),
-    [userLeaves],
-  );
-
-  const filterOnly = useMemo(
-    () =>
-      Object.fromEntries(
-        userLeaves.flatMap((column) => {
-          const id = columnIdFromDef(column);
-
-          return id !== undefined && column.meta?.filterOnly === true ? [[id, false]] : [];
-        }),
-      ),
-    [userLeaves],
-  );
-
-  const filterOnlyIds = useMemo(() => new Set(Object.keys(filterOnly)), [filterOnly]);
-
-  const nonHideableIds = useMemo(
-    () =>
-      new Set(
-        userLeaves.flatMap((column) => {
-          const id = columnIdFromDef(column);
-
-          return id !== undefined &&
-            column.enableHiding === false &&
-            column.meta?.filterOnly !== true
-            ? [id]
-            : [];
-        }),
-      ),
-    [userLeaves],
-  );
-
-  const initialPinned = useMemo(
-    () => collectInitialPinned(userLeaves, selectionColumn !== null),
-    [selectionColumn, userLeaves],
+  const extracted = useMemo(
+    () => extractColumnFlags(leafColumns(gridColumns), selectionColumn !== null),
+    [gridColumns, selectionColumn],
   );
 
   return {
-    columnIds,
-    filterOnly,
-    filterOnlyIds,
+    ...extracted,
     gridColumns,
-    initialPinned,
-    nonHideableIds,
-    phoneHidden,
   };
 };

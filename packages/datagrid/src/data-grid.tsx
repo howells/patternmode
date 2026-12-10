@@ -4,6 +4,7 @@
 import type { RowData } from "@tanstack/react-table";
 import { cn } from "cn";
 import type { ReactNode } from "react";
+import { useRef } from "react";
 
 import type { DataGridTableInstance } from "./features";
 import { DataGridSelectionBar } from "./selection-bar";
@@ -53,6 +54,20 @@ export interface DataGridProps<TData extends RowData> extends UseDataGridOptions
   virtualize?: boolean | "auto" | undefined;
 }
 
+const DENSITY_ROW_HEIGHT: Record<DataGridDensity, number> = {
+  comfortable: 41,
+  compact: 33,
+  spacious: 49,
+};
+
+const resolveRowHeight = (estimateRowHeight: number | undefined, density: DataGridDensity) =>
+  estimateRowHeight ?? DENSITY_ROW_HEIGHT[density];
+
+const layoutKind = (layout: "full" | "inline") => ({
+  inline: layout === "inline",
+  value: layout,
+});
+
 /**
  * Kitchen-sink DataGrid on TanStack Table v9 and Patternmode Filters: search,
  * typed column filter rules (text, number, option, date, boolean), multi-sort,
@@ -87,8 +102,10 @@ export const DataGrid = <TData extends RowData>({
   virtualize = "auto",
   ...engineOptions
 }: DataGridProps<TData>): React.ReactElement => {
-  const { bindScope, ...grid } = useDataGrid(engineOptions);
-  const inline = layout === "inline";
+  const scopeRef = useRef<HTMLDivElement | null>(null);
+  const grid = useDataGrid(engineOptions);
+  const { inline, value: layoutValue } = layoutKind(layout);
+  const resolvedEstimateRowHeight = resolveRowHeight(estimateRowHeight, density);
 
   const handleClearSelection = () => {
     grid.clearSelection();
@@ -102,14 +119,14 @@ export const DataGrid = <TData extends RowData>({
     grid.openFilterChannel.open(columnId);
   };
 
+  const onTableOpenFilter = disableToolbar ? undefined : handleOpenFilter;
+
   return (
     <div
       className={cn("patternmode-datagrid", className)}
       data-density={density}
-      data-layout={inline ? "inline" : "full"}
-      ref={(node) => {
-        bindScope(node);
-      }}
+      data-layout={layoutValue}
+      ref={scopeRef}
     >
       {disableToolbar ? null : (
         <DataGridToolbar
@@ -119,7 +136,7 @@ export const DataGrid = <TData extends RowData>({
           openFilterChannel={grid.openFilterChannel}
           pageSizes={grid.pageSizes}
           paging={grid.paged}
-          scopeRef={grid.scopeElement}
+          scopeRef={scopeRef}
           searchPlaceholder={searchPlaceholder}
           shortcuts={shortcuts}
           specs={grid.specs}
@@ -145,7 +162,7 @@ export const DataGrid = <TData extends RowData>({
           emptyDataMessage={emptyDataMessage}
           emptyMessage={emptyMessage}
           error={error}
-          estimateRowHeight={estimateRowHeight}
+          estimateRowHeight={resolvedEstimateRowHeight}
           fetching={fetching}
           getRowHref={getRowHref}
           hasActiveFilters={grid.hasActiveFilters}
@@ -153,7 +170,7 @@ export const DataGrid = <TData extends RowData>({
           loading={loading}
           onClearFilters={handleClearFilters}
           onNavigate={onNavigate}
-          onOpenFilter={handleOpenFilter}
+          onOpenFilter={onTableOpenFilter}
           onRetry={onRetry}
           resizable={grid.resizable}
           sectionOf={sectionOf}

@@ -18,12 +18,16 @@ export const getOrderedVisibleLeafColumns = <TData extends RowData>(
   ...table.getPinnedVisibleLeafColumns("end"),
 ];
 
+/** Whether a column can currently be hidden (pinned columns stay visible). */
+export const canHideColumn = <TData extends RowData>(column: DataGridColumn<TData>): boolean =>
+  column.getCanHide() && column.getIsPinned() === false;
+
 /** Whether a column's menu has anything in it: a sort, a filter, a pin or a hide. */
 export const hasActions = <TData extends RowData>(
   column: DataGridColumn<TData>,
   spec: FilterSpec | undefined,
 ): boolean =>
-  column.getCanSort() || spec !== undefined || column.getCanPin() || column.getCanHide();
+  column.getCanSort() || spec !== undefined || column.getCanPin() || canHideColumn(column);
 
 /** Whether any shown column has a footer, such as a total. */
 export const hasFooter = <TData extends RowData>(table: DataGridTableInstance<TData>): boolean =>

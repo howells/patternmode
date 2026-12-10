@@ -22,7 +22,7 @@ import type { DataGridColumn, DataGridTableInstance } from "./features";
 import { directionLabels, orderedColumns } from "./fields";
 import { startFilter } from "./filter-state";
 import { moveId } from "./reorder";
-import { getOrderedVisibleLeafColumns } from "./shape";
+import { canHideColumn, getOrderedVisibleLeafColumns } from "./shape";
 import { setColumnSort } from "./sort-state";
 
 const moveColumn = <TData extends RowData>(
@@ -130,10 +130,16 @@ const SortMenuItems = <TData extends RowData>({
 );
 
 const LayoutMenuItems = <TData extends RowData>({
+  canHide,
+  canMoveLeft,
+  canMoveRight,
   column,
   pinState,
   table,
 }: {
+  canHide: boolean;
+  canMoveLeft: boolean;
+  canMoveRight: boolean;
   column: DataGridColumn<TData>;
   pinState: false | "end" | "start";
   table: DataGridTableInstance<TData>;
@@ -180,6 +186,7 @@ const LayoutMenuItems = <TData extends RowData>({
       <>
         <Menu.Item
           className="patternmode-datagrid-menu__item"
+          disabled={!canMoveLeft}
           onClick={() => {
             moveColumn(table, column, -1);
           }}
@@ -189,6 +196,7 @@ const LayoutMenuItems = <TData extends RowData>({
         </Menu.Item>
         <Menu.Item
           className="patternmode-datagrid-menu__item"
+          disabled={!canMoveRight}
           onClick={() => {
             moveColumn(table, column, 1);
           }}
@@ -198,7 +206,7 @@ const LayoutMenuItems = <TData extends RowData>({
         </Menu.Item>
       </>
     ) : null}
-    {column.getCanHide() ? (
+    {canHide ? (
       <Menu.Item
         className="patternmode-datagrid-menu__item"
         onClick={() => {
@@ -212,6 +220,26 @@ const LayoutMenuItems = <TData extends RowData>({
   </>
 );
 
+const unpinnedMoveBounds = <TData extends RowData>(
+  table: DataGridTableInstance<TData>,
+  column: DataGridColumn<TData>,
+  pinState: false | "end" | "start",
+) => {
+  if (pinState !== false) {
+    return { canMoveLeft: false, canMoveRight: false };
+  }
+
+  const unpinnedVisible = getOrderedVisibleLeafColumns(table).filter(
+    (candidate) => candidate.getIsPinned() === false,
+  );
+  const index = unpinnedVisible.indexOf(column);
+
+  return {
+    canMoveLeft: index > 0,
+    canMoveRight: index !== -1 && index < unpinnedVisible.length - 1,
+  };
+};
+
 /** A column's header and its menu: sort, filter by it, pin start/end, move, hide. */
 export const ColumnHeader = <TData extends RowData>({
   column,
@@ -222,7 +250,7 @@ export const ColumnHeader = <TData extends RowData>({
 }: {
   column: DataGridColumn<TData>;
   name: ReactNode;
-  onOpenFilter: (columnId: string) => void;
+  onOpenFilter?: ((columnId: string) => void) | undefined;
   spec: FilterSpec | undefined;
   table: DataGridTableInstance<TData>;
 }) => {
@@ -230,6 +258,11 @@ export const ColumnHeader = <TData extends RowData>({
   const pinState = column.getIsPinned();
   const [ascending, descending] = directionLabels(spec);
   const sortCount = table.state.sorting.length;
+  const canSort = column.getCanSort();
+  const canFilter = spec !== undefined && onOpenFilter !== undefined;
+  const canHide = canHideColumn(column);
+  const { canMoveLeft, canMoveRight } = unpinnedMoveBounds(table, column, pinState);
+  const hasLayout = column.getCanPin() || pinState === false || canHide;
 
   return (
     <Menu.Root>
@@ -246,7 +279,7 @@ export const ColumnHeader = <TData extends RowData>({
           sideOffset={4}
         >
           <Menu.Popup className="patternmode-datagrid-menu">
-            {column.getCanSort() ? (
+            {canSort ? (
               <SortMenuItems
                 ascending={ascending}
                 column={column}
@@ -255,9 +288,11 @@ export const ColumnHeader = <TData extends RowData>({
                 table={table}
               />
             ) : null}
-            {spec === undefined ? null : (
+            {canFilter ? (
               <>
-                <Menu.Separator className="patternmode-datagrid-menu__separator" />
+                {canSort ? (
+                  <Menu.Separator className="patternmode-datagrid-menu__separator" />
+                ) : null}
                 <Menu.Item
                   className="patternmode-datagrid-menu__item"
                   onClick={() => {
@@ -268,9 +303,22 @@ export const ColumnHeader = <TData extends RowData>({
                   Filter
                 </Menu.Item>
               </>
-            )}
-            <Menu.Separator className="patternmode-datagrid-menu__separator" />
-            <LayoutMenuItems column={column} pinState={pinState} table={table} />
+            ) : null}
+            {hasLayout ? (
+              <>
+                {canSort || canFilter ? (
+                  <Menu.Separator className="patternmode-datagrid-menu__separator" />
+                ) : null}
+                <LayoutMenuItems
+                  canHide={canHide}
+                  canMoveLeft={canMoveLeft}
+                  canMoveRight={canMoveRight}
+                  column={column}
+                  pinState={pinState}
+                  table={table}
+                />
+              </>
+            ) : null}
           </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>

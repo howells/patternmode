@@ -31,14 +31,6 @@ export interface ManagedGridState {
   sorting: SortingState;
 }
 
-export interface GridViewExternalHandlers {
-  onColumnFiltersChange?: ((updater: Updater<ColumnFiltersState>) => void) | undefined;
-  onGlobalFilterChange?: ((updater: Updater<string>) => void) | undefined;
-  onPaginationChange?: ((updater: Updater<PaginationState>) => void) | undefined;
-  onQueryChange?: ((query: GridQueryState) => void) | undefined;
-  onSortingChange?: ((updater: Updater<SortingState>) => void) | undefined;
-}
-
 interface PendingBatch {
   renderState: ManagedGridState;
   state: ManagedGridState;
@@ -68,13 +60,12 @@ const toQueryState = (state: ManagedGridState): GridQueryState => ({
   sorting: state.sorting,
 });
 
-const applyStateKey = <K extends keyof ManagedGridState>(
+const applyPatch = (
   current: ManagedGridState,
-  key: K,
-  value: ManagedGridState[K],
+  patch: Partial<ManagedGridState>,
   resetsPage: boolean,
 ): ManagedGridState => {
-  const next: ManagedGridState = { ...current, [key]: value };
+  const next: ManagedGridState = { ...current, ...patch };
 
   if (resetsPage) {
     next.pagination = { pageIndex: 0, pageSize: current.pagination.pageSize };
@@ -83,68 +74,44 @@ const applyStateKey = <K extends keyof ManagedGridState>(
   return next;
 };
 
-const useLocalGridState = (
-  defaultColumnFilters: ColumnFiltersState,
-  defaultSorting: SortingState,
-  initialPageSize: number,
-  maxPageSize: number,
-) => {
-  const [sorting, setSorting] = useState<SortingState>(defaultSorting);
-  const [globalFilter, setGlobalFilter] = useState("");
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>(defaultColumnFilters);
-  const [columnOrder, setColumnOrder] = useState<ColumnOrderState>([]);
-  const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({});
-  const [pagination, setPagination] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: Math.min(initialPageSize, maxPageSize),
-  });
-
-  return {
-    columnFilters,
-    columnOrder,
-    columnVisibility,
-    globalFilter,
-    pagination,
-    setColumnFilters,
-    setColumnOrder,
-    setColumnVisibility,
-    setGlobalFilter,
-    setPagination,
-    setSorting,
-    sorting,
-  };
-};
-
 const useParsedUrlState = ({
-  columnIds,
   defaultColumnFilters,
   defaultSorting,
+  displayColumnIds,
   filterOnlyIds,
+  filterableColumnIds,
   initialPageSize,
   maxPageSize,
   nonHideableIds,
   urlParams,
 }: {
-  columnIds: readonly string[];
   defaultColumnFilters: ColumnFiltersState;
   defaultSorting: SortingState;
+  displayColumnIds: readonly string[];
   filterOnlyIds: ReadonlySet<string>;
+  filterableColumnIds: readonly string[];
   initialPageSize: number;
   maxPageSize: number;
   nonHideableIds: ReadonlySet<string>;
   urlParams: GridAddressParams;
 }) => {
   const filters = useMemo(
-    () => parseFiltersParam(urlParams.filters, columnIds, defaultColumnFilters, filterOnlyIds),
-    [columnIds, defaultColumnFilters, filterOnlyIds, urlParams.filters],
+    () =>
+      parseFiltersParam(
+        urlParams.filters,
+        filterableColumnIds,
+        defaultColumnFilters,
+        filterOnlyIds,
+      ),
+    [defaultColumnFilters, filterOnlyIds, filterableColumnIds, urlParams.filters],
   );
   const columns = useMemo(
-    () => parseColumnsParam(urlParams.cols, columnIds, nonHideableIds),
-    [columnIds, nonHideableIds, urlParams.cols],
+    () => parseColumnsParam(urlParams.cols, displayColumnIds, nonHideableIds),
+    [displayColumnIds, nonHideableIds, urlParams.cols],
   );
   const sorting = useMemo(
-    () => parseSortingParam(urlParams.sort, columnIds, defaultSorting),
-    [columnIds, defaultSorting, urlParams.sort],
+    () => parseSortingParam(urlParams.sort, displayColumnIds, defaultSorting),
+    [defaultSorting, displayColumnIds, urlParams.sort],
   );
   const pagination = useMemo(
     () => ({
@@ -159,61 +126,28 @@ const useParsedUrlState = ({
 
 interface GridViewStateOptions {
   address: GridAddress | null;
-  columnIds: readonly string[];
   defaultColumnFilters: ColumnFiltersState;
   defaultSorting: SortingState;
-  externalHandlers: GridViewExternalHandlers;
+  displayColumnIds: readonly string[];
   filterOnlyIds: ReadonlySet<string>;
+  filterableColumnIds: readonly string[];
   initialPageSize: number;
   maxPageSize: number;
   nonHideableIds: ReadonlySet<string>;
+  onQueryChange?: ((query: GridQueryState) => void) | undefined;
   startingVisibility: ColumnVisibilityState;
 }
-
-const resolveActiveState = (
-  address: GridAddress | null,
-  local: ReturnType<typeof useLocalGridState>,
-  url: ReturnType<typeof useParsedUrlState>,
-  urlQuery: string,
-  activeVisibility: ColumnVisibilityState,
-): ManagedGridState =>
-  address === null
-    ? {
-        columnFilters: local.columnFilters,
-        columnOrder: local.columnOrder,
-        columnVisibility: activeVisibility,
-        globalFilter: local.globalFilter,
-        pagination: local.pagination,
-        sorting: local.sorting,
-      }
-    : {
-        columnFilters: url.filters,
-        columnOrder: url.columns.columnOrder,
-        columnVisibility: activeVisibility,
-        globalFilter: urlQuery,
-        pagination: url.pagination,
-        sorting: url.sorting,
-      };
-
-type CommitFn = <K extends keyof ManagedGridState>(
-  key: K,
-  updater: Updater<ManagedGridState[K]>,
-  setLocal: (next: Updater<ManagedGridState[K]>) => void,
-  resetsPage: boolean,
-  isQueryKey: boolean,
-  external?: (next: Updater<ManagedGridState[K]>) => void,
-) => void;
 
 const writeBatchToAddress = (
   options: GridViewStateOptions,
   nextState: ManagedGridState,
   nextUrlVisibility: ColumnVisibilityState,
-  key: keyof ManagedGridState,
+  history: "push" | "replace",
 ) => {
   options.address?.write(
     serializeGridState({
       ...nextState,
-      columnIds: options.columnIds,
+      columnIds: options.displayColumnIds,
       columnVisibility: nextUrlVisibility,
       defaultColumnFilters: options.defaultColumnFilters,
       defaultPageSize: options.initialPageSize,
@@ -221,65 +155,89 @@ const writeBatchToAddress = (
       maxPageSize: options.maxPageSize,
       nonHideableIds: options.nonHideableIds,
     }),
-    { history: key === "pagination" ? "push" : "replace" },
+    { history },
   );
 };
 
 /**
- * Manages the grid's view state (either local or URL-backed). Batches multiple
- * synchronous setters fired in the same event handler (e.g. Reset calling
- * `resetColumnVisibility` + `resetColumnOrder`) without reading or mutating
- * refs during render.
+ * Manages the grid's view state (either local or URL-backed). Supports atomic
+ * multi-key patches and batches synchronous setters fired in the same event
+ * handler without reading or mutating refs during render.
  */
 export const useGridViewState = (options: GridViewStateOptions) => {
-  const { address, columnIds, defaultColumnFilters, defaultSorting, externalHandlers } = options;
-  const { filterOnlyIds, initialPageSize, maxPageSize, nonHideableIds, startingVisibility } =
+  const { address, defaultColumnFilters, defaultSorting, displayColumnIds, filterOnlyIds } =
     options;
+  const { filterableColumnIds, initialPageSize, maxPageSize, nonHideableIds, startingVisibility } =
+    options;
+  const isLocal = address === null;
   const urlParams = address?.params ?? EMPTY_GRID_PARAMS;
-  const local = useLocalGridState(
-    defaultColumnFilters,
-    defaultSorting,
-    initialPageSize,
-    maxPageSize,
-  );
+
+  const [local, setLocal] = useState<ManagedGridState>(() => ({
+    columnFilters: defaultColumnFilters,
+    columnOrder: [],
+    columnVisibility: {},
+    globalFilter: "",
+    pagination: {
+      pageIndex: 0,
+      pageSize: Math.min(initialPageSize, maxPageSize),
+    },
+    sorting: defaultSorting,
+  }));
+
   const url = useParsedUrlState({
-    columnIds,
     defaultColumnFilters,
     defaultSorting,
+    displayColumnIds,
     filterOnlyIds,
+    filterableColumnIds,
     initialPageSize,
     maxPageSize,
     nonHideableIds,
     urlParams,
   });
 
-  const rawOverrideVisibility =
-    address === null ? local.columnVisibility : url.columns.columnVisibility;
+  const rawOverrideVisibility = isLocal ? local.columnVisibility : url.columns.columnVisibility;
   const activeVisibility = useMemo(
     () => mergeVisibility(startingVisibility, rawOverrideVisibility, nonHideableIds),
     [nonHideableIds, rawOverrideVisibility, startingVisibility],
   );
-  const state = useMemo(
-    () => resolveActiveState(address, local, url, urlParams.q, activeVisibility),
-    [activeVisibility, address, local, url, urlParams.q],
+  const state = useMemo<ManagedGridState>(
+    () =>
+      isLocal
+        ? { ...local, columnVisibility: activeVisibility }
+        : {
+            columnFilters: url.filters,
+            columnOrder: url.columns.columnOrder,
+            columnVisibility: activeVisibility,
+            globalFilter: urlParams.q,
+            pagination: url.pagination,
+            sorting: url.sorting,
+          },
+    [
+      activeVisibility,
+      isLocal,
+      local,
+      url.columns.columnOrder,
+      url.filters,
+      url.pagination,
+      url.sorting,
+      urlParams.q,
+    ],
   );
   const batchRef = useRef<PendingBatch | null>(null);
 
-  const commitChange: CommitFn = (key, updater, setLocal, resetsPage, isQueryKey, external) => {
-    external?.(updater);
+  const commitPatch = (
+    patch: Partial<ManagedGridState>,
+    commitOptions: { history?: "push" | "replace"; isQueryKey: boolean; resetsPage?: boolean },
+  ) => {
+    const resetsPage = commitOptions.resetsPage ?? false;
     const existing = batchRef.current;
     const batch =
       existing !== null && existing.renderState === state
         ? existing
         : { renderState: state, state, visibilityForUrl: rawOverrideVisibility };
-    const nextState = applyStateKey(
-      batch.state,
-      key,
-      functionalUpdate(updater, batch.state[key]),
-      resetsPage,
-    );
-    const nextUrlVisibility =
-      key === "columnVisibility" ? nextState.columnVisibility : batch.visibilityForUrl;
+    const nextState = applyPatch(batch.state, patch, resetsPage);
+    const nextUrlVisibility = patch.columnVisibility ?? batch.visibilityForUrl;
 
     batchRef.current = {
       renderState: state,
@@ -287,61 +245,50 @@ export const useGridViewState = (options: GridViewStateOptions) => {
       visibilityForUrl: nextUrlVisibility,
     };
 
-    if (isQueryKey) {
-      externalHandlers.onQueryChange?.(toQueryState(nextState));
+    if (commitOptions.isQueryKey) {
+      options.onQueryChange?.(toQueryState(nextState));
     }
 
-    if (address === null) {
-      setLocal(updater);
-      if (resetsPage) {
-        local.setPagination((current) => ({ ...current, pageIndex: 0 }));
-      }
+    if (isLocal) {
+      setLocal((current) => applyPatch(current, patch, resetsPage));
       return;
     }
 
-    writeBatchToAddress(options, nextState, nextUrlVisibility, key);
+    writeBatchToAddress(options, nextState, nextUrlVisibility, commitOptions.history ?? "replace");
+  };
+
+  const commitKey = <K extends keyof ManagedGridState>(
+    key: K,
+    updater: Updater<ManagedGridState[K]>,
+    commitOptions: { history?: "push" | "replace"; isQueryKey: boolean; resetsPage?: boolean },
+  ) => {
+    const existing = batchRef.current;
+    const currentVal =
+      existing !== null && existing.renderState === state ? existing.state[key] : state[key];
+
+    commitPatch({ [key]: functionalUpdate(updater, currentVal) }, commitOptions);
   };
 
   return {
+    commitPatch,
     handlers: {
       onColumnFiltersChange: (u: Updater<ColumnFiltersState>) => {
-        commitChange(
-          "columnFilters",
-          u,
-          local.setColumnFilters,
-          true,
-          true,
-          externalHandlers.onColumnFiltersChange,
-        );
+        commitKey("columnFilters", u, { isQueryKey: true, resetsPage: true });
       },
       onColumnOrderChange: (u: Updater<ColumnOrderState>) => {
-        commitChange("columnOrder", u, local.setColumnOrder, false, false);
+        commitKey("columnOrder", u, { isQueryKey: false });
       },
       onColumnVisibilityChange: (u: Updater<ColumnVisibilityState>) => {
-        commitChange("columnVisibility", u, local.setColumnVisibility, false, false);
+        commitKey("columnVisibility", u, { isQueryKey: false });
       },
       onGlobalFilterChange: (u: Updater<string>) => {
-        commitChange(
-          "globalFilter",
-          u,
-          local.setGlobalFilter,
-          true,
-          true,
-          externalHandlers.onGlobalFilterChange,
-        );
+        commitKey("globalFilter", u, { isQueryKey: true, resetsPage: true });
       },
       onPaginationChange: (u: Updater<PaginationState>) => {
-        commitChange(
-          "pagination",
-          u,
-          local.setPagination,
-          false,
-          true,
-          externalHandlers.onPaginationChange,
-        );
+        commitKey("pagination", u, { history: "push", isQueryKey: true });
       },
       onSortingChange: (u: Updater<SortingState>) => {
-        commitChange("sorting", u, local.setSorting, true, true, externalHandlers.onSortingChange);
+        commitKey("sorting", u, { isQueryKey: true, resetsPage: true });
       },
     },
     state,

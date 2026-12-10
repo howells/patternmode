@@ -387,25 +387,14 @@
     background: var(--patternmode-datagrid-selected-hover);
   }
 
-  /* Accessible full-row link stretched via ::after */
+  /* Accessible full-row link: real <a> in the primary cell, row click handled on <tr> */
   .patternmode-datagrid__row-link {
     @apply text-inherit no-underline outline-none;
   }
 
-  .patternmode-datagrid__row-link::after {
-    @apply absolute inset-0 z-0 content-[""];
-  }
-
-  .patternmode-datagrid__row-link:focus-visible::after {
+  .patternmode-datagrid__row:has(.patternmode-datagrid__row-link:focus-visible) {
     @apply outline-2 -outline-offset-2 outline-solid;
     outline-color: var(--ring, #315c4b);
-  }
-
-  .patternmode-datagrid__row[data-clickable] button,
-  .patternmode-datagrid__row[data-clickable] input,
-  .patternmode-datagrid__row[data-clickable] select,
-  .patternmode-datagrid__row[data-clickable] a:not(.patternmode-datagrid__row-link) {
-    @apply relative z-10;
   }
 
   /* Inline empty / error status row inside tbody */
@@ -760,7 +749,15 @@
     @apply h-7;
   }
 
+  .patternmode-datagrid-paging__range {
+    @apply tabular-nums;
+  }
+
   /* DataGridCellText */
+  .patternmode-datagrid-clamp-1 {
+    @apply line-clamp-1;
+  }
+
   .patternmode-datagrid-clamp-2 {
     @apply line-clamp-2;
   }
@@ -798,28 +795,6 @@
     @apply m-0 break-words whitespace-pre-line;
   }
 
-  /* Comfortable coarse-pointer touch targets */
-  @media (pointer: coarse) {
-    .patternmode-datagrid-menu__item,
-    .patternmode-datagrid-columns__row {
-      @apply min-h-10;
-    }
-
-    .patternmode-datagrid__fold-btn,
-    .patternmode-datagrid-sort__remove,
-    .patternmode-datagrid-reorder-btn {
-      @apply size-9;
-    }
-
-    .patternmode-datagrid-checkbox {
-      @apply size-5;
-    }
-  }
-
-  .patternmode-datagrid-clamp-1 {
-    @apply line-clamp-1;
-  }
-
   /* The checkbox column carries no padding: the box sits centred and its hit
      area covers the cell. */
   .patternmode-datagrid__td:has(> .patternmode-datagrid-select-cell),
@@ -843,9 +818,25 @@
     padding-inline: var(--patternmode-datagrid-inset, 1rem);
   }
 
+  /* Comfortable coarse-pointer touch targets */
   @media (pointer: coarse) {
     .patternmode-datagrid {
       --patternmode-datagrid-row-height: 2.75rem;
+    }
+
+    .patternmode-datagrid-menu__item,
+    .patternmode-datagrid-columns__row {
+      @apply min-h-10;
+    }
+
+    .patternmode-datagrid__fold-btn,
+    .patternmode-datagrid-sort__remove,
+    .patternmode-datagrid-reorder-btn {
+      @apply size-9;
+    }
+
+    .patternmode-datagrid-checkbox {
+      @apply size-5;
     }
 
     .patternmode-datagrid-checkbox::after {

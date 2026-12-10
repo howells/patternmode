@@ -24,7 +24,7 @@ const resolveScopeElement = (scope: ShortcutScope): HTMLElement | null => {
 };
 
 const registry = new Set<RegisteredShortcut>();
-let lastInteractedElement: HTMLElement | null = null;
+let lastInteractedRef: WeakRef<Element> | null = null;
 let listenersAttached = false;
 
 const findOpenModal = (): Element | null =>
@@ -56,6 +56,18 @@ const findContaining = (
     ? undefined
     : candidates.find((entry) => resolveScopeElement(entry.scope)?.contains(node) === true);
 
+const resolveLastInteracted = (): Element | null => {
+  const element = lastInteractedRef?.deref() ?? null;
+
+  if (element === null || !element.isConnected) {
+    lastInteractedRef = null;
+
+    return null;
+  }
+
+  return element;
+};
+
 const pickWinner = (key: string, modal: Element | null): RegisteredShortcut | null => {
   const candidates = collectCandidates(key, modal);
 
@@ -65,15 +77,15 @@ const pickWinner = (key: string, modal: Element | null): RegisteredShortcut | nu
 
   return (
     findContaining(candidates, document.activeElement) ??
-    findContaining(candidates, lastInteractedElement) ??
+    findContaining(candidates, resolveLastInteracted()) ??
     candidates[0] ??
     null
   );
 };
 
 const onTrackTarget = (event: Event) => {
-  if (event.target instanceof HTMLElement) {
-    lastInteractedElement = event.target;
+  if (event.target instanceof Element) {
+    lastInteractedRef = new WeakRef(event.target);
   }
 };
 
@@ -107,7 +119,7 @@ const syncDocumentListeners = () => {
     document.removeEventListener("keydown", onDocumentKeyDown);
     document.removeEventListener("focusin", onTrackTarget, true);
     document.removeEventListener("pointerdown", onTrackTarget, true);
-    lastInteractedElement = null;
+    lastInteractedRef = null;
     listenersAttached = false;
   }
 };

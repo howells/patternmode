@@ -1,5 +1,5 @@
 import type { DragEvent } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 /** Moves `id` to where `target` stands in `ids`. */
 export const moveId = (ids: readonly string[], id: string, target: string): string[] => {
@@ -17,21 +17,31 @@ export const moveId = (ids: readonly string[], id: string, target: string): stri
  */
 export const useDragReorder = (ids: readonly string[], onReorder: (ids: string[]) => void) => {
   const [dragged, setDragged] = useState<string | null>(null);
+  const lastTargetRef = useRef<string | null>(null);
 
   return (id: string) => ({
     "data-dragging": dragged === id ? "" : undefined,
     draggable: true,
     onDragEnd: () => {
       setDragged(null);
+      lastTargetRef.current = null;
     },
-    onDragOver: (event: DragEvent) => {
+    onDragEnter: (event: DragEvent) => {
       event.preventDefault();
 
-      if (dragged !== null && dragged !== id) {
+      if (dragged !== null && dragged !== id && lastTargetRef.current !== id) {
+        lastTargetRef.current = id;
         onReorder(moveId(ids, dragged, id));
       }
     },
-    onDragStart: () => {
+    onDragOver: (event: DragEvent) => {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "move";
+    },
+    onDragStart: (event: DragEvent) => {
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", id);
+      lastTargetRef.current = null;
       setDragged(id);
     },
   });

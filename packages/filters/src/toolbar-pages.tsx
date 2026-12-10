@@ -40,11 +40,8 @@ const stepRender = (step: PageStep, label: string): ReactElement | undefined => 
   }
 
   if ("href" in step) {
-    return (
-      <a aria-label={label} href={step.href}>
-        <span className="patternmode-filters-sr-only">{label}</span>
-      </a>
-    );
+    // oxlint-disable-next-line jsx-a11y/anchor-has-content -- ToolbarControl supplies the chevron icon via Base UI render prop
+    return <a aria-label={label} href={step.href} />;
   }
 
   return undefined;

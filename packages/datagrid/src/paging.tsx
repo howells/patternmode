@@ -54,7 +54,7 @@ export const DataGridPaging = <TData extends RowData>({
       }
       range={
         <Menu.Root>
-          <Menu.Trigger render={<ToolbarControl className="tabular-nums" />}>
+          <Menu.Trigger render={<ToolbarControl className="patternmode-datagrid-paging__range" />}>
             <PageRange count={pageItemCount} start={start} total={total} />
             <ChevronDown aria-hidden="true" className="patternmode-datagrid-icon-xs" />
           </Menu.Trigger>

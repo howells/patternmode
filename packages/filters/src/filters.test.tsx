@@ -166,4 +166,106 @@ describe("filters UI", () => {
     );
     expect(screen.getByRole("button", { name: "Next page" }).hasAttribute("disabled")).toBe(false);
   });
+
+  it("renders chevron icons inside href ToolbarPages links", () => {
+    render(
+      <ToolbarPages
+        next={{ href: "/items?page=3" }}
+        previous={{ href: "/items?page=1" }}
+        range={<PageRange count={25} start={26} total={120} />}
+      />,
+    );
+
+    const prev = screen.getByRole("link", { name: "Previous page" });
+    const next = screen.getByRole("link", { name: "Next page" });
+
+    expect(prev.getAttribute("href")).toBe("/items?page=1");
+    expect(next.getAttribute("href")).toBe("/items?page=3");
+    expect(prev.querySelector("svg")).not.toBeNull();
+    expect(next.querySelector("svg")).not.toBeNull();
+  });
+
+  it("does not fire phantom onSearch on external reset or clobber typing on delayed echo", () => {
+    vi.useFakeTimers();
+    const onSearch = vi.fn<(value: string) => void>();
+
+    const { rerender } = render(
+      <SearchField
+        delayMs={150}
+        label="Search items"
+        onSearch={onSearch}
+        placeholder="Search"
+        value=""
+      />,
+    );
+
+    const input = screen.getByRole("searchbox", { name: "Search items" });
+    fireEvent.change(input, { target: { value: "oak" } });
+
+    act(() => {
+      vi.advanceTimersByTime(150);
+    });
+    expect(onSearch).toHaveBeenCalledExactlyOnceWith("oak");
+
+    // User keeps typing before the async "oak" echo arrives.
+    fireEvent.change(input, { target: { value: "oak table" } });
+    rerender(
+      <SearchField
+        delayMs={150}
+        label="Search items"
+        onSearch={onSearch}
+        placeholder="Search"
+        value="oak"
+      />,
+    );
+    expect(input instanceof HTMLInputElement && input.value).toBe("oak table");
+
+    act(() => {
+      vi.advanceTimersByTime(150);
+    });
+    expect(onSearch).toHaveBeenLastCalledWith("oak table");
+
+    // Parent syncs "oak table" then externally resets to "".
+    rerender(
+      <SearchField
+        delayMs={150}
+        label="Search items"
+        onSearch={onSearch}
+        placeholder="Search"
+        value="oak table"
+      />,
+    );
+    onSearch.mockClear();
+    rerender(
+      <SearchField
+        delayMs={150}
+        label="Search items"
+        onSearch={onSearch}
+        placeholder="Search"
+        value=""
+      />,
+    );
+
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(input instanceof HTMLInputElement && input.value).toBe("");
+    expect(onSearch).not.toHaveBeenCalled();
+  });
+
+  it("resets AddFilter open state when fields temporarily empty", () => {
+    const onPick = vi.fn<(id: string) => void>();
+    const fields = [{ id: "status", label: "Status" }];
+
+    const { rerender } = render(<AddFilter fields={fields} onPick={onPick} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Filter" }));
+    expect(screen.getByRole("dialog", { name: "Add filter" })).toBeDefined();
+
+    rerender(<AddFilter fields={[]} onPick={onPick} />);
+    expect(screen.queryByRole("dialog", { name: "Add filter" })).toBeNull();
+
+    rerender(<AddFilter fields={fields} onPick={onPick} />);
+    expect(screen.queryByRole("dialog", { name: "Add filter" })).toBeNull();
+  });
 });

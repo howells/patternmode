@@ -96,19 +96,10 @@ export type Cell =
   | { readonly kind: "other" }
   | { readonly kind: "text"; readonly value: string };
 
-const ISO_DATE_PREFIX = /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})(?:$|[T\s])/u;
+const ISO_DATE_PATTERN =
+  /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})(?:[T\s](?<hour>\d{2}):(?<minute>\d{2})(?::(?<second>\d{2})(?:\.\d+)?)?(?<tz>Z|[+-]\d{2}:?\d{2})?)?$/u;
 
-/** Parses an ISO date string (`YYYY-MM-DD` or ISO timestamp) into a UTC midnight epoch ms. */
-export const parseIsoDateDay = (value: string): number | null => {
-  const match = ISO_DATE_PREFIX.exec(value.trim());
-
-  if (match?.groups === undefined) {
-    return null;
-  }
-
-  const year = Number(match.groups.year);
-  const month = Number(match.groups.month);
-  const day = Number(match.groups.day);
+const validCalendarDay = (year: number, month: number, day: number): number | null => {
   const ms = Date.UTC(year, month - 1, day);
   const check = new Date(ms);
 
@@ -121,6 +112,48 @@ export const parseIsoDateDay = (value: string): number | null => {
   }
 
   return ms;
+};
+
+/** Parses an ISO date string (`YYYY-MM-DD` or ISO timestamp) into a UTC midnight epoch ms. */
+export const parseIsoDateDay = (value: string): number | null => {
+  const trimmed = value.trim();
+  const match = ISO_DATE_PATTERN.exec(trimmed);
+
+  if (match?.groups === undefined) {
+    return null;
+  }
+
+  const calendarMs = validCalendarDay(
+    Number(match.groups.year),
+    Number(match.groups.month),
+    Number(match.groups.day),
+  );
+
+  if (calendarMs === null) {
+    return null;
+  }
+
+  if (match.groups.hour === undefined) {
+    return calendarMs;
+  }
+
+  const hour = Number(match.groups.hour);
+  const minute = Number(match.groups.minute);
+  const second = match.groups.second === undefined ? 0 : Number(match.groups.second);
+
+  if (hour > 23 || minute > 59 || second > 59) {
+    return null;
+  }
+
+  if (match.groups.tz === undefined) {
+    return calendarMs;
+  }
+
+  const parsed = new Date(trimmed.replace(" ", "T"));
+
+  return Number.isNaN(parsed.getTime())
+    ? null
+    : Date.UTC(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate());
 };
 
 const dateToIso = (date: Date): string => {
@@ -141,29 +174,16 @@ const dateToCell = (date: Date): Cell => {
   return { day, iso: dateToIso(date), kind: "date" };
 };
 
-export const cellSchema = z.union([
-  z.null().transform((): Cell => ({ kind: "blank" })),
-  z.undefined().transform((): Cell => ({ kind: "blank" })),
-  z
-    .number()
-    .transform((value): Cell =>
-      Number.isFinite(value) ? { kind: "number", value } : { kind: "blank" },
-    ),
-  z.boolean().transform((value): Cell => ({ kind: "boolean", value })),
-  z.date().transform(dateToCell),
-  z
-    .string()
-    .transform((value): Cell => (value === "" ? { kind: "blank" } : { kind: "text", value })),
-  z
-    .array(z.union([z.string(), z.number()]))
-    .transform((values): Cell =>
-      values.length === 0 ? { kind: "blank" } : { kind: "list", values: values.map(String) },
-    ),
-]);
+export type CellInput =
+  | Date
+  | boolean
+  | number
+  | readonly (number | string)[]
+  | string
+  | null
+  | undefined;
 
-export type CellInput = z.input<typeof cellSchema>;
-
-const readListCell = (items: readonly (number | string)[]): Cell => {
+const readListCell = (items: readonly unknown[]): Cell => {
   if (items.length === 0) {
     return { kind: "blank" };
   }
@@ -176,17 +196,20 @@ const readListCell = (items: readonly (number | string)[]): Cell => {
       values.push(item);
       // oxlint-disable-next-line anti-slop/no-runtime-typeof -- hot-path primitive narrowing avoids per-cell Zod allocations across 50k+ rows
     } else if (typeof item === "number") {
-      values.push(String(item));
+      if (Number.isFinite(item)) {
+        values.push(String(item));
+      }
     } else {
       return { kind: "other" };
     }
   }
 
-  return { kind: "list", values };
+  return values.length === 0 ? { kind: "blank" } : { kind: "list", values };
 };
 
-/** Fast, zero-schema normalization of a cell input into a filterable `Cell`. */
-export const readCellValue = (raw: CellInput): Cell => {
+/** Fast, zero-schema normalization of any cell value into a filterable `Cell`. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- boundary parser that normalizes arbitrary table cell values into a typed Cell
+export const readCellValue = (raw: unknown): Cell => {
   if (raw === null || raw === undefined) {
     return { kind: "blank" };
   }
@@ -229,12 +252,14 @@ export type DateRule = Extract<FilterRule, { operator: DateOperator }>;
 export type BetweenDatesRule = Extract<FilterRule, { operator: "between_dates" }>;
 export type BooleanRule = Extract<FilterRule, { operator: BooleanOperator }>;
 export type OptionRule = Extract<FilterRule, { operator: z.infer<typeof optionOperator> }>;
+type PresenceRule = Extract<FilterRule, { operator: z.infer<typeof presenceOperator> }>;
 
 const textOperators: ReadonlySet<FilterOperator> = new Set(textOperator.options);
 const numberOperators: ReadonlySet<FilterOperator> = new Set(numberOperator.options);
 const dateOperators: ReadonlySet<FilterOperator> = new Set(dateOperator.options);
 const booleanOperators: ReadonlySet<FilterOperator> = new Set(booleanOperator.options);
 const optionOperators: ReadonlySet<FilterOperator> = new Set(optionOperator.options);
+const presenceOperators: ReadonlySet<FilterOperator> = new Set(presenceOperator.options);
 
 export const isTextRule = (rule: FilterRule): rule is TextRule => textOperators.has(rule.operator);
 
@@ -253,6 +278,13 @@ export const isBooleanRule = (rule: FilterRule): rule is BooleanRule =>
 
 export const isOptionRule = (rule: FilterRule): rule is OptionRule =>
   optionOperators.has(rule.operator);
+
+const isPresenceRule = (rule: FilterRule): rule is PresenceRule =>
+  presenceOperators.has(rule.operator);
+
+const assertNever = (value: never): never => {
+  throw new Error(`Unhandled filter operator: ${JSON.stringify(value)}`);
+};
 
 const initialRuleFactories: Record<FilterKind, () => FilterRule> = {
   boolean: () => ({ operator: "is_true", value: null }),
@@ -281,55 +313,71 @@ const firstDate = (rule: FilterRule): string => {
   return isBetweenDatesRule(rule) ? (rule.value[0] ?? "") : "";
 };
 
-/** Moves a rule to another operator of the same kind, keeping what still fits. */
-export const withOperator = (rule: FilterRule, operator: FilterOperator): FilterRule => {
-  const text = textOperator.safeParse(operator);
+const textTransition =
+  (operator: TextOperator) =>
+  (rule: FilterRule): FilterRule => ({
+    operator,
+    value: isTextRule(rule) ? rule.value : "",
+  });
 
-  if (text.success) {
-    return { operator: text.data, value: isTextRule(rule) ? rule.value : "" };
-  }
+const numberTransition =
+  (operator: NumberOperator) =>
+  (rule: FilterRule): FilterRule => ({
+    operator,
+    value: firstNumber(rule),
+  });
 
-  const number = numberOperator.safeParse(operator);
+const dateTransition =
+  (operator: DateOperator) =>
+  (rule: FilterRule): FilterRule => ({
+    operator,
+    value: firstDate(rule),
+  });
 
-  if (number.success) {
-    return { operator: number.data, value: firstNumber(rule) };
-  }
+const nullTransition =
+  (operator: BooleanOperator | z.infer<typeof presenceOperator>) => (): FilterRule => ({
+    operator,
+    value: null,
+  });
 
-  const date = dateOperator.safeParse(operator);
+const optionTransition =
+  (operator: z.infer<typeof optionOperator>) =>
+  (rule: FilterRule): FilterRule => ({
+    operator,
+    value: isOptionRule(rule) ? [...rule.value] : [],
+  });
 
-  if (date.success) {
-    return { operator: date.data, value: firstDate(rule) };
-  }
-
-  const bool = booleanOperator.safeParse(operator);
-
-  if (bool.success) {
-    return { operator: bool.data, value: null };
-  }
-
-  const option = optionOperator.safeParse(operator);
-
-  if (option.success) {
-    return {
-      operator: option.data,
-      value: isOptionRule(rule) ? [...rule.value] : [],
-    };
-  }
-
-  const presence = presenceOperator.safeParse(operator);
-
-  if (presence.success) {
-    return { operator: presence.data, value: null };
-  }
-
-  if (operator === "between_dates") {
+const operatorTransitions: Record<FilterOperator, (rule: FilterRule) => FilterRule> = {
+  after: dateTransition("after"),
+  any_of: optionTransition("any_of"),
+  before: dateTransition("before"),
+  between: (rule) => ({ operator: "between", value: [firstNumber(rule), null] }),
+  between_dates: (rule) => {
     const start = firstDate(rule);
 
     return { operator: "between_dates", value: [start === "" ? null : start, null] };
-  }
-
-  return { operator: "between", value: [firstNumber(rule), null] };
+  },
+  contains: textTransition("contains"),
+  empty: nullTransition("empty"),
+  eq: numberTransition("eq"),
+  gt: numberTransition("gt"),
+  gte: numberTransition("gte"),
+  is: textTransition("is"),
+  is_false: nullTransition("is_false"),
+  is_not: textTransition("is_not"),
+  is_true: nullTransition("is_true"),
+  lt: numberTransition("lt"),
+  lte: numberTransition("lte"),
+  neq: numberTransition("neq"),
+  none_of: optionTransition("none_of"),
+  not_contains: textTransition("not_contains"),
+  on: dateTransition("on"),
+  set: nullTransition("set"),
 };
+
+/** Moves a rule to another operator of the same kind, keeping what still fits. */
+export const withOperator = (rule: FilterRule, operator: FilterOperator): FilterRule =>
+  operatorTransitions[operator](rule);
 
 /** A rule still waiting for its value filters nothing. */
 export const isRuleComplete = (rule: FilterRule): boolean => {
@@ -360,7 +408,11 @@ export const isRuleComplete = (rule: FilterRule): boolean => {
     return rule.value.length > 0;
   }
 
-  return true;
+  if (isBooleanRule(rule) || isPresenceRule(rule)) {
+    return true;
+  }
+
+  return assertNever(rule);
 };
 
 /** The values a cell holds, as option/text values. */
@@ -392,13 +444,15 @@ const cellDateDay = (cell: Cell): number | null => {
   return null;
 };
 
-const comparisons: Record<NumberOperator, (data: number, value: number) => boolean> = {
+const comparisons: Record<
+  Exclude<NumberOperator, "neq">,
+  (data: number, value: number) => boolean
+> = {
   eq: (data, value) => data === value,
   gt: (data, value) => data > value,
   gte: (data, value) => data >= value,
   lt: (data, value) => data < value,
   lte: (data, value) => data <= value,
-  neq: (data, value) => data !== value,
 };
 
 const textTests: Record<TextOperator, (text: string, needle: string) => boolean> = {
@@ -575,11 +629,17 @@ const buildCompiledRule = (rule: FilterRule): CompiledRule => {
     return compileOptionRule(rule);
   }
 
-  return {
-    active: true,
-    test:
-      rule.operator === "empty" ? (cell) => cell.kind === "blank" : (cell) => cell.kind !== "blank",
-  };
+  if (isPresenceRule(rule)) {
+    return {
+      active: true,
+      test:
+        rule.operator === "empty"
+          ? (cell) => cell.kind === "blank"
+          : (cell) => cell.kind !== "blank",
+    };
+  }
+
+  return assertNever(rule);
 };
 
 /**
@@ -612,33 +672,54 @@ const summarizeDatesRange = ([min, max]: BetweenDatesRule["value"]): string | un
   return start === "…" && end === "…" ? undefined : `${start}–${end}`;
 };
 
+const summarizeOptionRule = (rule: OptionRule, spec: FilterSpec): string | undefined => {
+  const labels = rule.value.map(
+    (value) => spec.options.find((option) => option.value === value)?.label ?? value,
+  );
+
+  return labels.length > 0 ? labels.join(", ") : undefined;
+};
+
+const summarizeBetweenRule = ([min, max]: BetweenRule["value"]): string | undefined =>
+  min === null && max === null ? undefined : `${min ?? "…"}–${max ?? "…"}`;
+
+const summarizeDateValue = (value: string): string | undefined => {
+  const trimmed = value.trim();
+
+  return trimmed === "" || parseIsoDateDay(trimmed) === null ? undefined : trimmed;
+};
+
 /** The chip's value summary: "Wolf-Gordon, TileBar", "2–12", "oak", "2026-04-15". */
 export const ruleSummary = (rule: FilterRule, spec: FilterSpec): string | undefined => {
   if (isOptionRule(rule)) {
-    const labels = rule.value.map(
-      (value) => spec.options.find((option) => option.value === value)?.label ?? value,
-    );
-
-    return labels.length > 0 ? labels.join(", ") : undefined;
+    return summarizeOptionRule(rule, spec);
   }
 
   if (isBetweenRule(rule)) {
-    const [min, max] = rule.value;
-
-    return min === null && max === null ? undefined : `${min ?? "…"}–${max ?? "…"}`;
+    return summarizeBetweenRule(rule.value);
   }
 
   if (isBetweenDatesRule(rule)) {
     return summarizeDatesRange(rule.value);
   }
 
-  if (isDateRule(rule) || isTextRule(rule)) {
-    return rule.value === "" ? undefined : rule.value;
+  if (isDateRule(rule)) {
+    return summarizeDateValue(rule.value);
+  }
+
+  if (isTextRule(rule)) {
+    const trimmed = rule.value.trim();
+
+    return trimmed === "" ? undefined : trimmed;
   }
 
   if (isNumberRule(rule)) {
     return rule.value === null ? undefined : String(rule.value);
   }
 
-  return undefined;
+  if (isBooleanRule(rule) || isPresenceRule(rule)) {
+    return undefined;
+  }
+
+  return assertNever(rule);
 };

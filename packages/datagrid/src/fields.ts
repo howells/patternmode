@@ -1,18 +1,23 @@
 import type { FilterKind, FilterSpec } from "@patternmode/filters";
+import { cellValues, readCellValue } from "@patternmode/filters/state";
 import type { RowData } from "@tanstack/react-table";
 import type { LucideIcon } from "lucide-react";
 import { Calendar, Hash, ListChecks, ToggleLeft, Type } from "lucide-react";
-import { z } from "zod";
 
 import { readRowCell } from "./features";
 import type { DataGridColumn, DataGridRow, DataGridTableInstance } from "./features";
+import { SELECTION_COLUMN_ID } from "./selection-column";
 
 /** A column's name in menus and chips. */
 export const columnLabel = <TData extends RowData>(column: DataGridColumn<TData>): string => {
   const { header, meta } = column.columnDef;
-  const text = z.string().safeParse(header);
 
-  return meta?.label ?? (text.success ? text.data : column.id);
+  if (meta?.label !== undefined) {
+    return meta.label;
+  }
+
+  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- matches TanStack Table's string header check without Zod allocation per render
+  return typeof header === "string" && header !== "" ? header : column.id;
 };
 
 /** Each kind's glyph, and its name in "Filter": "Number", "Choice", "Date", "Yes / No", "Text". */
@@ -32,18 +37,15 @@ const facetedOptionCounts = <TData extends RowData>(
   const faceted = column.getFacetedUniqueValues();
 
   for (const [key, count] of faceted.entries()) {
-    if (key === null || key === undefined || key === "") {
-      continue;
+    for (const label of cellValues(readCellValue(key))) {
+      counts.set(label, (counts.get(label) ?? 0) + count);
     }
-
-    const label = String(key);
-    counts.set(label, (counts.get(label) ?? 0) + count);
   }
 
   return counts;
 };
 
-const inferKindFromRows = <TData extends RowData>(
+export const inferKindFromRows = <TData extends RowData>(
   rows: readonly DataGridRow<TData>[],
   columnId: string,
 ): FilterKind | null => {
@@ -75,6 +77,7 @@ const inferKindFromRows = <TData extends RowData>(
 export const filterSpecOf = <TData extends RowData>(
   rows: readonly DataGridRow<TData>[],
   column: DataGridColumn<TData>,
+  inferredKind?: FilterKind | null,
 ): FilterSpec | null => {
   const declared = column.columnDef.meta?.filter;
 
@@ -98,7 +101,7 @@ export const filterSpecOf = <TData extends RowData>(
     return { kind: declared.kind, options: [] };
   }
 
-  const inferred = inferKindFromRows(rows, column.id);
+  const inferred = inferredKind === undefined ? inferKindFromRows(rows, column.id) : inferredKind;
 
   return inferred === null ? null : { kind: inferred, options: [] };
 };
@@ -109,7 +112,9 @@ export const orderedColumns = <TData extends RowData>(
 ): DataGridColumn<TData>[] => {
   const columns = table
     .getAllLeafColumns()
-    .filter((column) => column.columnDef.meta?.filterOnly !== true && column.id !== "__select__");
+    .filter(
+      (column) => column.columnDef.meta?.filterOnly !== true && column.id !== SELECTION_COLUMN_ID,
+    );
 
   const { columnOrder } = table.state;
 

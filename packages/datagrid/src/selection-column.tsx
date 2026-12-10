@@ -50,34 +50,45 @@ const selectRange = <TData extends RowData>(
 
 /** Built-in pinned-start checkbox column with tri-state header and Shift+Click range selection. */
 export const createSelectionColumn = <TData extends RowData>(
-  lastSelectedIndexRef: RefObject<number | null>,
+  lastSelectedIdRef: RefObject<string | null>,
 ): DataGridColumnDef<TData> => ({
   cell: ({ row, table }) => {
     const checked = row.getIsSelected();
     const disabled = !row.getCanSelect();
+    const visibleIndex = table.getRowModel().rows.findIndex((candidate) => candidate.id === row.id);
+    const displayIndex = visibleIndex === -1 ? row.index + 1 : visibleIndex + 1;
 
     return (
       <div className="patternmode-datagrid-select-cell">
         <Checkbox.Root
-          aria-label={`Select row ${row.index + 1}`}
+          aria-label={`Select row ${displayIndex}`}
           checked={checked}
           className="patternmode-datagrid-checkbox"
           disabled={disabled}
           onCheckedChange={(next) => {
-            row.toggleSelected(next);
+            if (!disabled) {
+              row.toggleSelected(next);
+              lastSelectedIdRef.current = row.id;
+            }
           }}
           onClick={(event) => {
-            const visibleIndex = table
-              .getRowModel()
-              .rows.findIndex((candidate) => candidate.id === row.id);
-
-            if (event.shiftKey && lastSelectedIndexRef.current !== null && visibleIndex !== -1) {
-              event.preventDefault();
-              selectRange(table, lastSelectedIndexRef.current, visibleIndex, !checked);
+            if (disabled) {
+              return;
             }
 
-            if (visibleIndex !== -1) {
-              lastSelectedIndexRef.current = visibleIndex;
+            if (event.shiftKey && lastSelectedIdRef.current !== null) {
+              const { rows } = table.getRowModel();
+              const anchorIndex = rows.findIndex(
+                (candidate) => candidate.id === lastSelectedIdRef.current,
+              );
+              const currentIndex = rows.findIndex((candidate) => candidate.id === row.id);
+
+              if (anchorIndex !== -1 && currentIndex !== -1) {
+                event.preventBaseUIHandler();
+                event.preventDefault();
+                selectRange(table, anchorIndex, currentIndex, !checked);
+                lastSelectedIdRef.current = row.id;
+              }
             }
           }}
         >

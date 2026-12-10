@@ -35,7 +35,11 @@ export const FilterOptions = ({
 
   return (
     <FilterCommand itemToStringValue={(option: FilterOption) => option.label} items={options}>
-      <FilterCommandInput placeholder={`Search ${label}`} />
+      <FilterCommandInput
+        aria-label={`Search ${label}`}
+        autoFocus
+        placeholder={`Search ${label}`}
+      />
       <FilterCommandEmpty>No match</FilterCommandEmpty>
       <FilterCommandList aria-multiselectable={multiple}>
         {(option: FilterOption) => {

@@ -10,21 +10,9 @@ import type {
   SerializedGridParams,
 } from "./types";
 
-export {
-  DEFAULT_PAGE_SIZES,
-  EMPTY_GRID_PARAMS,
-  MAX_PAGE_SIZE,
-  columnIdFromDef,
-  normalizePinSide,
-  paramKey,
-  parseColumnsParam,
-  parseFiltersParam,
-  parsePxWidth,
-  parseSortingParam,
-  readGridSearchParams,
-  serializeGridState,
-} from "./state";
-export type { GridColumnsState, ReadGridSearchParamsOptions } from "./state";
+const noopSubscribe = () => () => {
+  // Disabled address does not subscribe to browser URL updates.
+};
 
 const PARAM_KEYS: readonly (keyof SerializedGridParams)[] = [
   "cols",
@@ -84,6 +72,8 @@ const readCachedWindowParams = (prefix: string, maxPageSize: number): GridAddres
 };
 
 export interface UseBrowserGridAddressOptions {
+  /** Whether to subscribe to browser `popstate` and read `window.location.search`. Defaults to true. */
+  enabled?: boolean | undefined;
   /** Server-rendered initial params so SSR and client hydration match with zero flash. */
   initialParams?: GridAddressParams | undefined;
   /** Upper bound for parsed `pageSize`. Defaults to 250. */
@@ -98,13 +88,14 @@ export interface UseBrowserGridAddressOptions {
  * and `pushState` only when `{ history: "push" }` is requested (e.g. paging).
  */
 export const useBrowserGridAddress = (options?: UseBrowserGridAddressOptions): GridAddress => {
+  const enabled = options?.enabled ?? true;
   const prefix = options?.prefix ?? "";
   const maxPageSize = options?.maxPageSize ?? MAX_PAGE_SIZE;
   const serverSnapshot = options?.initialParams ?? EMPTY_GRID_PARAMS;
 
   const params = useSyncExternalStore(
-    subscribeAddress,
-    () => readCachedWindowParams(prefix, maxPageSize),
+    enabled ? subscribeAddress : noopSubscribe,
+    () => (enabled ? readCachedWindowParams(prefix, maxPageSize) : serverSnapshot),
     () => serverSnapshot,
   );
 

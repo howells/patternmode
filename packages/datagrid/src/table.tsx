@@ -28,7 +28,7 @@ export interface DataGridTableProps<TData extends RowData> {
   loading?: boolean | undefined;
   onClearFilters?: (() => void) | undefined;
   onNavigate?: ((href: string) => void) | undefined;
-  onOpenFilter: (columnId: string) => void;
+  onOpenFilter?: ((columnId: string) => void) | undefined;
   onRetry?: (() => void) | undefined;
   resizable?: boolean | undefined;
   rows?: readonly DataGridRow<TData>[] | undefined;
@@ -61,6 +61,7 @@ const isVirtualized = (mode: boolean | "auto", rowCount: number): boolean =>
 const buildTableAttributes = ({
   fetching,
   fixed,
+  headerRowCount,
   loading,
   rowCount,
   shouldVirtualize,
@@ -68,13 +69,14 @@ const buildTableAttributes = ({
 }: {
   fetching: boolean;
   fixed: boolean;
+  headerRowCount: number;
   loading: boolean;
   rowCount: number;
   shouldVirtualize: boolean;
   totalSize: number;
 }) => ({
   "aria-busy": loading || fetching ? true : undefined,
-  "aria-rowcount": shouldVirtualize ? rowCount + 1 : undefined,
+  "aria-rowcount": shouldVirtualize ? rowCount + headerRowCount : undefined,
   className: "patternmode-datagrid__table",
   "data-fetching": fetching ? "" : undefined,
   "data-fixed": fixed ? "" : undefined,
@@ -95,6 +97,7 @@ export const DataGridTable = <TData extends RowData>(
   const loading = props.loading ?? false;
   const resizable = props.resizable ?? false;
   const rows = props.rows ?? props.table.getRowModel().rows;
+  const headerRowCount = props.table.getHeaderGroups().length;
   const fixed = hasFixedWidths(props.table, resizable);
   const leaves = getOrderedVisibleLeafColumns(props.table);
   const shouldVirtualize = isVirtualized(props.virtualize ?? "auto", rows.length);
@@ -102,6 +105,7 @@ export const DataGridTable = <TData extends RowData>(
   const tableAttrs = buildTableAttributes({
     fetching,
     fixed,
+    headerRowCount,
     loading,
     rowCount: rows.length,
     shouldVirtualize,
@@ -129,6 +133,7 @@ export const DataGridTable = <TData extends RowData>(
           fixed={fixed}
           getRowHref={props.getRowHref}
           hasActiveFilters={props.hasActiveFilters}
+          headerRowCount={headerRowCount}
           loading={loading}
           onClearFilters={props.onClearFilters}
           onNavigate={props.onNavigate}

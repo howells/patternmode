@@ -14,16 +14,32 @@ import type { DataGridColumn, DataGridRow } from "./features";
 import { SELECTION_COLUMN_ID } from "./selection-column";
 import type { DataGridSectionRender } from "./types";
 
-const isModifiedClick = (event: MouseEvent<HTMLAnchorElement>): boolean =>
+const INTERACTIVE_SELECTOR =
+  'a,button,input,select,textarea,[role="checkbox"],[role="button"],[role="menuitem"]';
+
+const isModifiedClick = (event: MouseEvent): boolean =>
   event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0;
 
+const hasTextSelection = (): boolean => {
+  const selection = typeof window === "undefined" ? null : window.getSelection();
+
+  return selection !== null && !selection.isCollapsed && selection.toString().length > 0;
+};
+
+const isInteractiveTarget = (target: EventTarget | null): boolean =>
+  target instanceof Element && target.closest(INTERACTIVE_SELECTOR) !== null;
+
 const SectionRow = <TData extends RowData>({
+  dataIndex,
   heading,
+  measureRef,
   row,
   rowIndex,
   span,
 }: {
+  dataIndex?: number | undefined;
   heading: ReactNode;
+  measureRef?: ((node: HTMLTableRowElement | null) => void) | undefined;
   row: DataGridRow<TData>;
   rowIndex?: number | undefined;
   span: number;
@@ -37,6 +53,8 @@ const SectionRow = <TData extends RowData>({
       aria-rowindex={rowIndex}
       className="patternmode-datagrid__section-row"
       data-depth={row.depth}
+      data-index={dataIndex}
+      ref={measureRef}
     >
       <td className="patternmode-datagrid__section-cell" colSpan={span}>
         <div className="patternmode-datagrid__section-inner">
@@ -65,14 +83,18 @@ const SectionRow = <TData extends RowData>({
 };
 
 const DataRow = <TData extends RowData>({
+  dataIndex,
   fixed,
   href,
+  measureRef,
   onNavigate,
   row,
   rowIndex,
 }: {
+  dataIndex?: number | undefined;
   fixed: boolean;
   href: string | null | undefined;
+  measureRef?: ((node: HTMLTableRowElement | null) => void) | undefined;
   onNavigate?: ((href: string) => void) | undefined;
   row: DataGridRow<TData>;
   rowIndex?: number | undefined;
@@ -90,7 +112,34 @@ const DataRow = <TData extends RowData>({
       aria-selected={row.getCanSelect() ? selected : undefined}
       className="patternmode-datagrid__row"
       data-clickable={opens ? "" : undefined}
+      data-index={dataIndex}
       data-selected={selected ? "" : undefined}
+      onClick={
+        opens
+          ? (event) => {
+              if (
+                event.defaultPrevented ||
+                isModifiedClick(event) ||
+                isInteractiveTarget(event.target) ||
+                hasTextSelection()
+              ) {
+                return;
+              }
+
+              if (onNavigate !== undefined) {
+                onNavigate(href);
+                return;
+              }
+
+              const link = event.currentTarget.querySelector(".patternmode-datagrid__row-link");
+
+              if (link instanceof HTMLAnchorElement) {
+                link.click();
+              }
+            }
+          : undefined
+      }
+      ref={measureRef}
     >
       {cells.map((cell, cellIndex) => {
         const content = flexRender(cell.column.columnDef.cell, cell.getContext());
@@ -168,10 +217,58 @@ const SpacerRow = ({ height, span }: { height: number; span: number }) => (
   </tr>
 );
 
+const renderGridRow = <TData extends RowData>({
+  dataIndex,
+  fixed,
+  getRowHref,
+  measureRef,
+  onNavigate,
+  row,
+  rowIndex,
+  sectionOf,
+  span,
+}: {
+  dataIndex?: number | undefined;
+  fixed: boolean;
+  getRowHref?: ((row: TData) => string | null | undefined) | undefined;
+  measureRef?: ((node: HTMLTableRowElement | null) => void) | undefined;
+  onNavigate?: ((href: string) => void) | undefined;
+  row: DataGridRow<TData>;
+  rowIndex?: number | undefined;
+  sectionOf?: DataGridSectionRender<TData> | undefined;
+  span: number;
+}) => {
+  const heading = sectionOf?.(row.original, row.depth) ?? null;
+
+  return heading === null ? (
+    <DataRow
+      dataIndex={dataIndex}
+      fixed={fixed}
+      href={getRowHref?.(row.original)}
+      key={row.id}
+      measureRef={measureRef}
+      onNavigate={onNavigate}
+      row={row}
+      rowIndex={rowIndex}
+    />
+  ) : (
+    <SectionRow
+      dataIndex={dataIndex}
+      heading={heading}
+      key={row.id}
+      measureRef={measureRef}
+      row={row}
+      rowIndex={rowIndex}
+      span={span}
+    />
+  );
+};
+
 const VirtualizedRows = <TData extends RowData>({
   estimateRowHeight,
   fixed,
   getRowHref,
+  headerRowCount,
   onNavigate,
   rows,
   scrollRef,
@@ -181,6 +278,7 @@ const VirtualizedRows = <TData extends RowData>({
   estimateRowHeight: number;
   fixed: boolean;
   getRowHref?: ((row: TData) => string | null | undefined) | undefined;
+  headerRowCount: number;
   onNavigate?: ((href: string) => void) | undefined;
   rows: readonly DataGridRow<TData>[];
   scrollRef: RefObject<HTMLDivElement | null>;
@@ -210,26 +308,25 @@ const VirtualizedRows = <TData extends RowData>({
           return null;
         }
 
-        const heading = sectionOf?.(row.original, row.depth) ?? null;
-        const rowIndex = virtualRow.index + 2;
-
-        return heading === null ? (
-          <DataRow
-            fixed={fixed}
-            href={getRowHref?.(row.original)}
-            key={row.id}
-            onNavigate={onNavigate}
-            row={row}
-            rowIndex={rowIndex}
-          />
-        ) : (
-          <SectionRow heading={heading} key={row.id} row={row} rowIndex={rowIndex} span={span} />
-        );
+        return renderGridRow({
+          dataIndex: virtualRow.index,
+          fixed,
+          getRowHref,
+          measureRef: virtualizer.measureElement,
+          onNavigate,
+          row,
+          rowIndex: virtualRow.index + headerRowCount + 1,
+          sectionOf,
+          span,
+        });
       })}
       {bottomPadding > 0 ? <SpacerRow height={bottomPadding} span={span} /> : null}
     </>
   );
 };
+
+const isErrorPresent = (error: ReactNode): boolean =>
+  error !== undefined && error !== null && error !== false && error !== "";
 
 const renderEmptyOrError = ({
   emptyDataMessage,
@@ -248,7 +345,7 @@ const renderEmptyOrError = ({
   onRetry?: (() => void) | undefined;
   span: number;
 }): ReactNode => {
-  if (error !== undefined && error !== null && error !== false) {
+  if (isErrorPresent(error)) {
     return (
       <StatusRow span={span}>
         <div className="patternmode-datagrid__error-text">{error}</div>
@@ -283,6 +380,7 @@ export interface DataGridBodyProps<TData extends RowData> {
   fixed: boolean;
   getRowHref?: ((row: TData) => string | null | undefined) | undefined;
   hasActiveFilters?: boolean | undefined;
+  headerRowCount?: number | undefined;
   loading?: boolean | undefined;
   onClearFilters?: (() => void) | undefined;
   onNavigate?: ((href: string) => void) | undefined;
@@ -311,26 +409,18 @@ const PlainRows = <TData extends RowData>({
   span: number;
 }) => (
   <>
-    {rows.map((row) => {
-      const heading = sectionOf?.(row.original, row.depth) ?? null;
-
-      return heading === null ? (
-        <DataRow
-          fixed={fixed}
-          href={getRowHref?.(row.original)}
-          key={row.id}
-          onNavigate={onNavigate}
-          row={row}
-        />
-      ) : (
-        <SectionRow heading={heading} key={row.id} row={row} span={span} />
-      );
-    })}
+    {rows.map((row) =>
+      renderGridRow({
+        fixed,
+        getRowHref,
+        onNavigate,
+        row,
+        sectionOf,
+        span,
+      }),
+    )}
   </>
 );
-
-const isErrorPresent = (error: ReactNode): boolean =>
-  error !== undefined && error !== null && error !== false;
 
 /**
  * The table body: loading skeletons, error/retry, empty states (keeping headers
@@ -347,6 +437,7 @@ export const DataGridBody = <TData extends RowData>(props: DataGridBodyProps<TDa
     fixed,
     getRowHref,
     hasActiveFilters = false,
+    headerRowCount = 1,
     loading = false,
     onClearFilters,
     onNavigate,
@@ -390,6 +481,7 @@ export const DataGridBody = <TData extends RowData>(props: DataGridBodyProps<TDa
           estimateRowHeight={estimateRowHeight}
           fixed={fixed}
           getRowHref={getRowHref}
+          headerRowCount={headerRowCount}
           onNavigate={onNavigate}
           rows={rows}
           scrollRef={scrollRef}

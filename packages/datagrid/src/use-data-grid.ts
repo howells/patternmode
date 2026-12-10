@@ -26,8 +26,9 @@ import { useFilterSpecs } from "./filter-state";
 import { useColumnFlags } from "./grid-columns";
 import { useGridViewState } from "./grid-view-state";
 import type { ManagedGridState } from "./grid-view-state";
-import { DEFAULT_PAGE_SIZES, MAX_PAGE_SIZE, useBrowserGridAddress } from "./query-state";
+import { useBrowserGridAddress } from "./query-state";
 import { SELECTION_COLUMN_ID } from "./selection-column";
+import { DEFAULT_PAGE_SIZES, MAX_PAGE_SIZE } from "./state";
 import type { GridAddress, GridAddressParams, GridQueryState } from "./types";
 import { useIsMobile } from "./use-is-mobile";
 
@@ -67,18 +68,10 @@ export interface UseDataGridOptions<TData extends RowData> {
   manualSorting?: boolean | undefined;
   /** Maximum allowed page size parsed from URLs or menus. Defaults to 250. */
   maxPageSize?: number | undefined;
-  /** Controlled column filters callback. */
-  onColumnFiltersChange?: ((updater: Updater<ColumnFiltersState>) => void) | undefined;
-  /** Controlled global search callback. */
-  onGlobalFilterChange?: ((updater: Updater<string>) => void) | undefined;
-  /** Controlled pagination callback. */
-  onPaginationChange?: ((updater: Updater<PaginationState>) => void) | undefined;
   /** Fires whenever search, filters, sorting, or pagination change (ideal for server fetching). */
   onQueryChange?: ((query: GridQueryState) => void) | undefined;
   /** Controlled row selection callback. */
   onRowSelectionChange?: ((updater: Updater<RowSelectionState>) => void) | undefined;
-  /** Controlled sorting callback. */
-  onSortingChange?: ((updater: Updater<SortingState>) => void) | undefined;
   /** Available rows-per-page menu options. Always includes `initialPageSize`. */
   pageSizes?: readonly number[] | undefined;
   /** Explicit paging toggle; omitted pages automatically when rows exceed `initialPageSize`. */
@@ -184,18 +177,43 @@ const resolveEngineConfig = <TData extends RowData>(options: UseDataGridOptions<
   };
 };
 
-const clearGridFilters = <TData extends RowData>(
-  table: DataGridTableInstance<TData>,
+const computeNonHideableIds = (
+  explicitNonHideableIds: ReadonlySet<string>,
+  pinning: ColumnPinningState,
+): ReadonlySet<string> => {
+  const ids = new Set(explicitNonHideableIds);
+
+  for (const id of pinning.start ?? []) {
+    if (id !== SELECTION_COLUMN_ID) {
+      ids.add(id);
+    }
+  }
+
+  for (const id of pinning.end ?? []) {
+    ids.add(id);
+  }
+
+  return ids;
+};
+
+const buildClearFiltersPatch = (
   state: ManagedGridState,
   filterOnlyIds: ReadonlySet<string>,
-) => {
+): Partial<ManagedGridState> | null => {
+  const patch: Partial<ManagedGridState> = {};
+  let changed = false;
+
   if (state.globalFilter !== "") {
-    table.setGlobalFilter("");
+    patch.globalFilter = "";
+    changed = true;
   }
 
   if (state.columnFilters.some(({ id }) => !filterOnlyIds.has(id))) {
-    table.setColumnFilters((filters) => filters.filter(({ id }) => filterOnlyIds.has(id)));
+    patch.columnFilters = state.columnFilters.filter(({ id }) => filterOnlyIds.has(id));
+    changed = true;
   }
+
+  return changed ? patch : null;
 };
 
 const useClampPageIndex = (
@@ -217,8 +235,6 @@ const useClampPageIndex = (
 };
 
 export interface DataGridController<TData extends RowData> {
-  /** Callback ref to bind the grid's container element for scoped `/` and `F` shortcuts. */
-  bindScope: (node: HTMLDivElement | null) => void;
   clearFilters: () => void;
   clearSelection: () => void;
   hasActiveFilters: boolean;
@@ -228,7 +244,6 @@ export interface DataGridController<TData extends RowData> {
   pageSizes: readonly number[];
   queryState: GridQueryState;
   resizable: boolean;
-  scopeElement: HTMLDivElement | null;
   selectable: boolean;
   selectedCount: number;
   selectedIds: readonly string[];
@@ -327,37 +342,41 @@ export const useDataGrid = <TData extends RowData>(
   options: UseDataGridOptions<TData>,
 ): DataGridController<TData> => {
   const config = resolveEngineConfig(options);
-  const [scopeElement, setScopeElement] = useState<HTMLDivElement | null>(null);
   const openFilterChannel = useMemo(() => createOpenFilterChannel(), []);
-  const lastSelectedIndexRef = useRef<number | null>(null);
+  const lastSelectedIdRef = useRef<string | null>(null);
 
   const browserAddress = useBrowserGridAddress({
+    enabled: options.address === undefined && options.urlState === true,
     initialParams: options.initialParams,
     maxPageSize: config.effectiveMaxPageSize,
     prefix: options.urlPrefix,
   });
   const activeAddress = options.address ?? (options.urlState === true ? browserAddress : null);
 
-  const flags = useColumnFlags(options.columns, config.selectionEnabled, lastSelectedIndexRef);
+  const flags = useColumnFlags(options.columns, config.selectionEnabled, lastSelectedIdRef);
   const aux = useGridAuxState(flags.initialPinned);
   const isMobile = useIsMobile();
 
-  const { handlers, state } = useGridViewState({
+  const mergedPinning = useMemo(
+    () => ensureSelectionPinned(aux.columnPinning, config.selectionEnabled),
+    [aux.columnPinning, config.selectionEnabled],
+  );
+  const nonHideableIds = useMemo(
+    () => computeNonHideableIds(flags.explicitNonHideableIds, mergedPinning),
+    [flags.explicitNonHideableIds, mergedPinning],
+  );
+
+  const { commitPatch, handlers, state } = useGridViewState({
     address: activeAddress,
-    columnIds: flags.columnIds,
     defaultColumnFilters: options.defaultColumnFilters ?? NO_FILTERS,
     defaultSorting: options.defaultSorting ?? NO_SORTING,
-    externalHandlers: {
-      onColumnFiltersChange: options.onColumnFiltersChange,
-      onGlobalFilterChange: options.onGlobalFilterChange,
-      onPaginationChange: options.onPaginationChange,
-      onQueryChange: options.onQueryChange,
-      onSortingChange: options.onSortingChange,
-    },
+    displayColumnIds: flags.displayColumnIds,
     filterOnlyIds: flags.filterOnlyIds,
+    filterableColumnIds: flags.filterableColumnIds,
     initialPageSize: config.initialPageSize,
     maxPageSize: config.effectiveMaxPageSize,
-    nonHideableIds: flags.nonHideableIds,
+    nonHideableIds,
+    onQueryChange: options.onQueryChange,
     startingVisibility: isMobile ? flags.phoneHidden : NO_HIDDEN,
   });
 
@@ -369,10 +388,6 @@ export const useDataGrid = <TData extends RowData>(
   const mergedVisibility = useMemo(
     () => ({ ...state.columnVisibility, ...flags.filterOnly }),
     [flags.filterOnly, state.columnVisibility],
-  );
-  const mergedPinning = useMemo(
-    () => ensureSelectionPinned(aux.columnPinning, config.selectionEnabled),
-    [aux.columnPinning, config.selectionEnabled],
   );
 
   const table = useTable(
@@ -414,11 +429,15 @@ export const useDataGrid = <TData extends RowData>(
   const selectedModel = config.selectionEnabled ? table.getSelectedRowModel().flatRows : [];
 
   return {
-    bindScope: setScopeElement,
     clearFilters: () => {
-      clearGridFilters(table, state, flags.filterOnlyIds);
+      const patch = buildClearFiltersPatch(state, flags.filterOnlyIds);
+
+      if (patch !== null) {
+        commitPatch(patch, { isQueryKey: true, resetsPage: true });
+      }
     },
     clearSelection: () => {
+      lastSelectedIdRef.current = null;
       table.resetRowSelection();
     },
     hasActiveFilters:
@@ -430,7 +449,6 @@ export const useDataGrid = <TData extends RowData>(
     paged,
     queryState,
     resizable: config.resizable,
-    scopeElement,
     selectable: config.selectionEnabled,
     selectedCount: selectedModel.length,
     selectedIds: selectedModel.map((row) => row.id),

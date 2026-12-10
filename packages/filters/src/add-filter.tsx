@@ -51,6 +51,10 @@ export const AddFilter = ({ fields, onPick, scopeRef, shortcut = true }: AddFilt
   );
 
   if (fields.length === 0) {
+    if (open) {
+      setOpen(false);
+    }
+
     return null;
   }
 
@@ -62,9 +66,12 @@ export const AddFilter = ({ fields, onPick, scopeRef, shortcut = true }: AddFilt
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner align="start" className="patternmode-filters-positioner" sideOffset={6}>
-          <Popover.Popup className="patternmode-filters-popover patternmode-add-filter__popup">
+          <Popover.Popup
+            aria-label="Add filter"
+            className="patternmode-filters-popover patternmode-add-filter__popup"
+          >
             <FilterCommand itemToStringValue={(field: FilterField) => field.label} items={fields}>
-              <FilterCommandInput placeholder="Filter by…" />
+              <FilterCommandInput aria-label="Filter fields" placeholder="Filter by…" />
               <FilterCommandEmpty>No field</FilterCommandEmpty>
               <FilterCommandList>
                 {(field: FilterField) => {

@@ -374,7 +374,8 @@
   }
 
   .patternmode-rule-editor__number-root,
-  .patternmode-rule-editor__number-group {
+  .patternmode-rule-editor__number-group,
+  .patternmode-rule-editor__range > .patternmode-rule-editor__input {
     @apply min-w-0 flex-1;
   }
 

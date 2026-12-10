@@ -1,7 +1,13 @@
 "use client";
 "use no memo";
 
-import { FilterToolbar, SearchField, ToolbarControl } from "@patternmode/filters";
+import {
+  FilterToolbar,
+  SearchField,
+  ToolbarControl,
+  filterRuleSchema,
+  isRuleComplete,
+} from "@patternmode/filters";
 import type { FilterSpec, ShortcutScope } from "@patternmode/filters";
 import type { RowData } from "@tanstack/react-table";
 import type { ReactNode } from "react";
@@ -13,6 +19,23 @@ import { DataGridFilters } from "./filters-bar";
 import { DataGridPaging } from "./paging";
 import { DataGridSort } from "./sort-picker";
 import type { OpenFilterChannel } from "./use-data-grid";
+
+const pruneIncompleteFilter = <TData extends RowData>(
+  table: DataGridTableInstance<TData>,
+  columnId: string,
+) => {
+  table.setColumnFilters((filters) =>
+    filters.filter((filter) => {
+      if (filter.id !== columnId) {
+        return true;
+      }
+
+      const parsed = filterRuleSchema.safeParse(filter.value);
+
+      return !parsed.success || isRuleComplete(parsed.data);
+    }),
+  );
+};
 
 export interface DataGridToolbarProps<TData extends RowData> {
   globalFilter: string;
@@ -58,6 +81,10 @@ export const DataGridToolbar = <TData extends RowData>({
   const openId = controlledOpenId === undefined ? localOpenId : controlledOpenId;
 
   const setOpenId = (next: string | null) => {
+    if (openId !== null && openId !== next) {
+      pruneIncompleteFilter(table, openId);
+    }
+
     if (controlledOpenId === undefined) {
       setLocalOpenId(next);
     }
@@ -66,11 +93,7 @@ export const DataGridToolbar = <TData extends RowData>({
   };
 
   const handleChannelOpen = useEffectEvent((columnId: string) => {
-    if (controlledOpenId === undefined) {
-      setLocalOpenId(columnId);
-    }
-
-    onOpenFilterChange?.(columnId);
+    setOpenId(columnId);
   });
 
   useEffect(() => {
