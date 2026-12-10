@@ -1,5 +1,18 @@
 # @patternmode/status
 
+## 1.1.0
+
+### Minor Changes
+
+- ce95561: Status no longer needs `motion`: the peer dependency is removed. The border arc animates with a CSS transition that follows the `motion` prop and reduced motion, and the fill sweep writes its path without re-rendering on every frame.
+
+  - `size` is written inline only when passed, so a consumer's stylesheet can set `--patternmode-status-size`.
+
+### Patch Changes
+
+- Updated dependencies [ce95561]
+  - @patternmode/system@1.1.0
+
 ## 1.0.0
 
 ### Major Changes

@@ -1,5 +1,18 @@
 # @patternmode/parquet
 
+## 0.3.0
+
+### Minor Changes
+
+- ce95561: - **Breaking:** removed `ParquetTile.id`. Tiles are keyed by position.
+  - **Breaking:** an `aspectRatio` that is not a finite number above 0 now throws a `RangeError` instead of producing an empty or broken mosaic.
+  - A strip that collapses through floating-point drift still produces a rect for every tile.
+
+### Patch Changes
+
+- Updated dependencies [ce95561]
+  - @patternmode/system@1.1.0
+
 ## 0.2.0
 
 ### Minor Changes

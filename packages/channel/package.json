@@ -1,6 +1,6 @@
 {
   "name": "@patternmode/channel",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": false,
   "description": "Gradient channel sliders with glass thumbs and Swatch sizing.",
   "keywords": [

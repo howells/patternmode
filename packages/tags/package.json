@@ -1,6 +1,6 @@
 {
   "name": "@patternmode/tags",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": false,
   "description": "Tag and tag input primitives for Patternmode interfaces.",
   "keywords": [

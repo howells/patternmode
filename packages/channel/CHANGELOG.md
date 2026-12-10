@@ -1,5 +1,12 @@
 # @patternmode/channel
 
+## 1.0.1
+
+### Patch Changes
+
+- Updated dependencies [ce95561]
+  - @patternmode/system@1.1.0
+
 ## 1.0.0
 
 ### Major Changes

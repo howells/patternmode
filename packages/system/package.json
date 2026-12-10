@@ -1,6 +1,6 @@
 {
   "name": "@patternmode/system",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": false,
   "description": "Shared Patternmode sizing, object sizing, composition, and weighted-distribution utilities.",
   "keywords": [

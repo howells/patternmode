@@ -1,5 +1,16 @@
 # @patternmode/verge
 
+## 0.2.0
+
+### Minor Changes
+
+- ce95561: **Breaking (types):** `ref` on `VergeRoot` and `VergeSlot` is now typed for the element given in `as`, for example `HTMLUListElement` for `as="ul"`, instead of `HTMLElement`.
+
+### Patch Changes
+
+- Updated dependencies [ce95561]
+  - @patternmode/system@1.1.0
+
 ## 0.1.9
 
 ### Patch Changes
