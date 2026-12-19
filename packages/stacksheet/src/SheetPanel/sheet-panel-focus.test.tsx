@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { setTimeout as sleep } from "node:timers/promises";
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { createRef } from "react";
@@ -13,20 +14,20 @@ type FocusTrapOptions = NonNullable<FocusTrapProps["focusTrapOptions"]>;
 // SAFETY: an empty options object until the first render of the stand-in records the real ones.
 const trapOptions = vi.hoisted(() => ({ current: {} as FocusTrapOptions }));
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- jsdom has no layout, so the real focus trap finds no tabbable element and throws; the stand-in shows whether the trap is paused and what it was asked to do.
+// oxlint-disable-next-line anti-slop/no-module-mocking -- jsdom has no layout, so the real focus trap finds no tabbable element and throws; the stand-in shows whether the trap is on and what it was asked to do.
 vi.mock(import("focus-trap-react"), () => ({
   FocusTrap: ({
+    active,
     children,
     focusTrapOptions,
-    paused,
   }: {
+    active?: boolean;
     children: ReactNode;
     focusTrapOptions?: FocusTrapOptions;
-    paused?: boolean;
   }) => {
     trapOptions.current = focusTrapOptions ?? {};
     return (
-      <div data-paused={String(paused)} data-testid="trap">
+      <div data-active={String(active)} data-testid="trap">
         {children}
       </div>
     );
@@ -71,6 +72,13 @@ const resolveInitialFocus = (): ReturnType<InitialFocus> => {
   return (initialFocus as InitialFocus)();
 };
 
+/** Let the opening frame paint (a rAF, then a task). */
+const paint = async () => {
+  await act(async () => {
+    await sleep(40);
+  });
+};
+
 const focus = async (element: HTMLElement) => {
   await act(async () => {
     element.focus();
@@ -85,28 +93,48 @@ describe(ModalFocusTrap, () => {
     vi.restoreAllMocks();
   });
 
-  it("pauses while a Base UI popup without a dialog role holds focus", async () => {
+  it("turns off while a Base UI popup without a dialog role holds focus", async () => {
     const trap = renderTrap();
+    await paint();
+    expect(trap).toHaveAttribute("data-active", "true");
     await focus(mountLayer({ "data-open": "" }));
-    expect(trap).toHaveAttribute("data-paused", "true");
+    expect(trap).toHaveAttribute("data-active", "false");
   });
 
-  it("pauses for a custom layer marked data-stacksheet-layer-exempt", async () => {
+  it("turns off for a custom layer marked data-stacksheet-layer-exempt", async () => {
     const trap = renderTrap();
+    await paint();
     await focus(mountLayer({ "data-stacksheet-layer-exempt": "" }));
-    expect(trap).toHaveAttribute("data-paused", "true");
+    expect(trap).toHaveAttribute("data-active", "false");
   });
 
-  it("resumes when focus leaves the layer for the body", async () => {
+  it("comes back on when focus leaves the layer for the body", async () => {
     const trap = renderTrap();
+    await paint();
     const inLayer = mountLayer({ "data-open": "", role: "dialog" });
     await focus(inLayer);
-    expect(trap).toHaveAttribute("data-paused", "true");
+    expect(trap).toHaveAttribute("data-active", "false");
     await act(async () => {
       inLayer.blur();
       await Promise.resolve();
     });
-    expect(trap).toHaveAttribute("data-paused", "false");
+    expect(trap).toHaveAttribute("data-active", "true");
+  });
+
+  it("comes on after the opening frame has painted, even if a layer held focus before", async () => {
+    // A Sheet opened from a popover: focus is still in the popover's layer.
+    await focus(mountLayer({ "data-open": "", role: "dialog" }));
+    const trap = renderTrap();
+    // The Sheet takes focus at once, but the trap waits for the first paint.
+    expect([screen.getByTestId("panel"), trap.dataset.active]).toStrictEqual([
+      document.activeElement,
+      "false",
+    ]);
+    await paint();
+    expect(trap).toHaveAttribute("data-active", "true");
+    // A layer opened inside the Sheet then turns it off.
+    await focus(mountLayer({ "data-open": "", role: "dialog" }));
+    expect(trap).toHaveAttribute("data-active", "false");
   });
 
   it("does not listen for focus while the panel is inactive", () => {
@@ -127,16 +155,11 @@ describe(ModalFocusTrap, () => {
   });
 
   it("waits for the opening frame to paint before scanning for tabbable elements", async () => {
-    renderTrap();
-    const { checkCanFocusTrap, preventScroll } = trapOptions.current;
-    expect(preventScroll).toBe(true);
-    const order: string[] = [];
-    requestAnimationFrame(() => {
-      order.push("frame");
-    });
-    await checkCanFocusTrap?.([]);
-    order.push("scan");
-    expect(order).toStrictEqual(["frame", "scan"]);
+    const trap = renderTrap();
+    expect(trapOptions.current.preventScroll).toBe(true);
+    expect(trap).toHaveAttribute("data-active", "false");
+    await paint();
+    expect(trap).toHaveAttribute("data-active", "true");
   });
 
   it("pulls focus back into the panel when it escapes", async () => {

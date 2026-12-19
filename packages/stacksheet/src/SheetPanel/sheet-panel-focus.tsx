@@ -1,6 +1,6 @@
 import { FocusTrap } from "focus-trap-react";
 import type { ReactNode, RefObject } from "react";
-import { useLayoutEffect, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 
 // Selectors matched against the focused element to detect when a layer stacked
 // on top of the sheet (a nested dialog/popover) has focus, so the sheet's own
@@ -82,16 +82,32 @@ const getInitialFocus = (
 };
 
 /**
- * Resolves once the frame being rendered now has painted: a rAF runs before
+ * True from the first frame painted after `on` became true: a rAF runs before
  * that frame's paint, and a task queued from it runs after.
  */
-const afterNextPaint = async (): Promise<void> => {
-  // oxlint-disable-next-line promise/avoid-new -- requestAnimationFrame and setTimeout have no promise form.
-  await new Promise<void>((resolve) => {
-    requestAnimationFrame(() => {
-      setTimeout(resolve, 0);
+const usePaintedSince = (on: boolean): boolean => {
+  const [painted, setPainted] = useState(false);
+  if (!on && painted) {
+    setPainted(false);
+  }
+  useEffect(() => {
+    if (!on) {
+      return () => {
+        // Nothing scheduled while off.
+      };
+    }
+    let task: ReturnType<typeof setTimeout> | undefined;
+    const frame = requestAnimationFrame(() => {
+      task = setTimeout(() => {
+        setPainted(true);
+      }, 0);
     });
-  });
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(task);
+    };
+  }, [on]);
+  return on && painted;
 };
 
 export const ModalFocusTrap = ({
@@ -109,6 +125,11 @@ export const ModalFocusTrap = ({
   children: ReactNode;
 }): ReactNode => {
   const paused = useLayeredModalFocused(enabled && active, fallbackRef);
+  // The trap's scan for tabbable elements reads layout, so it starts once the
+  // opening frame has painted and never delays the entrance. A layer over the
+  // Sheet holding focus turns it off rather than pausing it, so it is only
+  // ever fully on or fully off.
+  const painted = usePaintedSince(enabled && active);
   // Focus moves into the Panel in the commit that makes it the Active Sheet,
   // so the dialog is announced at once, unless the Sheet's content already
   // took it (`autoFocus`). Moving it never scrolls the page.
@@ -123,12 +144,9 @@ export const ModalFocusTrap = ({
   }
   return (
     <FocusTrap
-      active={active}
+      active={painted && !paused}
       focusTrapOptions={{
         allowOutsideClick: true,
-        // The trap's scan for tabbable elements reads layout. It waits until
-        // the opening frame has painted, so it never delays the entrance.
-        checkCanFocusTrap: afterNextPaint,
         delayInitialFocus: false,
         escapeDeactivates: false,
         fallbackFocus: () => {
@@ -158,7 +176,6 @@ export const ModalFocusTrap = ({
         // restores focus to the opener when the whole stack closes instead.
         returnFocusOnDeactivate: false,
       }}
-      paused={paused}
     >
       {children}
     </FocusTrap>
