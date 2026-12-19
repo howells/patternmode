@@ -72,6 +72,19 @@ describe(createCurve, () => {
     expect(exit.duration).toBeLessThan(260);
   });
 
+  it("ends an exit at once when the Panel is already out of sight", () => {
+    const exit = createCurve({
+      firm: false,
+      // Dragged past where the exit aims, so the spring heads back towards hidden.
+      from: 790,
+      spring: stiff,
+      stopAt: 717,
+      to: 765,
+      velocity: 0,
+    });
+    expect([exit.duration, exit.end]).toStrictEqual([0, 790]);
+  });
+
   it("starts at the velocity it is given", () => {
     const curve = createCurve({ firm: false, from: 300, spring: stiff, to: 765, velocity: -2000 });
     expect(curve.velocity(0)).toBeCloseTo(-2000, -2);

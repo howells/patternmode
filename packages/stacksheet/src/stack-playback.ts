@@ -75,8 +75,15 @@ const LEAD_MS = 1000 / 60;
 
 const round = (value: number): number => Math.round(value * 1000) / 1000;
 
+/**
+ * Native playback needs `animate` and, to hand a moving Panel back to the
+ * Motion values without a flash, `commitStyles`.
+ */
 const canAnimate = (element: HTMLElement | null): element is HTMLElement =>
-  element !== null && typeof element.animate === "function";
+  element !== null &&
+  typeof element.animate === "function" &&
+  typeof Animation === "function" &&
+  "commitStyles" in Animation.prototype;
 
 /**
  * How far into the run the compositor is drawing, in ms since the run's
@@ -93,13 +100,24 @@ const elapsedOf = (animation: Animation): number | null => {
   );
 };
 
-/** Freeze a track at `elapsed` into inline style, so cancelling it never flashes. */
+/**
+ * Freeze a track at `elapsed` into inline style, so cancelling it never
+ * flashes. An element that isn't rendered (`display: none` above it) can't
+ * commit and has nothing on screen to flash, so it only cancels.
+ */
 const commitAndCancel = ({ animation, element }: Track, elapsed: number) => {
-  if (element.isConnected) {
-    animation.currentTime = elapsed;
-    animation.commitStyles();
+  try {
+    if (element.isConnected) {
+      animation.currentTime = elapsed;
+      animation.commitStyles();
+    }
+  } catch (error) {
+    if (!(error instanceof DOMException && error.name === "InvalidStateError")) {
+      throw error;
+    }
+  } finally {
+    animation.cancel();
   }
-  animation.cancel();
 };
 
 const sameFrame = (a: Keyframe | undefined, b: Keyframe | undefined) =>
@@ -156,15 +174,16 @@ const sampleStack = (
   entries: readonly StackMotionEntry[],
   view: StackView,
 ): Samples => {
-  const length = Math.max(
-    0,
-    ...[...active.values()].map((glide) => glide.curve.duration - glide.offset),
-  );
-  const times: number[] = [];
+  // Every glide's end is a sample, so a track that stops there stops exactly on it.
+  const ends = [...active.values()].map((glide) => glide.curve.duration - glide.offset);
+  const length = Math.max(0, ...ends);
+  const grid: number[] = [];
   for (let time = 0; time < length; time += SAMPLE_MS) {
-    times.push(time);
+    grid.push(time);
   }
-  times.push(length);
+  const times = [...new Set([...grid, ...ends, length])]
+    .filter((time) => time >= 0)
+    .toSorted((a, b) => a - b);
   const panels: PanelFrame[][] = entries.map(() => []);
   const backdrop: Keyframe[] = [];
   for (const time of times) {
@@ -261,9 +280,17 @@ const startNative = (
   const { active, entries, view } = stack;
   const samples = sampleStack(active, entries, view);
   const play = (element: HTMLElement, frames: Keyframe[], glide?: Active) => {
-    const keyframes = toKeyframes(samples.times, frames);
+    // An exit ends once the Panel is out of sight, however the Panels around
+    // it are still moving: its track stops there and it can be removed.
+    const until =
+      glide?.glide.stopAt === undefined ? Infinity : glide.curve.duration - glide.offset;
+    const count = samples.times.filter((time) => time <= until).length;
+    const keyframes = toKeyframes(samples.times.slice(0, count), frames.slice(0, count));
     if (keyframes !== null) {
       addTrack(tracks, element, keyframes).addEventListener("finish", track(glide));
+    } else if (glide !== undefined) {
+      // A glide with nothing left to draw is already at its end.
+      queueMicrotask(track(glide));
     }
   };
   for (const [index, entry] of entries.entries()) {
@@ -305,7 +332,8 @@ const stopAt = (current: Run, active: Map<StackMotionEntry, Active>) => {
 const endAll = (current: Run, active: Map<StackMotionEntry, Active>): Active[] => {
   if (current.kind === "native") {
     for (const track of current.tracks) {
-      commitAndCancel(track, track.duration - LEAD_MS);
+      // At or past its end, `fill: "forwards"` holds the last keyframe.
+      commitAndCancel(track, track.duration);
     }
   }
   const ended = [...active.values()];
@@ -438,12 +466,12 @@ export const createStackPlayback = (view: StackView) => {
   return {
     /** The Panel is leaving the stack: drop its glide without completing it. */
     forget: (entry: StackMotionEntry) => {
-      const glide = active.get(entry);
-      const wasHeld = held.delete(entry);
-      if (!wasHeld && (glide === undefined || glide.completed)) {
+      held.delete(entry);
+      if (run === null) {
         active.delete(entry);
         return;
       }
+      // The run was sampled with this Panel in the stack: play the rest without it.
       stopRun();
       active.delete(entry);
       start();

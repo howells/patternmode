@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { setTimeout as sleep } from "node:timers/promises";
 import { motionValue } from "motion/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createStackMotion } from "./stack-motion";
 import type { StackMotion, StackMotionEntry } from "./stack-motion";
@@ -13,6 +13,8 @@ class FakeAnimation {
   committedAt: number[] = [];
   currentTime: number | null = 0;
   pending = true;
+  /** Whether the element is rendered; `commitStyles` throws when it isn't. */
+  rendered = true;
   startTime: number | null = null;
   readonly keyframes: Keyframe[];
   private readonly listeners: (() => void)[] = [];
@@ -32,6 +34,9 @@ class FakeAnimation {
   }
 
   commitStyles() {
+    if (!this.rendered) {
+      throw new DOMException("Target element is not rendered.", "InvalidStateError");
+    }
     this.committedAt.push(Number(this.currentTime));
   }
 
@@ -66,21 +71,22 @@ const animatable = () => {
 const HIDDEN = 700;
 
 /** A bottom Sheet's entry: translateY by its travel, receding 4% per depth. */
+const panelEntry = (travel: number, element: HTMLElement | null): StackMotionEntry => ({
+  depth: motionValue(0),
+  element: () => element,
+  frameAt: (at, depth) => ({
+    opacity: 1,
+    transform: `translateY(${at}px) scale(${1 - depth * 0.04})`,
+  }),
+  presenceAt: (at) => 1 - Math.min(1, Math.max(0, at / HIDDEN)),
+  travel: motionValue(travel),
+});
+
 const addPanel = (stack: StackMotion, travel: number, element: HTMLElement | null) => {
-  const entry: StackMotionEntry = {
-    depth: motionValue(0),
-    element: () => element,
-    frameAt: (at, depth) => ({
-      opacity: 1,
-      transform: `translateY(${at}px) scale(${1 - depth * 0.04})`,
-    }),
-    presenceAt: (at) => 1 - Math.min(1, Math.max(0, at / HIDDEN)),
-    travel: motionValue(travel),
-  };
+  const entry = panelEntry(travel, element);
   stack.register(entry);
   return entry;
 };
-
 const translateOf = (keyframe: Keyframe | undefined): number =>
   Number(/translateY\((?<px>[-\d.e]+)px\)/u.exec(String(keyframe?.transform))?.groups?.px);
 const scaleOf = (keyframe: Keyframe | undefined): number =>
@@ -93,7 +99,11 @@ const glideTo = (stack: StackMotion, entry: StackMotionEntry, to: number, more =
 };
 
 describe("Sheet Stack playback", () => {
+  beforeEach(() => {
+    vi.stubGlobal("Animation", FakeAnimation);
+  });
   afterEach(() => {
+    vi.unstubAllGlobals();
     document.body.replaceChildren();
   });
 
@@ -146,8 +156,11 @@ describe("Sheet Stack playback", () => {
     slide?.finish();
     expect(onComplete).toHaveBeenCalledOnce();
     expect(entry.travel.get()).toBe(0);
-    expect(slide?.committedAt).toHaveLength(1);
-    expect(slide?.cancelled).toBe(true);
+    // Committed at its end, where `fill: "forwards"` holds the last keyframe.
+    expect([slide?.committedAt, slide?.cancelled]).toStrictEqual([
+      [Number(slide?.options.duration)],
+      true,
+    ]);
     expect(stack.isGliding(entry)).toBe(false);
   });
 
@@ -203,5 +216,75 @@ describe("Sheet Stack playback", () => {
     stack.release(dragged);
     // Released, the glide goes back to native playback.
     expect(below.animations).toHaveLength(2);
+  });
+
+  it("ends an exit's track once it is out of sight, while the Panel above still moves", () => {
+    const stack = createStackMotion();
+    const below = animatable();
+    const above = animatable();
+    const leaving = addPanel(stack, 0, below.element);
+    const entering = addPanel(stack, HIDDEN, above.element);
+    const removed = glideTo(stack, leaving, HIDDEN + 48, { firm: false, stopAt: HIDDEN });
+    glideTo(stack, entering, 0);
+    const exit = below.animations.at(-1);
+    const entrance = above.animations.at(-1);
+    expect(Number(exit?.options.duration)).toBeLessThan(Number(entrance?.options.duration));
+    expect(translateOf(exit?.keyframes.at(-1))).toBeGreaterThanOrEqual(HIDDEN);
+    exit?.run(Number(exit.options.duration));
+    exit?.finish();
+    expect(removed).toHaveBeenCalledOnce();
+  });
+
+  it("completes a glide with nothing left to draw", async () => {
+    const stack = createStackMotion();
+    const panel = animatable();
+    // Dragged beyond hidden before it was let go.
+    const entry = addPanel(stack, HIDDEN + 20, panel.element);
+    const removed = glideTo(stack, entry, HIDDEN + 48, { firm: false, stopAt: HIDDEN });
+    expect(panel.animations).toHaveLength(0);
+    await Promise.resolve();
+    expect(removed).toHaveBeenCalledOnce();
+  });
+
+  it("plays the rest of a run without a Panel that leaves mid-run", () => {
+    const stack = createStackMotion();
+    const below = animatable();
+    const above = animatable();
+    const settling = addPanel(stack, 40, below.element);
+    const unregister = stack.register(panelEntry(0, above.element));
+    glideTo(stack, settling, 0);
+    expect(scaleOf(below.animations.at(-1)?.keyframes.at(-1))).toBeCloseTo(0.96);
+    below.animations.at(-1)?.run(30);
+    unregister();
+    // Nothing above it now: the rest of its glide no longer recedes.
+    expect(below.animations).toHaveLength(2);
+    expect(scaleOf(below.animations.at(-1)?.keyframes.at(-1))).toBe(1);
+  });
+
+  it("cancels a track whose element is no longer rendered", () => {
+    const stack = createStackMotion();
+    const panel = animatable();
+    const entry = addPanel(stack, HIDDEN, panel.element);
+    glideTo(stack, entry, 0);
+    const [slide] = panel.animations;
+    slide?.run(80);
+    if (slide !== undefined) {
+      slide.rendered = false;
+    }
+    stack.hold(entry);
+    expect([slide?.cancelled, slide?.committedAt.length]).toStrictEqual([true, 0]);
+    expect(entry.travel.get()).toBeLessThan(HIDDEN);
+  });
+
+  it("plays on the frame loop where Web Animations can't commit styles", async () => {
+    // An `Animation` without `commitStyles`.
+    vi.stubGlobal("Animation", Object);
+    const stack = createStackMotion();
+    const panel = animatable();
+    const entry = addPanel(stack, HIDDEN, panel.element);
+    glideTo(stack, entry, 0);
+    await sleep(60);
+    expect(panel.animations).toHaveLength(0);
+    expect(entry.travel.get()).toBeLessThan(HIDDEN);
   });
 });

@@ -148,6 +148,8 @@ interface MotionRuntime {
   opened: boolean;
   /** Velocity (px/s) a Swipe hands to the exit */
   releaseVelocity: number;
+  /** The frame that returns a Swipe nothing removed to rest */
+  settleFrame: number | null;
   /** Distance (px) from rest to fully hidden: the panel's size on the dismiss axis */
   size: number;
   /** Target of the travel spring that is running, if any */
@@ -220,6 +222,7 @@ const settle = (state: MotionState, to: number, velocity?: number) => {
   ) {
     // Reduced motion: a programmatic change of position doesn't travel.
     runtime.current.target = null;
+    runtime.current.latest.stack.release(entryOf(state));
     travel.jump(to);
     return;
   }
@@ -269,6 +272,7 @@ const exit = async (state: MotionState) => {
     runtime.current.latest.safeToRemove?.();
   };
   if (runtime.current.latest.reduced) {
+    runtime.current.latest.stack.release(entryOf(state));
     runtime.current.fadeTarget = 0;
     await animate(fade, 0, REDUCED_FADE_OUT).finished;
     remove();
@@ -307,8 +311,9 @@ const createDragTarget = (state: MotionState): DragTarget => ({
       runtime.current.releaseVelocity = velocity;
       latest.onDismiss();
       // If nothing removed the Sheet, it goes back to rest.
-      requestAnimationFrame(() => {
+      runtime.current.settleFrame = requestAnimationFrame(() => {
         const { current } = runtime;
+        current.settleFrame = null;
         if (
           current.latest.isPresent &&
           !current.dragging &&
@@ -404,6 +409,7 @@ export const usePanelMotion = (options: PanelMotionOptions): PanelMotion => {
     latest: options,
     opened: false,
     releaseVelocity: 0,
+    settleFrame: null,
     size: 0,
     target: null,
   });
@@ -444,6 +450,18 @@ export const usePanelMotion = (options: PanelMotionOptions): PanelMotion => {
       currentRuntime.heightChange = null;
     };
   }, [panelRef, axis]);
+  // A Swipe that nothing removed returns to rest a frame later; not once the
+  // Panel has left the screen.
+  useLayoutEffect(
+    () => () => {
+      const { current } = runtime;
+      if (current.settleFrame !== null) {
+        cancelAnimationFrame(current.settleFrame);
+        current.settleFrame = null;
+      }
+    },
+    [],
+  );
   useStackPresence({ depth, fade, runtime, travel }, stack);
 
   // Enter, settle on a new rest, leave, or come back when re-presented mid-exit.

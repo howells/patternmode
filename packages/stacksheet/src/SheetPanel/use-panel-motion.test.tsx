@@ -86,6 +86,18 @@ describe("usePanelMotion under reduced motion", () => {
     expect(safeToRemove).not.toHaveBeenCalled();
   });
 
+  it("lets go of the stack when a Push covers it mid-drag", () => {
+    const stack = createStackMotion();
+    const release = vi.spyOn(stack, "release");
+    const { hook, update } = renderPanel({ dragEnabled: true, stack });
+    act(() => {
+      hook.result.current.dragTarget.begin();
+    });
+    // Covered: the drag ends and the Panel jumps to rest without travelling.
+    update({ dragEnabled: false, stack });
+    expect(release).toHaveBeenCalledOnce();
+  });
+
   it("runs one exit when the rest changes while leaving", async () => {
     const { opacity, safeToRemove, update } = renderPanel();
     await sleep(FADE_SETTLED_MS);

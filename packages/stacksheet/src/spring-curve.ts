@@ -119,9 +119,12 @@ const firmPath = (path: Path, from: number, to: number): Path => {
   };
 };
 
-/** Where the path first passes `stopAt`, if it does. */
+/**
+ * Where the path first passes `stopAt` on its way to `to`, if it does. Already
+ * past it (a Panel dragged beyond hidden), that is at once.
+ */
 const cutAt = (path: Path, from: number, to: number, stopAt: number): number => {
-  const direction = Math.sign(to - from) || 1;
+  const direction = Math.sign(to - stopAt) || Math.sign(to - from) || 1;
   const passed = (t: number) => (path.value(t) - stopAt) * direction >= 0;
   let t = 0;
   while (t < path.duration && !passed(t)) {

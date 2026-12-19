@@ -3,7 +3,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createElement, Fragment, useEffect } from "react";
+import { Activity, createElement, Fragment, useEffect } from "react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -91,6 +91,17 @@ const dragPanel = (panel: HTMLElement) => {
   pointer("pointermove", 140);
   return setPointerCapture;
 };
+
+const inActivity = (
+  mode: "hidden" | "visible",
+  Provider: (props: { children: ReactNode }) => ReactNode,
+) => (
+  <Activity mode={mode}>
+    <Provider>
+      <p>App</p>
+    </Provider>
+  </Activity>
+);
 
 const renderStack = (config?: Parameters<typeof createStacksheet>[0]) => {
   const { StacksheetProvider, store } = createStacksheet(config);
@@ -408,6 +419,27 @@ describe("closing", () => {
     });
     // Logically closed, but the Panel is still on its way out over the page.
     expect(document.body).toHaveAttribute("data-scroll-locked");
+    await vi.waitFor(
+      () => {
+        expect(onCloseComplete).toHaveBeenCalledOnce();
+      },
+      { timeout: 2000 },
+    );
+    expect(document.body).not.toHaveAttribute("data-scroll-locked");
+  });
+
+  it("finishes leaving when it is hidden and shown again mid-exit", async () => {
+    const onCloseComplete = vi.fn<(reason: CloseReason) => void>();
+    const { StacksheetProvider, store } = createStacksheet({ onCloseComplete });
+    const { rerender } = render(inActivity("visible", StacksheetProvider));
+    act(() => {
+      store.getState().open(FirstSheet, {});
+    });
+    act(() => {
+      store.getState().close();
+    });
+    rerender(inActivity("hidden", StacksheetProvider));
+    rerender(inActivity("visible", StacksheetProvider));
     await vi.waitFor(
       () => {
         expect(onCloseComplete).toHaveBeenCalledOnce();

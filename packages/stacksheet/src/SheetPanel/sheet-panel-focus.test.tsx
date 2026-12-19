@@ -57,6 +57,20 @@ const mountLayer = (attributes: Record<string, string>): HTMLButtonElement => {
   return button;
 };
 
+/** Where the trap would send focus on activating, or to pull it back in. */
+type InitialFocus = Extract<
+  FocusTrapOptions["initialFocus"],
+  (...args: never[]) => HTMLElement | SVGElement | string | false
+>;
+
+const resolveInitialFocus = (): ReturnType<InitialFocus> => {
+  const { initialFocus } = trapOptions.current;
+  expect(initialFocus).toBeInstanceOf(Function);
+  // SAFETY: checked just above to be a function, the only form ModalFocusTrap passes.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `toBeInstanceOf` doesn't narrow the type.
+  return (initialFocus as InitialFocus)();
+};
+
 const focus = async (element: HTMLElement) => {
   await act(async () => {
     element.focus();
@@ -114,8 +128,7 @@ describe(ModalFocusTrap, () => {
 
   it("waits for the opening frame to paint before scanning for tabbable elements", async () => {
     renderTrap();
-    const { checkCanFocusTrap, initialFocus, preventScroll } = trapOptions.current;
-    expect(initialFocus).toBe(false);
+    const { checkCanFocusTrap, preventScroll } = trapOptions.current;
     expect(preventScroll).toBe(true);
     const order: string[] = [];
     requestAnimationFrame(() => {
@@ -124,5 +137,16 @@ describe(ModalFocusTrap, () => {
     await checkCanFocusTrap?.([]);
     order.push("scan");
     expect(order).toStrictEqual(["frame", "scan"]);
+  });
+
+  it("pulls focus back into the panel when it escapes", async () => {
+    renderTrap();
+    const panel = screen.getByTestId("panel");
+    // Activating the trap leaves focus where it already is, inside the panel.
+    expect(resolveInitialFocus()).toBe(panel);
+    const outside = mountLayer({});
+    await focus(outside);
+    // Escaped, or a layer over the Sheet closed onto the page: back to the panel.
+    expect(resolveInitialFocus()).toBe(panel);
   });
 });

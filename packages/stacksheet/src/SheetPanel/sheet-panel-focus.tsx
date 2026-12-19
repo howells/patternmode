@@ -137,8 +137,17 @@ export const ModalFocusTrap = ({
           }
           return document.body;
         },
-        // Focus is already inside (see above); the trap only keeps it there.
-        initialFocus: false,
+        // Focus is already inside (see above), so activating the trap leaves
+        // it where it is. The trap also comes back here to pull focus in when
+        // it escapes, and when a layer over the Sheet closes onto the page.
+        initialFocus: () => {
+          const panel = fallbackRef.current;
+          const current = document.activeElement;
+          if (panel !== null && current instanceof HTMLElement && panel.contains(current)) {
+            return current;
+          }
+          return getInitialFocus(fallbackRef, restoreRef) ?? document.body;
+        },
         preventScroll: true,
         // A covered Panel's trap deactivates on every Push. Returning focus
         // then would throw it out to the page for a frame; the renderer

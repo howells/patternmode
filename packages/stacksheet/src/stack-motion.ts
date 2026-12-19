@@ -124,8 +124,12 @@ export const createStackMotion = (): StackMotion => {
       entries.push(entry);
       update();
       return () => {
+        const index = entries.indexOf(entry);
+        if (index === -1) {
+          throw new Error("Stacksheet: a Panel left its Sheet Stack twice.");
+        }
+        entries.splice(index, 1);
         playback.forget(entry);
-        entries.splice(entries.indexOf(entry), 1);
         update();
       };
     },
