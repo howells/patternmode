@@ -99,4 +99,42 @@ describe("ModalFocusTrap with the real focus trap", () => {
     });
     expect(opener).not.toHaveFocus();
   });
+
+  it("keeps focus in a Sheet pushed over one opened from a trapped dialog", async () => {
+    const first = createRef<HTMLDivElement>();
+    const second = createRef<HTMLDivElement>();
+    const app = (pushed: boolean) => (
+      <>
+        <FocusTrap
+          active
+          focusTrapOptions={{
+            fallbackFocus: () => screen.getByTestId("opener-dialog"),
+            tabbableOptions: { displayCheck: "none" },
+          }}
+        >
+          <dialog data-open="" data-testid="opener-dialog" open tabIndex={-1}>
+            <button type="button">Open sheet</button>
+          </dialog>
+        </FocusTrap>
+        <ModalFocusTrap active={!pushed} enabled fallbackRef={first}>
+          <div data-testid="first" ref={first} tabIndex={-1}>
+            <button type="button">Push</button>
+          </div>
+        </ModalFocusTrap>
+        {pushed ? (
+          <ModalFocusTrap active enabled fallbackRef={second}>
+            <div data-testid="second" ref={second} tabIndex={-1}>
+              <button type="button">Inside the second</button>
+            </div>
+          </ModalFocusTrap>
+        ) : null}
+      </>
+    );
+    const { rerender } = render(app(false));
+    await paint();
+    expect(screen.getByTestId("first")).toHaveFocus();
+    rerender(app(true));
+    await paint();
+    expect(screen.getByTestId("second")).toHaveFocus();
+  });
 });

@@ -228,7 +228,7 @@ open(UserProfile, { userId: "u_abc" }, { ariaLabel: "User profile for Jane" });
 
 In composable mode, use `Sheet.Title` and `Sheet.Description` so the Panel gets `aria-labelledby` and `aria-describedby` automatically.
 
-A modal Sheet moves focus into itself as it opens. Its focus trap, which scans the Sheet for focusable elements, starts once the opening frame has painted. The trap pauses while focus is in a layer opened above it: an open Base UI dialog or popup (an element with `data-open` outside the Panel), an open Radix dialog or popper, and anything inside an element marked `data-stacksheet-layer-exempt`. Mark your own floating layers with that attribute if they render outside the Sheet. The trap resumes as soon as focus moves back, including when the layer closes and focus falls to the page.
+A modal Sheet traps focus while it is the Active Sheet, and moving focus into it never scrolls the page. The trap pauses while focus is in a layer opened above it: an open Base UI dialog or popup (an element with `data-open` outside the Panel), an open Radix dialog or popper, and anything inside an element marked `data-stacksheet-layer-exempt`. Mark your own floating layers with that attribute if they render outside the Sheet. The trap resumes as soon as focus moves back, including when the layer closes and focus falls to the page.
 
 A non-dismissible Sheet shows no automatic drag handle, and `Sheet.Handle` renders as a plain, hidden-from-assistive-tech pill that does nothing when tapped.
 
