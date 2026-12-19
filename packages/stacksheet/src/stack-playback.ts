@@ -26,6 +26,11 @@ export interface StackView {
   /** Bottom first */
   entries: () => readonly StackMotionEntry[];
   layout: (presences: number[]) => StackLayout;
+  /**
+   * Reduced motion: Panels fade on Motion values, which native samples can't
+   * follow, so glides play on the frame loop instead.
+   */
+  stepped: () => boolean;
   /** Bring depths and backdrop in line with the travel values. */
   update: () => void;
 }
@@ -457,6 +462,7 @@ export const createStackPlayback = (view: StackView) => {
     }
     const entries = view.entries();
     const native =
+      !view.stepped() &&
       held.size === 0 &&
       entries.every((entry) => canAnimate(entry.element())) &&
       (view.backdropElement() === null || canAnimate(view.backdropElement()));
@@ -492,13 +498,12 @@ export const createStackPlayback = (view: StackView) => {
       const glide = active.get(entry);
       return glide !== undefined && !glide.completed;
     },
-    /** A Panel's frames changed (its side): play the rest of the run from fresh samples. */
+    /** What a run sampled changed (a Panel's side, rest or size): play the rest from fresh samples. */
     refresh: () => {
-      if (run === null) {
-        return;
+      if (run !== null) {
+        stopRun();
+        start();
       }
-      stopRun();
-      start();
     },
     release: (entry: StackMotionEntry) => {
       if (!held.delete(entry)) {

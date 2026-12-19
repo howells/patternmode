@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { setTimeout as sleep } from "node:timers/promises";
 import { act, renderHook } from "@testing-library/react";
+import { Activity } from "react";
+import type { ActivityProps, ReactNode } from "react";
 import { animate } from "motion/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -32,9 +34,17 @@ const stubResizeObserver = () => {
 };
 
 /** Longer than either reduced-motion fade (200ms in, 150ms out). */
+/** Whether the Activity around the hook shows it; the test flips it between renders. */
+interface Visibility {
+  mode: NonNullable<ActivityProps["mode"]>;
+}
+
 const FADE_SETTLED_MS = 320;
 
-const renderPanel = (overrides: Partial<PanelMotionOptions> = {}) => {
+const renderPanel = (
+  overrides: Partial<PanelMotionOptions> = {},
+  wrapper?: (props: { children: ReactNode }) => ReactNode,
+) => {
   const config = resolveConfig();
   const panel = document.createElement("div");
   const safeToRemove = vi.fn<() => void>();
@@ -58,6 +68,7 @@ const renderPanel = (overrides: Partial<PanelMotionOptions> = {}) => {
   };
   const hook = renderHook((options: PanelMotionOptions) => usePanelMotion(options), {
     initialProps: base,
+    wrapper,
   });
   const update = (options: Partial<PanelMotionOptions>) => {
     act(() => {
@@ -108,6 +119,40 @@ describe("usePanelMotion under reduced motion", () => {
     expect(refresh).toHaveBeenCalledOnce();
   });
 
+  it("samples the glide again when the Snap Point it is heading to becomes the rest", () => {
+    const stack = createStackMotion();
+    const refresh = vi.spyOn(stack, "refresh");
+    const options = { dragEnabled: true, reduced: false, snapTravel: () => 200, stack };
+    const { hook, update } = renderPanel(options);
+    act(() => {
+      hook.result.current.dragTarget.begin();
+      hook.result.current.dragTarget.end({ index: 1, kind: "snap" }, 0);
+    });
+    expect(refresh).not.toHaveBeenCalled();
+    update({ ...options, rest: 200 });
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("comes back to rest when hidden mid-drag", () => {
+    const stack = createStackMotion();
+    const glide = vi.spyOn(stack, "glide");
+    const visibility: Visibility = { mode: "visible" };
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <Activity mode={visibility.mode}>{children}</Activity>
+    );
+    const options = { dragEnabled: true, reduced: false, stack };
+    const { hook, update } = renderPanel(options, wrapper);
+    act(() => {
+      hook.result.current.dragTarget.begin();
+    });
+    glide.mockClear();
+    visibility.mode = "hidden";
+    update(options);
+    visibility.mode = "visible";
+    update(options);
+    expect(glide).toHaveBeenCalledOnce();
+  });
+
   it("runs one exit when the rest changes while leaving", async () => {
     const { opacity, safeToRemove, update } = renderPanel();
     await sleep(FADE_SETTLED_MS);
@@ -124,6 +169,17 @@ describe("usePanelMotion under reduced motion", () => {
 describe("usePanelMotion height changes", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it("samples the glides again when the Panel's size changes", () => {
+    const observer = stubResizeObserver();
+    const stack = createStackMotion();
+    const refresh = vi.spyOn(stack, "refresh");
+    const { panel } = renderPanel({ reduced: false, stack });
+    Object.defineProperty(panel, "offsetWidth", { value: 400 });
+    observer.resize();
+    observer.resize();
+    expect(refresh).toHaveBeenCalledOnce();
   });
 
   it("cancels a fitted Sheet's height change when it starts to leave", () => {

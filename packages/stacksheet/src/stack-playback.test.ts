@@ -280,6 +280,18 @@ describe("Sheet Stack playback", () => {
     expect([stack.isGliding(entry), entered.mock.calls.length]).toStrictEqual([true, 0]);
   });
 
+  it("plays on the frame loop under reduced motion, from the moment it switches", () => {
+    const stack = createStackMotion();
+    const panel = animatable();
+    const entry = addPanel(stack, HIDDEN, panel.element);
+    glideTo(stack, entry, 0);
+    panel.animations[0]?.run(80);
+    stack.setStepped(true);
+    glideTo(stack, entry, 40);
+    expect([panel.animations.length, panel.animations[0]?.cancelled]).toStrictEqual([1, true]);
+    expect(stack.isGliding(entry)).toBe(true);
+  });
+
   it("cancels a track whose element is no longer rendered", () => {
     const stack = createStackMotion();
     const panel = animatable();

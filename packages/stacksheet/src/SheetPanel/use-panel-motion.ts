@@ -181,6 +181,14 @@ const markOpened = ({ runtime }: MotionState) => {
 };
 
 /**
+ * Native playback samples each Panel's side, rest and size when a run starts.
+ * After one changes mid-run, the rest of the run plays from fresh samples.
+ */
+const resample = ({ runtime }: MotionState) => {
+  runtime.current.latest.stack.refresh();
+};
+
+/**
  * Spring the travel to `to`. Without a velocity the move is programmatic
  * (an entrance, a new Snap Point): it carries any velocity the Panel already
  * has and, from rest, finishes firmly instead of creeping to a stop.
@@ -190,6 +198,8 @@ const springTravel = (state: MotionState, to: number, velocity?: number) => {
   const entry = entryOf(state);
   const { stack } = runtime.current.latest;
   if (runtime.current.target === to && stack.isGliding(entry) && velocity === undefined) {
+    // Already heading there (a Snap Point that became the rest, a new side).
+    resample(state);
     return;
   }
   runtime.current.target = to;
@@ -254,6 +264,8 @@ const enter = async (state: MotionState): Promise<void> => {
 const exit = async (state: MotionState) => {
   const { fade, runtime } = state;
   if (runtime.current.exiting) {
+    // Already leaving: only what the run sampled changed.
+    resample(state);
     return;
   }
   runtime.current.exiting = true;
@@ -340,6 +352,21 @@ const createDragTarget = (state: MotionState): DragTarget => ({
 
 const round = (value: number): number => Math.round(value * 1000) / 1000;
 
+/** Forget a move the Panel can't finish off screen, so it starts again if the Panel comes back. */
+const dropUnfinished = (current: MotionRuntime, stack: StackMotion) => {
+  if (current.settleFrame !== null) {
+    cancelAnimationFrame(current.settleFrame);
+    current.settleFrame = null;
+    current.releaseVelocity = 0;
+  }
+  // The drag's gesture ends with it, so the Panel settles when it comes back.
+  current.dragging = false;
+  if (current.entry !== null && stack.isGliding(current.entry)) {
+    current.exiting = false;
+    current.target = null;
+  }
+};
+
 /** The one place a Panel's transform is built, for the Motion values and native playback alike. */
 const panelFrame = (
   travel: number,
@@ -369,21 +396,6 @@ const createStackEntry = ({ depth, fade, runtime, travel }: MotionState): StackM
   },
   travel,
 });
-
-/**
- * A breakpoint moved the Sheet to another side mid-glide: native playback
- * sampled the old side's transform, so sample it again. Declared after the
- * measurement, so the samples use the new side's size.
- */
-const useSideChange = (side: Side, stack: StackMotion) => {
-  const sampled = useRef(side);
-  useLayoutEffect(() => {
-    if (sampled.current !== side) {
-      sampled.current = side;
-      stack.refresh();
-    }
-  }, [side, stack]);
-};
 
 /** Report presence to the Sheet Stack, which turns it into depth and backdrop. */
 const useStackPresence = (state: MotionState, stack: StackMotion) => {
@@ -440,10 +452,10 @@ export const usePanelMotion = (options: PanelMotionOptions): PanelMotion => {
   useLayoutEffect(() => {
     const panel = panelRef.current;
     const currentRuntime = runtime.current;
-    const measure = () => {
+    const measure = (): boolean => {
       const measured = getPanelDimension(panel, axis);
       if (panel === null || measured <= 0) {
-        return;
+        return false;
       }
       const delta = measured - currentRuntime.size;
       const { dragging, entered, latest } = currentRuntime;
@@ -452,10 +464,16 @@ export const usePanelMotion = (options: PanelMotionOptions): PanelMotion => {
         animateHeightChange(panel, delta, runtime);
       }
       currentRuntime.size = measured;
+      return delta !== 0;
     };
     measure();
+    const onResize = () => {
+      if (measure()) {
+        resample({ depth, fade, runtime, travel });
+      }
+    };
     const canObserve = panel !== null && "ResizeObserver" in globalThis;
-    const observer = canObserve ? new ResizeObserver(measure) : undefined;
+    const observer = canObserve ? new ResizeObserver(onResize) : undefined;
     if (panel !== null) {
       observer?.observe(panel);
     }
@@ -464,8 +482,7 @@ export const usePanelMotion = (options: PanelMotionOptions): PanelMotion => {
       currentRuntime.heightChange?.cancel();
       currentRuntime.heightChange = null;
     };
-  }, [panelRef, axis]);
-  useSideChange(side, stack);
+  }, [panelRef, axis, depth, fade, travel]);
   // Leaving the screen with a move unfinished: unmounted, or hidden behind a
   // Suspense fallback, which keeps Motion's exit waiting while the Sheet Stack
   // drops the glide with the Panel. The move starts again if the Panel comes
@@ -473,15 +490,7 @@ export const usePanelMotion = (options: PanelMotionOptions): PanelMotion => {
   // still in the stack.
   useLayoutEffect(
     () => () => {
-      const { current } = runtime;
-      if (current.settleFrame !== null) {
-        cancelAnimationFrame(current.settleFrame);
-        current.settleFrame = null;
-      }
-      if (current.entry !== null && stack.isGliding(current.entry)) {
-        current.exiting = false;
-        current.target = null;
-      }
+      dropUnfinished(runtime.current, stack);
     },
     [stack],
   );
@@ -492,7 +501,7 @@ export const usePanelMotion = (options: PanelMotionOptions): PanelMotion => {
     const state = { depth, fade, runtime, travel };
     const { current } = runtime;
     if (current.size <= 0) {
-      current.size = guessHiddenTravel(axis);
+      current.size = guessHiddenTravel(getDismissAxis(side).axis);
     }
     if (!isPresent) {
       void exit(state);
@@ -504,7 +513,7 @@ export const usePanelMotion = (options: PanelMotionOptions): PanelMotion => {
       current.entered = true;
       void enter(state);
     }
-  }, [isPresent, rest, axis, depth, fade, travel]);
+  }, [isPresent, rest, side, depth, fade, travel]);
 
   // Covered by a push mid-drag: let go of the gesture and rest.
   useEffect(() => {

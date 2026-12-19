@@ -59,8 +59,8 @@ export interface StackMotion {
    */
   register: (entry: StackMotionEntry) => () => void;
   /**
-   * A Panel's `frameAt` changed (its side moved across a breakpoint): sample
-   * the glides in flight again, from where they are.
+   * Something a Panel's `frameAt` or `presenceAt` reads changed (its side,
+   * rest or size): sample the glides in flight again, from where they are.
    */
   refresh: () => void;
   /** Give back control taken by `hold`. */
@@ -69,7 +69,8 @@ export interface StackMotion {
   setBackdropElement: (element: HTMLElement | null) => void;
   /**
    * Reduced motion: depth counts whole Panels, so the Panels beneath change
-   * position at once instead of travelling and scaling.
+   * position at once instead of travelling and scaling, and glides play on the
+   * frame loop, in step with the fades.
    */
   setStepped: (stepped: boolean) => void;
   /** Recompute depths and backdrop from the entries' current presence. */
@@ -118,6 +119,7 @@ export const createStackMotion = (): StackMotion => {
     backdropElement: () => backdropElement,
     entries: () => entries,
     layout: (presences) => layoutStack(presences, stepped),
+    stepped: () => stepped,
     update,
   });
   return {
@@ -146,6 +148,7 @@ export const createStackMotion = (): StackMotion => {
     setStepped: (value) => {
       stepped = value;
       update();
+      playback.refresh();
     },
     update,
   };

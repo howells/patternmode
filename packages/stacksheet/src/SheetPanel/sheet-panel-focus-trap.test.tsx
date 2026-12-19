@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { ModalFocusTrap } from "./sheet-panel-focus";
 
-/** Let the opening frame paint (a rAF, then a task). */
+/** Let the trap activate and focus settle. */
 const paint = async () => {
   await act(async () => {
     await sleep(40);

@@ -485,7 +485,10 @@ describe("closing", () => {
         resolve(null);
       };
     });
-    rerender(inSuspense(StacksheetProvider));
+    await act(async () => {
+      rerender(inSuspense(StacksheetProvider));
+      await Promise.resolve();
+    });
     expect(screen.getByText("Loading")).toBeInTheDocument();
     suspense.pending = null;
     await act(async () => {
