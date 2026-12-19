@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { setTimeout as sleep } from "node:timers/promises";
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -7,6 +8,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createStacksheet, Sheet } from "./index";
+import type { CloseReason } from "./types";
 
 // oxlint-disable-next-line anti-slop/no-module-mocking -- jsdom has no layout, so the real focus trap finds no tabbable element and throws; the stand-in renders its children unchanged.
 vi.mock(import("focus-trap-react"), () => ({
@@ -379,6 +381,79 @@ describe("per-Sheet dismissible", () => {
     await user.click(opener);
     expect(screen.getByRole("button", { name: "Inside sheet" })).toHaveFocus();
     await user.keyboard("{Escape}");
+    expect(opener).toHaveFocus();
+  });
+});
+
+describe("closing", () => {
+  beforeEach(() => {
+    vi.stubGlobal("matchMedia", () => ({
+      addEventListener: vi.fn<MediaQueryList["addEventListener"]>(),
+      matches: false,
+      removeEventListener: vi.fn<MediaQueryList["removeEventListener"]>(),
+    }));
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps the page scroll-locked until the last Panel has left", async () => {
+    const onCloseComplete = vi.fn<(reason: CloseReason) => void>();
+    const { open, store } = renderStack({ onCloseComplete });
+    open(FirstSheet, {});
+    expect(document.body).toHaveAttribute("data-scroll-locked");
+    act(() => {
+      store.getState().close();
+    });
+    // Logically closed, but the Panel is still on its way out over the page.
+    expect(document.body).toHaveAttribute("data-scroll-locked");
+    await vi.waitFor(
+      () => {
+        expect(onCloseComplete).toHaveBeenCalledOnce();
+      },
+      { timeout: 2000 },
+    );
+    expect(document.body).not.toHaveAttribute("data-scroll-locked");
+  });
+
+  it("stays scroll-locked when the stack reopens mid-exit", async () => {
+    const { open, store } = renderStack();
+    open(FirstSheet, {});
+    act(() => {
+      store.getState().close();
+    });
+    open(SecondSheet, {});
+    await sleep(600);
+    expect(document.body).toHaveAttribute("data-scroll-locked");
+  });
+
+  it("returns focus to the opener without scrolling the page", async () => {
+    const user = userEvent.setup();
+    const { StacksheetProvider, useSheet } = createStacksheet();
+    const Controls = () => {
+      const { open } = useSheet();
+      return (
+        <button
+          onClick={() => {
+            open(FirstSheet, {});
+          }}
+          type="button"
+        >
+          Open sheet
+        </button>
+      );
+    };
+    render(
+      <StacksheetProvider>
+        <Controls />
+      </StacksheetProvider>,
+    );
+    const opener = screen.getByRole("button", { name: "Open sheet" });
+    await user.click(opener);
+    const focus = vi.spyOn(opener, "focus");
+    await user.keyboard("{Escape}");
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
     expect(opener).toHaveFocus();
   });
 });

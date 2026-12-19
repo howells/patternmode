@@ -3,25 +3,42 @@ import "@testing-library/jest-dom/vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import type { ReactNode } from "react";
+import type { FocusTrapProps } from "focus-trap-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ModalFocusTrap } from "./sheet-panel-focus";
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- jsdom has no layout, so the real focus trap finds no tabbable element and throws; the stand-in shows whether the trap is paused.
+type FocusTrapOptions = NonNullable<FocusTrapProps["focusTrapOptions"]>;
+
+// SAFETY: an empty options object until the first render of the stand-in records the real ones.
+const trapOptions = vi.hoisted(() => ({ current: {} as FocusTrapOptions }));
+
+// oxlint-disable-next-line anti-slop/no-module-mocking -- jsdom has no layout, so the real focus trap finds no tabbable element and throws; the stand-in shows whether the trap is paused and what it was asked to do.
 vi.mock(import("focus-trap-react"), () => ({
-  FocusTrap: ({ children, paused }: { children: ReactNode; paused?: boolean }) => (
-    <div data-paused={String(paused)} data-testid="trap">
-      {children}
-    </div>
-  ),
+  FocusTrap: ({
+    children,
+    focusTrapOptions,
+    paused,
+  }: {
+    children: ReactNode;
+    focusTrapOptions?: FocusTrapOptions;
+    paused?: boolean;
+  }) => {
+    trapOptions.current = focusTrapOptions ?? {};
+    return (
+      <div data-paused={String(paused)} data-testid="trap">
+        {children}
+      </div>
+    );
+  },
 }));
 
-const renderTrap = (active = true) => {
+const renderTrap = (active = true, content: ReactNode = <button type="button">Inside</button>) => {
   const panelRef = createRef<HTMLDivElement>();
   render(
     <ModalFocusTrap active={active} enabled fallbackRef={panelRef}>
-      <div ref={panelRef}>
-        <button type="button">Inside</button>
+      <div data-testid="panel" ref={panelRef} tabIndex={-1}>
+        {content}
       </div>
     </ModalFocusTrap>,
   );
@@ -82,5 +99,30 @@ describe(ModalFocusTrap, () => {
     const addEventListener = vi.spyOn(document, "addEventListener");
     renderTrap(false);
     expect(addEventListener).not.toHaveBeenCalledWith("focusin", expect.anything(), true);
+  });
+
+  it("moves focus into the panel in the commit that makes it active", () => {
+    renderTrap();
+    expect(screen.getByTestId("panel")).toHaveFocus();
+  });
+
+  it("leaves focus where the Sheet's content put it", () => {
+    // oxlint-disable-next-line jsx-a11y/no-autofocus -- the case under test: content that focuses itself.
+    renderTrap(true, <input aria-label="Name" autoFocus />);
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveFocus();
+  });
+
+  it("waits for the opening frame to paint before scanning for tabbable elements", async () => {
+    renderTrap();
+    const { checkCanFocusTrap, initialFocus, preventScroll } = trapOptions.current;
+    expect(initialFocus).toBe(false);
+    expect(preventScroll).toBe(true);
+    const order: string[] = [];
+    requestAnimationFrame(() => {
+      order.push("frame");
+    });
+    await checkCanFocusTrap?.([]);
+    order.push("scan");
+    expect(order).toStrictEqual(["frame", "scan"]);
   });
 });

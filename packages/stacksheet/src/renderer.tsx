@@ -2,7 +2,7 @@ import { usePrefersReducedMotion } from "@howells/motion/react";
 import { joinClassNames } from "@patternmode/system";
 import { AnimatePresence, domMax, LazyMotion, m, usePresence } from "motion/react";
 import type { MotionValue } from "motion/react";
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ComponentType, CSSProperties } from "react";
 import { RemoveScroll } from "react-remove-scroll";
 import type { StoreApi } from "zustand";
@@ -38,12 +38,6 @@ declare global {
     | undefined;
 }
 
-const handleBackdropExitComplete = () => {
-  requestAnimationFrame(() => {
-    void document.body.offsetHeight;
-  });
-};
-
 const getBackdropStyle = (
   config: ResolvedConfig,
   hasBackdropClass: boolean,
@@ -76,12 +70,15 @@ const BACKDROP_EXIT_FALLBACK_MS = 1000;
 const Backdrop = ({
   className,
   contained,
+  elementRef,
   onClick,
   opacity,
   style,
 }: {
   className: string | undefined;
   contained: boolean;
+  /** Hands the overlay to the Sheet Stack, whose native animations fade it with the Panels */
+  elementRef: (element: HTMLElement | null) => void;
   onClick: (() => void) | undefined;
   opacity: MotionValue<number>;
   style: CSSProperties;
@@ -115,6 +112,7 @@ const Backdrop = ({
       className={className}
       data-stacksheet-contained={contained ? "" : undefined}
       onClick={isPresent ? onClick : undefined}
+      ref={elementRef}
       style={{ ...style, opacity, pointerEvents: isPresent ? undefined : "none" }}
     />
   );
@@ -180,6 +178,11 @@ const usePanelKeyboardInset = (
   return { keyboardInset, panelWrapperRef };
 };
 
+/**
+ * Focus goes back to the opener as soon as the stack closes, so keyboard and
+ * screen reader users are not left on a leaving Panel. The page is still
+ * scroll-locked under the exiting Panel, and the focus never scrolls it.
+ */
 const useFocusRestore = (isOpen: boolean, getOpenerElement: () => Element | null) => {
   const wasOpenRef = useRef(false);
   useEffect(() => {
@@ -191,11 +194,32 @@ const useFocusRestore = (isOpen: boolean, getOpenerElement: () => Element | null
         el !== document.body &&
         el.tagName !== "BODY"
       ) {
-        el.focus();
+        el.focus({ preventScroll: true });
       }
     }
     wasOpenRef.current = isOpen;
   }, [getOpenerElement, isOpen]);
+};
+
+/**
+ * Whether any Panel is on screen: the stack is open, or its last Panel is
+ * still leaving. The scroll lock holds until then, so the page's scrollbar
+ * and geometry never change under a moving Panel. Reopening mid-exit keeps
+ * it held.
+ */
+const useOnScreen = (isOpen: boolean) => {
+  const [leaving, setLeaving] = useState(false);
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (wasOpen !== isOpen) {
+    setWasOpen(isOpen);
+    setLeaving(!isOpen);
+  }
+  return {
+    exitComplete: () => {
+      setLeaving(false);
+    },
+    onScreen: isOpen || leaving,
+  };
 };
 
 const useDismissalEffects = ({
@@ -325,6 +349,7 @@ export const SheetRenderer = <TMap extends object>({
   const { panelWrapperRef, keyboardInset } = usePanelKeyboardInset(config, isOpen, side, contained);
   useBodyScale(config, isOpen, prefersReducedMotion);
   useFocusRestore(isOpen, dismissal.getOpenerElement);
+  const { exitComplete, onScreen } = useOnScreen(isOpen);
   // The top Sheet decides: a dismissible Sheet pushed over one that is not can
   // be dismissed, and so the other way round.
   const dismissible = stack.at(-1)?.dismissible ?? config.dismissible;
@@ -342,20 +367,22 @@ export const SheetRenderer = <TMap extends object>({
   const backdropStyle = getBackdropStyle(config, hasBackdropClass, dismissible);
   const handleExitComplete = () => {
     if (stack.length === 0) {
+      exitComplete();
       config.onCloseComplete?.(dismissal.getCloseReason());
     }
   };
-  const shouldLockScroll = isOpen && isModal && config.lockScroll;
+  const shouldLockScroll = onScreen && isModal && config.lockScroll;
   return (
     <LazyMotion features={domMax}>
       {showOverlay && (
-        <AnimatePresence onExitComplete={handleBackdropExitComplete}>
+        <AnimatePresence>
           {isOpen && (
             <Backdrop
               className={joinClassNames("patternmode-stacksheet__backdrop", classNames.backdrop)}
               contained={contained}
               key="stacksheet-backdrop"
               onClick={config.closeOnBackdrop && dismissible ? closeFromBackdrop : undefined}
+              elementRef={stackMotion.setBackdropElement}
               opacity={stackMotion.backdrop}
               style={backdropStyle}
             />

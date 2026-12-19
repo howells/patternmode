@@ -190,12 +190,13 @@ The overlay and Sheets are positioned absolutely within the container, so give i
 
 ## Drag and motion
 
-Bottom Sheets are dragged down to dismiss and side Panels outward. Motion runs on Motion values, so a drag never re-renders React.
+Bottom Sheets are dragged down to dismiss and side Panels outward. A drag moves the Sheet on Motion values, so it never re-renders React. Opening, closing and settling run as native Web Animations on the Sheet, the Sheets beneath and the backdrop together, so they keep moving while your app's JavaScript is busy.
 
 - **Where a drag starts.** Anywhere on the Panel, including links and buttons. A press that moves less than 10px is still a tap; once a press becomes a drag, the click that would follow it is swallowed. Text fields, selects, textareas, editable content and `draggable="true"` elements never start a drag. Mark anything else that needs its own gestures (a slider, a map, a canvas) with `data-stacksheet-no-drag`.
 - **Scrolling content.** Pulling down on scrolled content scrolls it. Once it is at the top, the pull moves the Sheet. Pulling up scrolls the content, unless the Sheet rests at a lower Snap Point, in which case it expands first.
 - **Release.** The release velocity carries into the spring, whether the Sheet dismisses, snaps or returns. A drag past the most open position stretches with a short rubber band.
-- **Closing from code.** `close()` and `pop()` send a Sheet out the way it came in, and interrupting one (pushing during a close, closing during an entrance) carries on from where the Sheet is.
+- **Opening and closing from code.** A Sheet opened, closed or moved to a new Snap Point from code lands firmly instead of creeping through the spring's last pixel; the default spring is at rest in about a third of a second. `close()` and `pop()` send a Sheet out the way it came in, and interrupting one (pushing during a close, closing during an entrance) carries on from where the Sheet is on screen, at the speed it was moving.
+- **Closing.** Focus goes back to the opener at once, without scrolling the page. The page stays scroll-locked until the last Sheet has left the screen.
 - **The stack.** Sheets beneath the top one recede and come forward continuously as it enters, is dragged and leaves. The backdrop follows the same progress.
 - **Reduced motion.** With `prefers-reduced-motion: reduce`, Sheets crossfade in place (200ms in, 150ms out) instead of sliding, and the Sheets beneath change position without travelling. Dragging still works.
 
@@ -227,7 +228,7 @@ open(UserProfile, { userId: "u_abc" }, { ariaLabel: "User profile for Jane" });
 
 In composable mode, use `Sheet.Title` and `Sheet.Description` so the Panel gets `aria-labelledby` and `aria-describedby` automatically.
 
-A modal Sheet traps focus, and pauses the trap while focus is in a layer opened above it: an open Base UI dialog or popup (an element with `data-open` outside the Panel), an open Radix dialog or popper, and anything inside an element marked `data-stacksheet-layer-exempt`. Mark your own floating layers with that attribute if they render outside the Sheet. The trap resumes as soon as focus moves back, including when the layer closes and focus falls to the page.
+A modal Sheet moves focus into itself as it opens. Its focus trap, which scans the Sheet for focusable elements, starts once the opening frame has painted. The trap pauses while focus is in a layer opened above it: an open Base UI dialog or popup (an element with `data-open` outside the Panel), an open Radix dialog or popper, and anything inside an element marked `data-stacksheet-layer-exempt`. Mark your own floating layers with that attribute if they render outside the Sheet. The trap resumes as soon as focus moves back, including when the layer closes and focus falls to the page.
 
 A non-dismissible Sheet shows no automatic drag handle, and `Sheet.Handle` renders as a plain, hidden-from-assistive-tech pill that does nothing when tapped.
 

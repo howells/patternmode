@@ -22,12 +22,14 @@ interface TargetMocks {
   begin: Mock<() => number>;
   end: Mock<(outcome: DragOutcome, velocity: number) => void>;
   move: Mock<(travel: number) => void>;
+  size: Mock<() => number>;
 }
 
 const buildTarget = (startTravel = 0): DragTarget & TargetMocks => ({
   begin: vi.fn<() => number>(() => startTravel),
   end: vi.fn<(outcome: DragOutcome, velocity: number) => void>(),
   move: vi.fn<(travel: number) => void>(),
+  size: vi.fn<() => number>(() => 400),
 });
 
 interface PointerOptions {
@@ -50,8 +52,8 @@ const setupDragPanel = (config: DragConfig, target = buildTarget(), children = "
   const panel = document.createElement("div");
   panel.innerHTML = children;
   document.body.append(panel);
-  Object.defineProperty(panel, "offsetWidth", { value: 400 });
-  Object.defineProperty(panel, "offsetHeight", { value: 600 });
+  // The Panel's observed size on its dismiss axis: 400 wide, 600 tall.
+  target.size.mockReturnValue(config.side === "bottom" ? 600 : 400);
   const setPointerCapture = vi.fn<(pointerId: number) => void>();
   Object.defineProperty(panel, "setPointerCapture", { value: setPointerCapture });
   const panelRef = { current: panel };

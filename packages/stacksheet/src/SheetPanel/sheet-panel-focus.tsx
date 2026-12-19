@@ -1,6 +1,6 @@
 import { FocusTrap } from "focus-trap-react";
 import type { ReactNode, RefObject } from "react";
-import { useSyncExternalStore } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 
 // Selectors matched against the focused element to detect when a layer stacked
 // on top of the sheet (a nested dialog/popover) has focus, so the sheet's own
@@ -81,6 +81,19 @@ const getInitialFocus = (
   return panel ?? undefined;
 };
 
+/**
+ * Resolves once the frame being rendered now has painted: a rAF runs before
+ * that frame's paint, and a task queued from it runs after.
+ */
+const afterNextPaint = async (): Promise<void> => {
+  // oxlint-disable-next-line promise/avoid-new -- requestAnimationFrame and setTimeout have no promise form.
+  await new Promise<void>((resolve) => {
+    requestAnimationFrame(() => {
+      setTimeout(resolve, 0);
+    });
+  });
+};
+
 export const ModalFocusTrap = ({
   enabled,
   active,
@@ -96,6 +109,15 @@ export const ModalFocusTrap = ({
   children: ReactNode;
 }): ReactNode => {
   const paused = useLayeredModalFocused(enabled && active, fallbackRef);
+  // Focus moves into the Panel in the commit that makes it the Active Sheet,
+  // so the dialog is announced at once, unless the Sheet's content already
+  // took it (`autoFocus`). Moving it never scrolls the page.
+  useLayoutEffect(() => {
+    const panel = fallbackRef.current;
+    if (enabled && active && panel !== null && !panel.contains(document.activeElement)) {
+      getInitialFocus(fallbackRef, restoreRef)?.focus({ preventScroll: true });
+    }
+  }, [enabled, active, fallbackRef, restoreRef]);
   if (!enabled) {
     return children;
   }
@@ -104,6 +126,10 @@ export const ModalFocusTrap = ({
       active={active}
       focusTrapOptions={{
         allowOutsideClick: true,
+        // The trap's scan for tabbable elements reads layout. It waits until
+        // the opening frame has painted, so it never delays the entrance.
+        checkCanFocusTrap: afterNextPaint,
+        delayInitialFocus: false,
         escapeDeactivates: false,
         fallbackFocus: () => {
           if (fallbackRef.current !== null) {
@@ -111,7 +137,9 @@ export const ModalFocusTrap = ({
           }
           return document.body;
         },
-        initialFocus: () => getInitialFocus(fallbackRef, restoreRef),
+        // Focus is already inside (see above); the trap only keeps it there.
+        initialFocus: false,
+        preventScroll: true,
         // A covered Panel's trap deactivates on every Push. Returning focus
         // then would throw it out to the page for a frame; the renderer
         // restores focus to the opener when the whole stack closes instead.

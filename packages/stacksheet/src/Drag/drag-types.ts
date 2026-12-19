@@ -38,6 +38,8 @@ export interface DragTarget {
   end: (outcome: DragOutcome, velocity: number) => void;
   /** Follow the pointer. */
   move: (travel: number) => void;
+  /** The Panel's size on the dismiss axis (px), kept current without reading layout. */
+  size: () => number;
 }
 
 export type DragAxis = "x" | "y";

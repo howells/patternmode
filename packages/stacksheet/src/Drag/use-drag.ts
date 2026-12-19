@@ -10,7 +10,6 @@ import {
   commitGesture,
   findScrollableAncestor,
   getDismissAxis,
-  getPanelDimension,
   isDragExempt,
   rubberBand,
   unRubberBand,
@@ -119,7 +118,7 @@ const finish = ({ config, gesture, panelRef, target }: DragRuntime, cancelled: b
   // pause followed by a flick still dismisses (a whole-gesture average would
   // dilute the flick to near zero).
   const velocity = getReleaseVelocity(current.samples, now());
-  const size = getPanelDimension(panelRef.current, current.context.axis);
+  const size = target.size();
   target.end(resolveRelease(travel, velocity, size, config), velocity * 1000);
 };
 
@@ -160,7 +159,7 @@ const handlePointerDown = ({ config, gesture, panelRef }: DragRuntime, e: Pointe
 
 const commitDrag = (runtime: DragRuntime, current: Gesture, e: PointerEvent) => {
   const { config, panelRef, target } = runtime;
-  const size = getPanelDimension(panelRef.current, current.context.axis);
+  const size = target.size();
   const { dx, dy } = getAlong(current, e.clientX, e.clientY);
   // Grabbing a Sheet mid-animation catches it where it is: the drag starts
   // from the travel on screen, not from its resting position.
@@ -192,7 +191,7 @@ const handlePointerMove = (runtime: DragRuntime, e: PointerEvent) => {
     }
     commitDrag(runtime, current, e);
   }
-  const size = getPanelDimension(runtime.panelRef.current, current.context.axis);
+  const size = runtime.target.size();
   const travel = toTravel(
     current.base + fingerDistance(current, dx, dy),
     runtime.config.minTravel,
