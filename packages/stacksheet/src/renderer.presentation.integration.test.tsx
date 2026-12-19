@@ -489,12 +489,13 @@ describe("closing", () => {
     expect(document.body).not.toHaveAttribute("data-scroll-locked");
   });
 
-  it("stays scroll-locked when the stack reopens mid-exit", async () => {
+  it("locks the page again when the stack reopens mid-exit", async () => {
     const { open, store } = renderStack();
     open(FirstSheet, {});
     act(() => {
       store.getState().close();
     });
+    expect(document.body).not.toHaveAttribute("data-scroll-locked");
     open(SecondSheet, {});
     await sleep(600);
     expect(document.body).toHaveAttribute("data-scroll-locked");

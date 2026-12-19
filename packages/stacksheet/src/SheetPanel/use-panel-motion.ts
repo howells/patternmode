@@ -288,16 +288,17 @@ const glideOut = (state: MotionState, velocity?: number) => {
 /**
  * What a glide depends on changed (the Panel's size, rest or side). An exit
  * aims again at where the Panel is now hidden, keeping its position and
- * speed; any other run plays on from fresh samples.
+ * speed, and a finished one (still mounted while another Panel leaves) stays
+ * out of sight; any other run plays on from fresh samples.
  */
 const reaim = (state: MotionState) => {
   const { current } = state.runtime;
-  if (
-    current.exiting &&
-    !current.latest.reduced &&
-    current.latest.stack.isGliding(entryOf(state))
-  ) {
-    glideOut(state);
+  if (current.exiting && !current.latest.reduced) {
+    if (current.latest.stack.isGliding(entryOf(state))) {
+      glideOut(state);
+    } else {
+      state.travel.jump(Math.max(state.travel.get(), current.size));
+    }
     return;
   }
   resample(state);

@@ -264,6 +264,28 @@ describe("usePanelMotion height changes", () => {
     ]);
   });
 
+  it("keeps a Panel that has left out of sight when it grows before it unmounts", async () => {
+    const observer = stubResizeObserver();
+    const options = { reduced: false, side: "bottom" as const };
+    const { hook, panel, safeToRemove, update } = renderPanel(options);
+    Object.defineProperty(panel, "offsetHeight", { configurable: true, value: 400 });
+    observer.resize();
+    await sleep(FADE_SETTLED_MS * 2);
+    update({ ...options, isPresent: false });
+    await vi.waitFor(() => {
+      expect(safeToRemove).toHaveBeenCalledOnce();
+    });
+    // Still mounted: Motion waits for every leaving Panel before unmounting.
+    Object.defineProperty(panel, "offsetHeight", { value: 600 });
+    observer.resize();
+    // The transform follows on Motion's next frame.
+    await sleep(50);
+    const translate = /translateY\((?<px>[-\d.]+)px\)/u.exec(
+      hook.result.current.style.transform.get(),
+    );
+    expect(Number(translate?.groups?.px)).toBeGreaterThanOrEqual(600);
+  });
+
   it("cancels a fitted Sheet's height change when it starts to leave", () => {
     const observer = stubResizeObserver();
     const heightChange = {
