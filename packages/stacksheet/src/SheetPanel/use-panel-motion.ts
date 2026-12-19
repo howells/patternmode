@@ -450,8 +450,11 @@ export const usePanelMotion = (options: PanelMotionOptions): PanelMotion => {
       currentRuntime.heightChange = null;
     };
   }, [panelRef, axis]);
-  // A Swipe that nothing removed returns to rest a frame later; not once the
-  // Panel has left the screen.
+  // Leaving the screen with a move unfinished: unmounted, or hidden behind a
+  // Suspense fallback, which keeps Motion's exit waiting while the Sheet Stack
+  // drops the glide with the Panel. The move starts again if the Panel comes
+  // back. Declared before the stack presence, so this runs while the Panel is
+  // still in the stack.
   useLayoutEffect(
     () => () => {
       const { current } = runtime;
@@ -459,8 +462,12 @@ export const usePanelMotion = (options: PanelMotionOptions): PanelMotion => {
         cancelAnimationFrame(current.settleFrame);
         current.settleFrame = null;
       }
+      if (current.entry !== null && stack.isGliding(current.entry)) {
+        current.exiting = false;
+        current.target = null;
+      }
     },
-    [],
+    [stack],
   );
   useStackPresence({ depth, fade, runtime, travel }, stack);
 

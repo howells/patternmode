@@ -149,4 +149,10 @@ describe(ModalFocusTrap, () => {
     // Escaped, or a layer over the Sheet closed onto the page: back to the panel.
     expect(resolveInitialFocus()).toBe(panel);
   });
+
+  it("leaves focus in a layer that opened over the Sheet before the trap was ready", async () => {
+    renderTrap();
+    await focus(mountLayer({ "data-open": "", role: "dialog" }));
+    expect(resolveInitialFocus()).toBe(false);
+  });
 });

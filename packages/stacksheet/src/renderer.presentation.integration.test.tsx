@@ -3,7 +3,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Activity, createElement, Fragment, useEffect } from "react";
+import { Activity, createElement, Fragment, Suspense, use, useEffect } from "react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -101,6 +101,25 @@ const inActivity = (
       <p>App</p>
     </Provider>
   </Activity>
+);
+
+/** While `pending` holds a promise, the app suspends on it. */
+interface SuspenseGate {
+  pending: Promise<null> | null;
+}
+const suspense: SuspenseGate = { pending: null };
+const MaySuspend = () => {
+  if (suspense.pending !== null) {
+    use(suspense.pending);
+  }
+  return <p>App</p>;
+};
+const inSuspense = (Provider: (props: { children: ReactNode }) => ReactNode) => (
+  <Suspense fallback={<p>Loading</p>}>
+    <Provider>
+      <MaySuspend />
+    </Provider>
+  </Suspense>
 );
 
 const renderStack = (config?: Parameters<typeof createStacksheet>[0]) => {
@@ -440,6 +459,41 @@ describe("closing", () => {
     });
     rerender(inActivity("hidden", StacksheetProvider));
     rerender(inActivity("visible", StacksheetProvider));
+    await vi.waitFor(
+      () => {
+        expect(onCloseComplete).toHaveBeenCalledOnce();
+      },
+      { timeout: 2000 },
+    );
+    expect(document.body).not.toHaveAttribute("data-scroll-locked");
+  });
+
+  it("finishes leaving when a Suspense fallback replaces it mid-exit", async () => {
+    const onCloseComplete = vi.fn<(reason: CloseReason) => void>();
+    const { StacksheetProvider, store } = createStacksheet({ onCloseComplete });
+    const { rerender } = render(inSuspense(StacksheetProvider));
+    act(() => {
+      store.getState().open(FirstSheet, {});
+    });
+    act(() => {
+      store.getState().close();
+    });
+    const gate = { open: () => {} };
+    // oxlint-disable-next-line promise/avoid-new -- a deferred promise holds the boundary on its fallback until the test resolves it.
+    suspense.pending = new Promise<null>((resolve) => {
+      gate.open = () => {
+        resolve(null);
+      };
+    });
+    rerender(inSuspense(StacksheetProvider));
+    expect(screen.getByText("Loading")).toBeInTheDocument();
+    suspense.pending = null;
+    await act(async () => {
+      gate.open();
+      await Promise.resolve();
+    });
+    rerender(inSuspense(StacksheetProvider));
+    expect(screen.getByText("App")).toBeVisible();
     await vi.waitFor(
       () => {
         expect(onCloseComplete).toHaveBeenCalledOnce();

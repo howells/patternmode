@@ -138,13 +138,17 @@ export const ModalFocusTrap = ({
           return document.body;
         },
         // Focus is already inside (see above), so activating the trap leaves
-        // it where it is. The trap also comes back here to pull focus in when
-        // it escapes, and when a layer over the Sheet closes onto the page.
+        // it where it is, and leaves it in a layer that opened over the Sheet
+        // before the trap was ready. The trap also comes back here to pull
+        // focus in when it escapes, and when such a layer closes onto the page.
         initialFocus: () => {
           const panel = fallbackRef.current;
           const current = document.activeElement;
           if (panel !== null && current instanceof HTMLElement && panel.contains(current)) {
             return current;
+          }
+          if (isLayeredModalFocused(panel)) {
+            return false;
           }
           return getInitialFocus(fallbackRef, restoreRef) ?? document.body;
         },
