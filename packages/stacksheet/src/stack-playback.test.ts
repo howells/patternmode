@@ -248,8 +248,11 @@ describe("Sheet Stack playback", () => {
     exit?.finish();
     expect([exit?.cancelled, stack.isGliding(leaving)]).toStrictEqual([true, false]);
     expect(leaving.travel.get()).toBeCloseTo(HIDDEN, 1);
-    // It grew before it unmounted: the end of the run leaves it where it was put.
+    // It grew before it unmounted, and the run restarted: nothing takes it back.
     leaving.travel.jump(HIDDEN + 200);
+    const drawn = below.animations.length;
+    stack.refresh();
+    expect(below.animations).toHaveLength(drawn);
     const entrance = above.animations.at(-1);
     entrance?.run(Number(entrance.options.duration));
     entrance?.finish();

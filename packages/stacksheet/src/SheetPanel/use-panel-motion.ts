@@ -293,7 +293,8 @@ const glideOut = (state: MotionState, velocity?: number) => {
  */
 const reaim = (state: MotionState) => {
   const { current } = state.runtime;
-  if (current.exiting && !current.latest.reduced) {
+  // A reduced-motion exit fades where it is, even if the setting changes meanwhile.
+  if (current.exiting && current.fadeTarget !== 0) {
     if (current.latest.stack.isGliding(entryOf(state))) {
       glideOut(state);
     } else {

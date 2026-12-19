@@ -310,6 +310,20 @@ describe("usePanelMotion height changes", () => {
     expect(Number(translate?.groups?.px)).toBeGreaterThanOrEqual(600);
   });
 
+  it("lets a reduced-motion exit fade where it is when the setting changes mid-fade", async () => {
+    const observer = stubResizeObserver();
+    const { hook, panel, update } = renderPanel({ side: "bottom" });
+    Object.defineProperty(panel, "offsetHeight", { configurable: true, value: 400 });
+    observer.resize();
+    await sleep(FADE_SETTLED_MS);
+    update({ isPresent: false, side: "bottom" });
+    update({ isPresent: false, reduced: false, side: "bottom" });
+    Object.defineProperty(panel, "offsetHeight", { value: 600 });
+    observer.resize();
+    await sleep(50);
+    expect(hook.result.current.style.transform.get()).toContain("translateY(0px)");
+  });
+
   it("cancels a fitted Sheet's height change when it starts to leave", () => {
     const observer = stubResizeObserver();
     const heightChange = {

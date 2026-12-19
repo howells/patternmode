@@ -328,8 +328,11 @@ const startNative = (
   };
   for (const [index, entry] of entries.entries()) {
     const element = entry.element();
-    if (canAnimate(element)) {
-      play(element, panelKeyframes(samples.panels[index] ?? []), active.get(entry));
+    const glide = active.get(entry);
+    // Out of sight and not moving (it has left): its travel value keeps it there.
+    const gone = glide === undefined && entry.presenceAt(entry.travel.get()) === 0;
+    if (canAnimate(element) && !gone) {
+      play(element, panelKeyframes(samples.panels[index] ?? []), glide);
     }
   }
   const backdrop = view.backdropElement();
