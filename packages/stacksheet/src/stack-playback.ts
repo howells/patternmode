@@ -492,6 +492,14 @@ export const createStackPlayback = (view: StackView) => {
       const glide = active.get(entry);
       return glide !== undefined && !glide.completed;
     },
+    /** A Panel's frames changed (its side): play the rest of the run from fresh samples. */
+    refresh: () => {
+      if (run === null) {
+        return;
+      }
+      stopRun();
+      start();
+    },
     release: (entry: StackMotionEntry) => {
       if (!held.delete(entry)) {
         return;

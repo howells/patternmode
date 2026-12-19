@@ -58,6 +58,11 @@ export interface StackMotion {
    * are only ever added on top.
    */
   register: (entry: StackMotionEntry) => () => void;
+  /**
+   * A Panel's `frameAt` changed (its side moved across a breakpoint): sample
+   * the glides in flight again, from where they are.
+   */
+  refresh: () => void;
   /** Give back control taken by `hold`. */
   release: (entry: StackMotionEntry) => void;
   /** The overlay element, which native playback fades with the Panels */
@@ -120,6 +125,7 @@ export const createStackMotion = (): StackMotion => {
     glide: playback.glide,
     hold: playback.hold,
     isGliding: playback.isGliding,
+    refresh: playback.refresh,
     register: (entry) => {
       entries.push(entry);
       update();

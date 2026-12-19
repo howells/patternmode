@@ -112,8 +112,6 @@ export const ModalFocusTrap = ({
           return document.body;
         },
         initialFocus: () => getInitialFocus(fallbackRef, restoreRef),
-        // Moving focus into the Sheet never scrolls the page beneath it.
-        preventScroll: true,
         // A covered Panel's trap deactivates on every Push. Returning focus
         // then would throw it out to the page for a frame; the renderer
         // restores focus to the opener when the whole stack closes instead.

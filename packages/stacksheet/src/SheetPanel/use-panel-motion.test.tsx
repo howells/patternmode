@@ -98,6 +98,16 @@ describe("usePanelMotion under reduced motion", () => {
     expect(release).toHaveBeenCalledOnce();
   });
 
+  it("samples the glides again when a breakpoint moves the Sheet to another side", () => {
+    const stack = createStackMotion();
+    const refresh = vi.spyOn(stack, "refresh");
+    const { update } = renderPanel({ reduced: false, side: "right", stack });
+    update({ reduced: false, side: "right", stack });
+    expect(refresh).not.toHaveBeenCalled();
+    update({ reduced: false, side: "bottom", stack });
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
   it("runs one exit when the rest changes while leaving", async () => {
     const { opacity, safeToRemove, update } = renderPanel();
     await sleep(FADE_SETTLED_MS);

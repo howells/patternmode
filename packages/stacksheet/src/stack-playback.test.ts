@@ -261,6 +261,25 @@ describe("Sheet Stack playback", () => {
     expect(scaleOf(below.animations.at(-1)?.keyframes.at(-1))).toBe(1);
   });
 
+  it("plays the rest of a run on a Panel's new side", () => {
+    const stack = createStackMotion();
+    const panel = animatable();
+    let translate = "translateX";
+    const entry: StackMotionEntry = {
+      ...panelEntry(HIDDEN, panel.element),
+      frameAt: (at) => ({ opacity: 1, transform: `${translate}(${at}px) scale(1)` }),
+    };
+    stack.register(entry);
+    const entered = glideTo(stack, entry, 0);
+    panel.animations[0]?.run(80);
+    translate = "translateY";
+    stack.refresh();
+    const resumed = panel.animations.at(-1);
+    expect([panel.animations.length, panel.animations[0]?.cancelled]).toStrictEqual([2, true]);
+    expect(String(resumed?.keyframes.at(-1)?.transform)).toBe("translateY(0px) scale(1)");
+    expect([stack.isGliding(entry), entered.mock.calls.length]).toStrictEqual([true, 0]);
+  });
+
   it("cancels a track whose element is no longer rendered", () => {
     const stack = createStackMotion();
     const panel = animatable();

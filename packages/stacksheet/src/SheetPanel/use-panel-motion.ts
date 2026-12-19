@@ -370,6 +370,21 @@ const createStackEntry = ({ depth, fade, runtime, travel }: MotionState): StackM
   travel,
 });
 
+/**
+ * A breakpoint moved the Sheet to another side mid-glide: native playback
+ * sampled the old side's transform, so sample it again. Declared after the
+ * measurement, so the samples use the new side's size.
+ */
+const useSideChange = (side: Side, stack: StackMotion) => {
+  const sampled = useRef(side);
+  useLayoutEffect(() => {
+    if (sampled.current !== side) {
+      sampled.current = side;
+      stack.refresh();
+    }
+  }, [side, stack]);
+};
+
 /** Report presence to the Sheet Stack, which turns it into depth and backdrop. */
 const useStackPresence = (state: MotionState, stack: StackMotion) => {
   const { depth, fade, runtime, travel } = state;
@@ -450,6 +465,7 @@ export const usePanelMotion = (options: PanelMotionOptions): PanelMotion => {
       currentRuntime.heightChange = null;
     };
   }, [panelRef, axis]);
+  useSideChange(side, stack);
   // Leaving the screen with a move unfinished: unmounted, or hidden behind a
   // Suspense fallback, which keeps Motion's exit waiting while the Sheet Stack
   // drops the glide with the Panel. The move starts again if the Panel comes
