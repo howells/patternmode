@@ -323,13 +323,13 @@ const exit = async (state: MotionState) => {
   const swipe = runtime.current.releaseVelocity;
   runtime.current.releaseVelocity = 0;
   runtime.current.dragging = false;
-  let removed = false;
   const remove = () => {
-    // A Sheet re-presented mid-exit (the same id opened again) stays.
-    if (removed || runtime.current.latest.isPresent) {
+    // Only this exit, still under way: not one a re-present or an off-screen
+    // stop replaced (a stopped fade can still resolve after a long frame).
+    if (runtime.current.remove !== remove || runtime.current.latest.isPresent) {
       return;
     }
-    removed = true;
+    runtime.current.remove = null;
     runtime.current.latest.safeToRemove?.();
   };
   runtime.current.remove = remove;

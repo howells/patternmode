@@ -153,6 +153,30 @@ describe("usePanelMotion under reduced motion", () => {
     expect([opacity(), onEntered.mock.calls.length]).toStrictEqual([1, 1]);
   });
 
+  it("leaves once when a long frame lets a fade out stopped off screen finish", async () => {
+    const visibility: Visibility = { mode: "visible" };
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <Activity mode={visibility.mode}>{children}</Activity>
+    );
+    const { safeToRemove, update } = renderPanel({}, wrapper);
+    await sleep(FADE_SETTLED_MS);
+    update({ isPresent: false });
+    await sleep(20);
+    // Then a main-thread stall that runs past the fade's end before its next frame.
+    const stalledUntil = performance.now() + 200;
+    while (performance.now() < stalledUntil) {
+      // Busy: no frame runs.
+    }
+    visibility.mode = "hidden";
+    update({ isPresent: false });
+    await sleep(FADE_SETTLED_MS);
+    expect(safeToRemove).not.toHaveBeenCalled();
+    visibility.mode = "visible";
+    update({ isPresent: false });
+    await sleep(FADE_SETTLED_MS);
+    expect(safeToRemove).toHaveBeenCalledOnce();
+  });
+
   it("finishes a fade out that was hidden for longer than the fade", async () => {
     const visibility: Visibility = { mode: "visible" };
     const wrapper = ({ children }: { children: ReactNode }) => (
