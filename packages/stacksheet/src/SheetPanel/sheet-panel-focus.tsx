@@ -36,28 +36,40 @@ const subscribeToFocusTarget = (onStoreChange: () => void): (() => void) => {
   };
 };
 const getServerLayeredModalFocused = (): boolean => false;
-const isLayeredModalFocused = (panel: HTMLElement | null): boolean => {
+/** The layer holding focus, if focus is in one: a dialog, popup or exempt layer. */
+const focusedLayer = (panel: HTMLElement | null): Element | null => {
   if (typeof document === "undefined") {
-    return false;
+    return null;
   }
   const target = document.activeElement;
   if (!(target instanceof Element) || target === document.body) {
-    return false;
+    return null;
   }
-  if (target.closest(LAYERED_MODAL_SELECTORS) !== null) {
-    return true;
+  const layer = target.closest(LAYERED_MODAL_SELECTORS);
+  if (layer !== null) {
+    return layer;
   }
   // A Base UI or Radix floating layer rendered outside this panel (such as a
   // Popover whose Popup strips `role="dialog"` to host a combobox/listbox).
-  return panel !== null && !panel.contains(target) && target.closest("[data-open]") !== null;
+  return panel !== null && panel.contains(target) ? null : target.closest("[data-open]");
+};
+/**
+ * Whether a layer over the Sheet has focus. The layer the Sheet was opened
+ * from (`origin`, such as a dialog holding the button that opened it) is
+ * beneath the Sheet, however it is marked.
+ */
+const isLayeredModalFocused = (panel: HTMLElement | null, origin: Element | null): boolean => {
+  const layer = focusedLayer(panel);
+  return layer !== null && layer !== origin;
 };
 const useLayeredModalFocused = (
   active: boolean,
   panelRef: RefObject<HTMLElement | null>,
+  origin: Element | null,
 ): boolean => {
   const layered = useSyncExternalStore(
     active ? subscribeToFocusTarget : noopSubscribe,
-    () => (active ? isLayeredModalFocused(panelRef.current) : false),
+    () => (active ? isLayeredModalFocused(panelRef.current, origin) : false),
     getServerLayeredModalFocused,
   );
   return active && layered;
@@ -124,14 +136,25 @@ export const ModalFocusTrap = ({
   restoreRef?: RefObject<HTMLElement | null>;
   children: ReactNode;
 }): ReactNode => {
-  const paused = useLayeredModalFocused(enabled && active, fallbackRef);
+  // The layer focus was in when the Sheet became the Active Sheet, before the
+  // Sheet took it.
+  const on = enabled && active;
+  const [origin, setOrigin] = useState(() => focusedLayer(null));
+  const [wasOn, setWasOn] = useState(on);
+  if (wasOn !== on) {
+    setWasOn(on);
+    if (on) {
+      setOrigin(focusedLayer(null));
+    }
+  }
+  const paused = useLayeredModalFocused(on, fallbackRef, origin);
   // The trap's scan for tabbable elements reads layout, so it starts once the
   // opening frame has painted and never delays the entrance. It starts only
   // while no layer over the Sheet has focus: focus-trap-react applies
   // `paused` only when it changes, so a trap started paused would never pause
   // again. Once on, a layer pauses it; turning it off instead would wake any
   // trap beneath the Sheet.
-  const painted = usePaintedSince(enabled && active);
+  const painted = usePaintedSince(on);
   const [started, setStarted] = useState(false);
   if (started !== (painted && (started || !paused))) {
     setStarted(!started);
@@ -171,7 +194,7 @@ export const ModalFocusTrap = ({
           if (panel !== null && current instanceof HTMLElement && panel.contains(current)) {
             return current;
           }
-          if (isLayeredModalFocused(panel)) {
+          if (isLayeredModalFocused(panel, origin)) {
             return false;
           }
           return getInitialFocus(fallbackRef, restoreRef) ?? document.body;
