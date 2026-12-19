@@ -146,9 +146,13 @@ export const createStackMotion = (): StackMotion => {
       backdropElement = element;
     },
     setStepped: (value) => {
+      if (stepped === value) {
+        return;
+      }
       stepped = value;
-      update();
+      // A run in flight restarts in the new mode, from where it is on screen.
       playback.refresh();
+      update();
     },
     update,
   };

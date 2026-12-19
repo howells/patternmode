@@ -36,12 +36,12 @@ const stubResizeObserver = () => {
   return observer;
 };
 
-/** Longer than either reduced-motion fade (200ms in, 150ms out). */
 /** Whether the Activity around the hook shows it; the test flips it between renders. */
 interface Visibility {
   mode: NonNullable<ActivityProps["mode"]>;
 }
 
+/** Longer than either reduced-motion fade (200ms in, 150ms out). */
 const FADE_SETTLED_MS = 320;
 
 const renderPanel = (
@@ -112,50 +112,6 @@ describe("usePanelMotion under reduced motion", () => {
     expect(release).toHaveBeenCalledOnce();
   });
 
-  it("samples the glides again when a breakpoint moves the Sheet to another side", () => {
-    const stack = createStackMotion();
-    const refresh = vi.spyOn(stack, "refresh");
-    const { update } = renderPanel({ reduced: false, side: "right", stack });
-    update({ reduced: false, side: "right", stack });
-    expect(refresh).not.toHaveBeenCalled();
-    update({ reduced: false, side: "bottom", stack });
-    expect(refresh).toHaveBeenCalledOnce();
-  });
-
-  it("samples the glide again when the Snap Point it is heading to becomes the rest", () => {
-    const stack = createStackMotion();
-    const refresh = vi.spyOn(stack, "refresh");
-    const options = { dragEnabled: true, reduced: false, snapTravel: () => 200, stack };
-    const { hook, update } = renderPanel(options);
-    act(() => {
-      hook.result.current.dragTarget.begin();
-      hook.result.current.dragTarget.end({ index: 1, kind: "snap" }, 0);
-    });
-    expect(refresh).not.toHaveBeenCalled();
-    update({ ...options, rest: 200 });
-    expect(refresh).toHaveBeenCalledOnce();
-  });
-
-  it("comes back to rest when hidden mid-drag", () => {
-    const stack = createStackMotion();
-    const glide = vi.spyOn(stack, "glide");
-    const visibility: Visibility = { mode: "visible" };
-    const wrapper = ({ children }: { children: ReactNode }) => (
-      <Activity mode={visibility.mode}>{children}</Activity>
-    );
-    const options = { dragEnabled: true, reduced: false, stack };
-    const { hook, update } = renderPanel(options, wrapper);
-    act(() => {
-      hook.result.current.dragTarget.begin();
-    });
-    glide.mockClear();
-    visibility.mode = "hidden";
-    update(options);
-    visibility.mode = "visible";
-    update(options);
-    expect(glide).toHaveBeenCalledOnce();
-  });
-
   it("finishes a fade in that was hidden for longer than the fade", async () => {
     const visibility: Visibility = { mode: "visible" };
     const wrapper = ({ children }: { children: ReactNode }) => (
@@ -200,6 +156,52 @@ describe("usePanelMotion under reduced motion", () => {
     await sleep(FADE_SETTLED_MS);
     expect(opacity()).toBe(0);
     expect(safeToRemove).toHaveBeenCalledOnce();
+  });
+});
+
+describe("usePanelMotion while gliding", () => {
+  it("samples the glides again when a breakpoint moves the Sheet to another side", () => {
+    const stack = createStackMotion();
+    const refresh = vi.spyOn(stack, "refresh");
+    const { update } = renderPanel({ reduced: false, side: "right", stack });
+    update({ reduced: false, side: "right", stack });
+    expect(refresh).not.toHaveBeenCalled();
+    update({ reduced: false, side: "bottom", stack });
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("samples the glide again when the Snap Point it is heading to becomes the rest", () => {
+    const stack = createStackMotion();
+    const refresh = vi.spyOn(stack, "refresh");
+    const options = { dragEnabled: true, reduced: false, snapTravel: () => 200, stack };
+    const { hook, update } = renderPanel(options);
+    act(() => {
+      hook.result.current.dragTarget.begin();
+      hook.result.current.dragTarget.end({ index: 1, kind: "snap" }, 0);
+    });
+    expect(refresh).not.toHaveBeenCalled();
+    update({ ...options, rest: 200 });
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("comes back to rest when hidden mid-drag", () => {
+    const stack = createStackMotion();
+    const glide = vi.spyOn(stack, "glide");
+    const visibility: Visibility = { mode: "visible" };
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <Activity mode={visibility.mode}>{children}</Activity>
+    );
+    const options = { dragEnabled: true, reduced: false, stack };
+    const { hook, update } = renderPanel(options, wrapper);
+    act(() => {
+      hook.result.current.dragTarget.begin();
+    });
+    glide.mockClear();
+    visibility.mode = "hidden";
+    update(options);
+    visibility.mode = "visible";
+    update(options);
+    expect(glide).toHaveBeenCalledOnce();
   });
 });
 
