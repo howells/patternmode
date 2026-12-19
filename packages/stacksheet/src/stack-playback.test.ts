@@ -235,6 +235,27 @@ describe("Sheet Stack playback", () => {
     expect(removed).toHaveBeenCalledOnce();
   });
 
+  it("hands a Panel that has left back to its travel value while the run plays on", () => {
+    const stack = createStackMotion();
+    const below = animatable();
+    const above = animatable();
+    const leaving = addPanel(stack, 0, below.element);
+    const entering = addPanel(stack, HIDDEN, above.element);
+    glideTo(stack, leaving, HIDDEN + 48, { firm: false, stopAt: HIDDEN });
+    glideTo(stack, entering, 0);
+    const exit = below.animations.at(-1);
+    exit?.run(Number(exit.options.duration));
+    exit?.finish();
+    expect([exit?.cancelled, stack.isGliding(leaving)]).toStrictEqual([true, false]);
+    expect(leaving.travel.get()).toBeCloseTo(HIDDEN, 1);
+    // It grew before it unmounted: the end of the run leaves it where it was put.
+    leaving.travel.jump(HIDDEN + 200);
+    const entrance = above.animations.at(-1);
+    entrance?.run(Number(entrance.options.duration));
+    entrance?.finish();
+    expect([leaving.travel.get(), entering.travel.get()]).toStrictEqual([HIDDEN + 200, 0]);
+  });
+
   it("completes a glide with nothing left to draw", async () => {
     const stack = createStackMotion();
     const panel = animatable();

@@ -227,6 +227,34 @@ const addTrack = (
   return animation;
 };
 
+/**
+ * An exit reached the point where its Panel is out of sight, while the rest
+ * of the run plays on. The Panel goes back to its Motion values there (its
+ * track, if any, ends), so neither the track's last frame nor the run's end
+ * holds it after that.
+ */
+const handBack = (tracks: Track[], active: Map<StackMotionEntry, Active>, glide: Active) => {
+  const entry = [...active].find(([, candidate]) => candidate === glide)?.[0];
+  if (entry === undefined) {
+    return;
+  }
+  const index = tracks.findIndex((track) => track.element === entry.element());
+  const [track] = index === -1 ? [] : tracks.splice(index, 1);
+  if (track !== undefined) {
+    commitAndCancel(track, track.duration);
+  }
+  entry.travel.jump(glide.curve.end);
+  active.delete(entry);
+};
+
+/** A glide reached its end in a run that is still the current one. */
+const finish = (tracks: Track[], active: Map<StackMotionEntry, Active>, glide: Active) => {
+  if (glide.glide.stopAt !== undefined) {
+    handBack(tracks, active, glide);
+  }
+  complete(glide);
+};
+
 /** Stop a native run where the compositor has drawn it, and move each glide's offset there. */
 const stopNative = (tracks: Track[], glides: Iterable<Active>) => {
   // The longest track's clock: a finished one holds at its own end.
@@ -421,7 +449,7 @@ export const createStackPlayback = (view: StackView) => {
           return;
         }
         if (glide !== undefined) {
-          complete(glide);
+          finish(current.tracks, active, glide);
         }
         playing -= 1;
         if (playing === 0) {
@@ -445,7 +473,7 @@ export const createStackPlayback = (view: StackView) => {
         if (run !== current) {
           return;
         }
-        complete(glide);
+        finish([], active, glide);
         playing -= 1;
         if (playing === 0) {
           finishRun(current);
