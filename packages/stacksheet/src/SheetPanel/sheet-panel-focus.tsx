@@ -126,10 +126,16 @@ export const ModalFocusTrap = ({
 }): ReactNode => {
   const paused = useLayeredModalFocused(enabled && active, fallbackRef);
   // The trap's scan for tabbable elements reads layout, so it starts once the
-  // opening frame has painted and never delays the entrance. A layer over the
-  // Sheet holding focus turns it off rather than pausing it, so it is only
-  // ever fully on or fully off.
+  // opening frame has painted and never delays the entrance. It starts only
+  // while no layer over the Sheet has focus: focus-trap-react applies
+  // `paused` only when it changes, so a trap started paused would never pause
+  // again. Once on, a layer pauses it; turning it off instead would wake any
+  // trap beneath the Sheet.
   const painted = usePaintedSince(enabled && active);
+  const [started, setStarted] = useState(false);
+  if (started !== (painted && (started || !paused))) {
+    setStarted(!started);
+  }
   // Focus moves into the Panel in the commit that makes it the Active Sheet,
   // so the dialog is announced at once, unless the Sheet's content already
   // took it (`autoFocus`). Moving it never scrolls the page.
@@ -144,7 +150,7 @@ export const ModalFocusTrap = ({
   }
   return (
     <FocusTrap
-      active={painted && !paused}
+      active={started}
       focusTrapOptions={{
         allowOutsideClick: true,
         delayInitialFocus: false,
@@ -176,6 +182,7 @@ export const ModalFocusTrap = ({
         // restores focus to the opener when the whole stack closes instead.
         returnFocusOnDeactivate: false,
       }}
+      paused={paused}
     >
       {children}
     </FocusTrap>

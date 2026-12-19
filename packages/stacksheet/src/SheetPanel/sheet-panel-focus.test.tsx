@@ -14,20 +14,22 @@ type FocusTrapOptions = NonNullable<FocusTrapProps["focusTrapOptions"]>;
 // SAFETY: an empty options object until the first render of the stand-in records the real ones.
 const trapOptions = vi.hoisted(() => ({ current: {} as FocusTrapOptions }));
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- jsdom has no layout, so the real focus trap finds no tabbable element and throws; the stand-in shows whether the trap is on and what it was asked to do.
+// oxlint-disable-next-line anti-slop/no-module-mocking -- jsdom has no layout, so the real focus trap finds no tabbable element and throws; the stand-in shows whether the trap is on, whether it is paused, and what it was asked to do.
 vi.mock(import("focus-trap-react"), () => ({
   FocusTrap: ({
     active,
     children,
     focusTrapOptions,
+    paused,
   }: {
     active?: boolean;
     children: ReactNode;
     focusTrapOptions?: FocusTrapOptions;
+    paused?: boolean;
   }) => {
     trapOptions.current = focusTrapOptions ?? {};
     return (
-      <div data-active={String(active)} data-testid="trap">
+      <div data-active={String(active)} data-paused={String(paused)} data-testid="trap">
         {children}
       </div>
     );
@@ -93,48 +95,49 @@ describe(ModalFocusTrap, () => {
     vi.restoreAllMocks();
   });
 
-  it("turns off while a Base UI popup without a dialog role holds focus", async () => {
+  it("pauses while a Base UI popup without a dialog role holds focus", async () => {
     const trap = renderTrap();
     await paint();
-    expect(trap).toHaveAttribute("data-active", "true");
     await focus(mountLayer({ "data-open": "" }));
-    expect(trap).toHaveAttribute("data-active", "false");
+    expect([trap.dataset.active, trap.dataset.paused]).toStrictEqual(["true", "true"]);
   });
 
-  it("turns off for a custom layer marked data-stacksheet-layer-exempt", async () => {
+  it("pauses for a custom layer marked data-stacksheet-layer-exempt", async () => {
     const trap = renderTrap();
     await paint();
     await focus(mountLayer({ "data-stacksheet-layer-exempt": "" }));
-    expect(trap).toHaveAttribute("data-active", "false");
+    expect(trap).toHaveAttribute("data-paused", "true");
   });
 
-  it("comes back on when focus leaves the layer for the body", async () => {
+  it("resumes when focus leaves the layer for the body", async () => {
     const trap = renderTrap();
     await paint();
     const inLayer = mountLayer({ "data-open": "", role: "dialog" });
     await focus(inLayer);
-    expect(trap).toHaveAttribute("data-active", "false");
+    expect(trap).toHaveAttribute("data-paused", "true");
     await act(async () => {
       inLayer.blur();
       await Promise.resolve();
     });
-    expect(trap).toHaveAttribute("data-active", "true");
+    expect([trap.dataset.active, trap.dataset.paused]).toStrictEqual(["true", "false"]);
   });
 
-  it("comes on after the opening frame has painted, even if a layer held focus before", async () => {
-    // A Sheet opened from a popover: focus is still in the popover's layer.
-    await focus(mountLayer({ "data-open": "", role: "dialog" }));
+  it("starts only once the opening frame has painted and no layer over it has focus", async () => {
     const trap = renderTrap();
-    // The Sheet takes focus at once, but the trap waits for the first paint.
-    expect([screen.getByTestId("panel"), trap.dataset.active]).toStrictEqual([
-      document.activeElement,
-      "false",
-    ]);
+    // A layer takes focus before the first paint.
+    const early = mountLayer({ "data-open": "", role: "dialog" });
+    await focus(early);
     await paint();
-    expect(trap).toHaveAttribute("data-active", "true");
-    // A layer opened inside the Sheet then turns it off.
-    await focus(mountLayer({ "data-open": "", role: "dialog" }));
+    // Started while paused, focus-trap-react would never apply a later pause.
     expect(trap).toHaveAttribute("data-active", "false");
+    await act(async () => {
+      early.blur();
+      await Promise.resolve();
+    });
+    expect([trap.dataset.active, trap.dataset.paused]).toStrictEqual(["true", "false"]);
+    // Started, a layer opened inside the Sheet pauses it.
+    await focus(mountLayer({ "data-open": "", role: "dialog" }));
+    expect([trap.dataset.active, trap.dataset.paused]).toStrictEqual(["true", "true"]);
   });
 
   it("does not listen for focus while the panel is inactive", () => {
