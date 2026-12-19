@@ -217,13 +217,20 @@ const springTravel = (state: MotionState, to: number, velocity?: number) => {
   });
 };
 
+/** Reduced motion's way in. */
+const fadeIn = async (state: MotionState) => {
+  await animate(state.fade, 1, REDUCED_FADE_IN).finished;
+  markOpened(state);
+};
+
 /** Bring a present panel to rest: back from a drag, an interrupted exit, or a new Snap Point. */
 const settle = (state: MotionState, to: number, velocity?: number) => {
   const { fade, runtime, travel } = state;
   runtime.current.exiting = false;
   if (fade.get() < 1 && runtime.current.fadeTarget !== 1) {
     runtime.current.fadeTarget = 1;
-    animate(fade, 1, REDUCED_FADE_IN);
+    // Also an entrance's fade that stopped off screen, so it still reports opening.
+    void fadeIn(state);
   }
   if (
     runtime.current.latest.reduced &&
@@ -246,8 +253,7 @@ const enter = async (state: MotionState): Promise<void> => {
   runtime.current.fadeTarget = 1;
   if (reduced) {
     travel.jump(rest);
-    await animate(fade, 1, REDUCED_FADE_IN).finished;
-    markOpened(state);
+    await fadeIn(state);
     return;
   }
   fade.jump(1);
@@ -352,19 +358,21 @@ const createDragTarget = (state: MotionState): DragTarget => ({
 
 const round = (value: number): number => Math.round(value * 1000) / 1000;
 
-/** Forget a move the Panel can't finish off screen, so it starts again if the Panel comes back. */
-const dropUnfinished = (current: MotionRuntime, stack: StackMotion) => {
+/**
+ * Forget a move the Panel can't finish off screen, so it starts again if the
+ * Panel comes back: the stack drops its glide, Motion stops a fade nothing on
+ * screen watches, and the drag's gesture ends.
+ */
+const dropUnfinished = (current: MotionRuntime) => {
   if (current.settleFrame !== null) {
     cancelAnimationFrame(current.settleFrame);
     current.settleFrame = null;
     current.releaseVelocity = 0;
   }
-  // The drag's gesture ends with it, so the Panel settles when it comes back.
   current.dragging = false;
-  if (current.entry !== null && stack.isGliding(current.entry)) {
-    current.exiting = false;
-    current.target = null;
-  }
+  current.exiting = false;
+  current.fadeTarget = null;
+  current.target = null;
 };
 
 /** The one place a Panel's transform is built, for the Motion values and native playback alike. */
@@ -475,7 +483,8 @@ export const usePanelMotion = (options: PanelMotionOptions): PanelMotion => {
     const canObserve = panel !== null && "ResizeObserver" in globalThis;
     const observer = canObserve ? new ResizeObserver(onResize) : undefined;
     if (panel !== null) {
-      observer?.observe(panel);
+      // The border box, which is what `offsetWidth` and `offsetHeight` measure.
+      observer?.observe(panel, { box: "border-box" });
     }
     return () => {
       observer?.disconnect();
@@ -490,9 +499,9 @@ export const usePanelMotion = (options: PanelMotionOptions): PanelMotion => {
   // still in the stack.
   useLayoutEffect(
     () => () => {
-      dropUnfinished(runtime.current, stack);
+      dropUnfinished(runtime.current);
     },
-    [stack],
+    [],
   );
   useStackPresence({ depth, fade, runtime, travel }, stack);
 

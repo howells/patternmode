@@ -19,13 +19,16 @@ vi.mock(import("motion/react"), async (importOriginal) => {
 
 /** jsdom has no ResizeObserver; this one lets the test report a resize. */
 const stubResizeObserver = () => {
-  const observer = { resize: () => {} };
+  const observer = {
+    observe: vi.fn<ResizeObserver["observe"]>(),
+    resize: () => {},
+  };
   // A function expression (not an arrow) so `new ResizeObserver()` can construct it.
   const ResizeObserverStub = function ResizeObserverStub(onResize: () => void) {
     observer.resize = onResize;
     return {
       disconnect: vi.fn<() => void>(),
-      observe: vi.fn<() => void>(),
+      observe: observer.observe,
       unobserve: vi.fn<() => void>(),
     };
   };
@@ -153,6 +156,40 @@ describe("usePanelMotion under reduced motion", () => {
     expect(glide).toHaveBeenCalledOnce();
   });
 
+  it("finishes a fade in that was hidden for longer than the fade", async () => {
+    const visibility: Visibility = { mode: "visible" };
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <Activity mode={visibility.mode}>{children}</Activity>
+    );
+    const onEntered = vi.fn<() => void>();
+    const { opacity, update } = renderPanel({ onEntered }, wrapper);
+    visibility.mode = "hidden";
+    update({ onEntered });
+    await sleep(FADE_SETTLED_MS);
+    visibility.mode = "visible";
+    update({ onEntered });
+    await sleep(FADE_SETTLED_MS);
+    expect([opacity(), onEntered.mock.calls.length]).toStrictEqual([1, 1]);
+  });
+
+  it("finishes a fade out that was hidden for longer than the fade", async () => {
+    const visibility: Visibility = { mode: "visible" };
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <Activity mode={visibility.mode}>{children}</Activity>
+    );
+    const { opacity, safeToRemove, update } = renderPanel({}, wrapper);
+    await sleep(FADE_SETTLED_MS);
+    update({ isPresent: false });
+    visibility.mode = "hidden";
+    update({ isPresent: false });
+    // Unwatched while hidden, Motion stops the fade without finishing it.
+    await sleep(FADE_SETTLED_MS);
+    visibility.mode = "visible";
+    update({ isPresent: false });
+    await sleep(FADE_SETTLED_MS);
+    expect([opacity(), safeToRemove.mock.calls.length]).toStrictEqual([0, 1]);
+  });
+
   it("runs one exit when the rest changes while leaving", async () => {
     const { opacity, safeToRemove, update } = renderPanel();
     await sleep(FADE_SETTLED_MS);
@@ -176,6 +213,8 @@ describe("usePanelMotion height changes", () => {
     const stack = createStackMotion();
     const refresh = vi.spyOn(stack, "refresh");
     const { panel } = renderPanel({ reduced: false, stack });
+    // The box `offsetWidth` measures, so padding (an on-screen keyboard) counts.
+    expect(observer.observe).toHaveBeenCalledWith(panel, { box: "border-box" });
     Object.defineProperty(panel, "offsetWidth", { value: 400 });
     observer.resize();
     observer.resize();
