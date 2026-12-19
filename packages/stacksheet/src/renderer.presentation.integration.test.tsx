@@ -428,25 +428,6 @@ describe("closing", () => {
     vi.unstubAllGlobals();
   });
 
-  it("keeps the page scroll-locked until the last Panel has left", async () => {
-    const onCloseComplete = vi.fn<(reason: CloseReason) => void>();
-    const { open, store } = renderStack({ onCloseComplete });
-    open(FirstSheet, {});
-    expect(document.body).toHaveAttribute("data-scroll-locked");
-    act(() => {
-      store.getState().close();
-    });
-    // Logically closed, but the Panel is still on its way out over the page.
-    expect(document.body).toHaveAttribute("data-scroll-locked");
-    await vi.waitFor(
-      () => {
-        expect(onCloseComplete).toHaveBeenCalledOnce();
-      },
-      { timeout: 2000 },
-    );
-    expect(document.body).not.toHaveAttribute("data-scroll-locked");
-  });
-
   it("finishes leaving when it is hidden and shown again mid-exit", async () => {
     const onCloseComplete = vi.fn<(reason: CloseReason) => void>();
     const { StacksheetProvider, store } = createStacksheet({ onCloseComplete });
@@ -490,6 +471,8 @@ describe("closing", () => {
       await Promise.resolve();
     });
     expect(screen.getByText("Loading")).toBeInTheDocument();
+    // The fallback can scroll while the Sheet is out of sight.
+    expect(document.body).not.toHaveAttribute("data-scroll-locked");
     suspense.pending = null;
     await act(async () => {
       gate.open();

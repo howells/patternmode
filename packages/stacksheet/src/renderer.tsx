@@ -2,7 +2,7 @@ import { usePrefersReducedMotion } from "@howells/motion/react";
 import { joinClassNames } from "@patternmode/system";
 import { AnimatePresence, domMax, LazyMotion, m, usePresence } from "motion/react";
 import type { MotionValue } from "motion/react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type { ComponentType, CSSProperties } from "react";
 import { RemoveScroll } from "react-remove-scroll";
 import type { StoreApi } from "zustand";
@@ -37,6 +37,14 @@ declare global {
       })
     | undefined;
 }
+
+// iOS Safari can keep a removed fixed overlay's layer, leaving a ghost tint;
+// a layout read after the backdrop leaves makes it drop the stale layer.
+const handleBackdropExitComplete = () => {
+  requestAnimationFrame(() => {
+    void document.body.offsetHeight;
+  });
+};
 
 const getBackdropStyle = (
   config: ResolvedConfig,
@@ -180,8 +188,8 @@ const usePanelKeyboardInset = (
 
 /**
  * Focus goes back to the opener as soon as the stack closes, so keyboard and
- * screen reader users are not left on a leaving Panel. The page is still
- * scroll-locked under the exiting Panel, and the focus never scrolls it.
+ * screen reader users are not left on a leaving Panel, without scrolling the
+ * page beneath it.
  */
 const useFocusRestore = (isOpen: boolean, getOpenerElement: () => Element | null) => {
   const wasOpenRef = useRef(false);
@@ -199,27 +207,6 @@ const useFocusRestore = (isOpen: boolean, getOpenerElement: () => Element | null
     }
     wasOpenRef.current = isOpen;
   }, [getOpenerElement, isOpen]);
-};
-
-/**
- * Whether any Panel is on screen: the stack is open, or its last Panel is
- * still leaving. The scroll lock holds until then, so the page's scrollbar
- * and geometry never change under a moving Panel. Reopening mid-exit keeps
- * it held.
- */
-const useOnScreen = (isOpen: boolean) => {
-  const [leaving, setLeaving] = useState(false);
-  const [wasOpen, setWasOpen] = useState(isOpen);
-  if (wasOpen !== isOpen) {
-    setWasOpen(isOpen);
-    setLeaving(!isOpen);
-  }
-  return {
-    exitComplete: () => {
-      setLeaving(false);
-    },
-    onScreen: isOpen || leaving,
-  };
 };
 
 const useDismissalEffects = ({
@@ -349,7 +336,6 @@ export const SheetRenderer = <TMap extends object>({
   const { panelWrapperRef, keyboardInset } = usePanelKeyboardInset(config, isOpen, side, contained);
   useBodyScale(config, isOpen, prefersReducedMotion);
   useFocusRestore(isOpen, dismissal.getOpenerElement);
-  const { exitComplete, onScreen } = useOnScreen(isOpen);
   // The top Sheet decides: a dismissible Sheet pushed over one that is not can
   // be dismissed, and so the other way round.
   const dismissible = stack.at(-1)?.dismissible ?? config.dismissible;
@@ -367,15 +353,14 @@ export const SheetRenderer = <TMap extends object>({
   const backdropStyle = getBackdropStyle(config, hasBackdropClass, dismissible);
   const handleExitComplete = () => {
     if (stack.length === 0) {
-      exitComplete();
       config.onCloseComplete?.(dismissal.getCloseReason());
     }
   };
-  const shouldLockScroll = onScreen && isModal && config.lockScroll;
+  const shouldLockScroll = isOpen && isModal && config.lockScroll;
   return (
     <LazyMotion features={domMax}>
       {showOverlay && (
-        <AnimatePresence>
+        <AnimatePresence onExitComplete={handleBackdropExitComplete}>
           {isOpen && (
             <Backdrop
               className={joinClassNames("patternmode-stacksheet__backdrop", classNames.backdrop)}

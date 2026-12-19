@@ -196,7 +196,7 @@ Bottom Sheets are dragged down to dismiss and side Panels outward. A drag moves 
 - **Scrolling content.** Pulling down on scrolled content scrolls it. Once it is at the top, the pull moves the Sheet. Pulling up scrolls the content, unless the Sheet rests at a lower Snap Point, in which case it expands first.
 - **Release.** The release velocity carries into the spring, whether the Sheet dismisses, snaps or returns. A drag past the most open position stretches with a short rubber band.
 - **Opening and closing from code.** A Sheet opened, closed or moved to a new Snap Point from code lands firmly instead of creeping through the spring's last pixel; the default spring is at rest in about a third of a second. `close()` and `pop()` send a Sheet out the way it came in, and interrupting one (pushing during a close, closing during an entrance) carries on from where the Sheet is on screen, at the speed it was moving.
-- **Closing.** Focus goes back to the opener at once, without scrolling the page. The page stays scroll-locked until the last Sheet has left the screen.
+- **Closing.** Focus goes back to the opener at once, without scrolling the page.
 - **The stack.** Sheets beneath the top one recede and come forward continuously as it enters, is dragged and leaves. The backdrop follows the same progress.
 - **Reduced motion.** With `prefers-reduced-motion: reduce`, Sheets crossfade in place (200ms in, 150ms out) instead of sliding, and the Sheets beneath change position without travelling. Dragging still works.
 

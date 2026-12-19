@@ -148,6 +148,8 @@ interface MotionRuntime {
   opened: boolean;
   /** Velocity (px/s) a Swipe hands to the exit */
   releaseVelocity: number;
+  /** Lets the Panel go once its exit ends; set while it is leaving */
+  remove: (() => void) | null;
   /** The frame that returns a Swipe nothing removed to rest */
   settleFrame: number | null;
   /** Distance (px) from rest to fully hidden: the panel's size on the dismiss axis */
@@ -227,7 +229,9 @@ const fadeIn = async (state: MotionState) => {
 const settle = (state: MotionState, to: number, velocity?: number) => {
   const { fade, runtime, travel } = state;
   runtime.current.exiting = false;
-  if (fade.get() < 1 && runtime.current.fadeTarget !== 1) {
+  runtime.current.remove = null;
+  // Any fade out, even one that hasn't drawn a frame yet.
+  if (runtime.current.fadeTarget === 0 || (fade.get() < 1 && runtime.current.fadeTarget !== 1)) {
     runtime.current.fadeTarget = 1;
     // Also an entrance's fade that stopped off screen, so it still reports opening.
     void fadeIn(state);
@@ -261,6 +265,44 @@ const enter = async (state: MotionState): Promise<void> => {
   springTravel(state, rest);
 };
 
+/** Spring out to just past fully hidden, ending the moment the Panel is out of sight. */
+const glideOut = (state: MotionState, velocity?: number) => {
+  const { current } = state.runtime;
+  const { remove } = current;
+  if (remove === null) {
+    throw new Error("Stacksheet: a Panel glided out before it started leaving.");
+  }
+  const hidden = current.size;
+  const to = hidden + EXIT_OVERSHOOT_PX;
+  current.target = to;
+  current.latest.stack.glide(entryOf(state), {
+    firm: false,
+    onComplete: remove,
+    spring: current.latest.spring,
+    stopAt: hidden,
+    to,
+    velocity,
+  });
+};
+
+/**
+ * What a glide depends on changed (the Panel's size, rest or side). An exit
+ * aims again at where the Panel is now hidden, keeping its position and
+ * speed; any other run plays on from fresh samples.
+ */
+const reaim = (state: MotionState) => {
+  const { current } = state.runtime;
+  if (
+    current.exiting &&
+    !current.latest.reduced &&
+    current.latest.stack.isGliding(entryOf(state))
+  ) {
+    glideOut(state);
+    return;
+  }
+  resample(state);
+};
+
 /**
  * Leave the way it came. A Swipe hands its release velocity to the spring,
  * so a flick leaves at the speed it was thrown; a close that interrupts a
@@ -270,8 +312,8 @@ const enter = async (state: MotionState): Promise<void> => {
 const exit = async (state: MotionState) => {
   const { fade, runtime } = state;
   if (runtime.current.exiting) {
-    // Already leaving: only what the run sampled changed.
-    resample(state);
+    // Already leaving, and its size, rest or side changed.
+    reaim(state);
     return;
   }
   runtime.current.exiting = true;
@@ -289,6 +331,7 @@ const exit = async (state: MotionState) => {
     removed = true;
     runtime.current.latest.safeToRemove?.();
   };
+  runtime.current.remove = remove;
   if (runtime.current.latest.reduced) {
     runtime.current.latest.stack.release(entryOf(state));
     runtime.current.fadeTarget = 0;
@@ -296,17 +339,7 @@ const exit = async (state: MotionState) => {
     remove();
     return;
   }
-  const hidden = runtime.current.size;
-  const to = hidden + EXIT_OVERSHOOT_PX;
-  runtime.current.target = to;
-  runtime.current.latest.stack.glide(entryOf(state), {
-    firm: false,
-    onComplete: remove,
-    spring: runtime.current.latest.spring,
-    stopAt: hidden,
-    to,
-    velocity: swipe === 0 ? undefined : swipe,
-  });
+  glideOut(state, swipe === 0 ? undefined : swipe);
 };
 
 const createDragTarget = (state: MotionState): DragTarget => ({
@@ -363,7 +396,9 @@ const round = (value: number): number => Math.round(value * 1000) / 1000;
  * Panel comes back: the stack drops its glide, Motion stops a fade nothing on
  * screen watches, and the drag's gesture ends.
  */
-const dropUnfinished = (current: MotionRuntime) => {
+const dropUnfinished = (current: MotionRuntime, fade: MotionValue<number>) => {
+  // Motion would stop it a frame later; a reveal before then must not inherit it.
+  fade.stop();
   if (current.settleFrame !== null) {
     cancelAnimationFrame(current.settleFrame);
     current.settleFrame = null;
@@ -371,6 +406,7 @@ const dropUnfinished = (current: MotionRuntime) => {
   }
   current.dragging = false;
   current.exiting = false;
+  current.remove = null;
   current.fadeTarget = null;
   current.target = null;
 };
@@ -444,6 +480,7 @@ export const usePanelMotion = (options: PanelMotionOptions): PanelMotion => {
     latest: options,
     opened: false,
     releaseVelocity: 0,
+    remove: null,
     settleFrame: null,
     size: 0,
     target: null,
@@ -477,7 +514,7 @@ export const usePanelMotion = (options: PanelMotionOptions): PanelMotion => {
     measure();
     const onResize = () => {
       if (measure()) {
-        resample({ depth, fade, runtime, travel });
+        reaim({ depth, fade, runtime, travel });
       }
     };
     const canObserve = panel !== null && "ResizeObserver" in globalThis;
@@ -495,13 +532,12 @@ export const usePanelMotion = (options: PanelMotionOptions): PanelMotion => {
   // Leaving the screen with a move unfinished: unmounted, or hidden behind a
   // Suspense fallback, which keeps Motion's exit waiting while the Sheet Stack
   // drops the glide with the Panel. The move starts again if the Panel comes
-  // back. Declared before the stack presence, so this runs while the Panel is
-  // still in the stack.
+  // back.
   useLayoutEffect(
     () => () => {
-      dropUnfinished(runtime.current);
+      dropUnfinished(runtime.current, fade);
     },
-    [],
+    [fade],
   );
   useStackPresence({ depth, fade, runtime, travel }, stack);
 

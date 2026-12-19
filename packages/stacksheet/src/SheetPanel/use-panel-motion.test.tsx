@@ -100,6 +100,31 @@ describe("usePanelMotion under reduced motion", () => {
     expect(safeToRemove).not.toHaveBeenCalled();
   });
 
+  it("fades back in when re-presented before the fade out draws a frame", async () => {
+    const { opacity, safeToRemove, update } = renderPanel();
+    await sleep(FADE_SETTLED_MS);
+    update({ isPresent: false });
+    update({ isPresent: true });
+    await sleep(FADE_SETTLED_MS);
+    expect([opacity(), safeToRemove.mock.calls.length]).toStrictEqual([1, 0]);
+  });
+
+  it("fades back in when hidden and re-presented before the fade out draws a frame", async () => {
+    const visibility: Visibility = { mode: "visible" };
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <Activity mode={visibility.mode}>{children}</Activity>
+    );
+    const { opacity, safeToRemove, update } = renderPanel({}, wrapper);
+    await sleep(FADE_SETTLED_MS);
+    update({ isPresent: false });
+    visibility.mode = "hidden";
+    update({ isPresent: false });
+    visibility.mode = "visible";
+    update({ isPresent: true });
+    await sleep(FADE_SETTLED_MS);
+    expect([opacity(), safeToRemove.mock.calls.length]).toStrictEqual([1, 0]);
+  });
+
   it("lets go of the stack when a Push covers it mid-drag", () => {
     const stack = createStackMotion();
     const release = vi.spyOn(stack, "release");
@@ -221,6 +246,22 @@ describe("usePanelMotion height changes", () => {
     observer.resize();
     observer.resize();
     expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("aims an exit at where a Panel that grew while leaving is hidden", () => {
+    const observer = stubResizeObserver();
+    const stack = createStackMotion();
+    const glide = vi.spyOn(stack, "glide");
+    const options = { reduced: false, side: "bottom" as const, stack };
+    const { panel, update } = renderPanel(options);
+    Object.defineProperty(panel, "offsetHeight", { configurable: true, value: 400 });
+    observer.resize();
+    update({ ...options, isPresent: false });
+    Object.defineProperty(panel, "offsetHeight", { value: 600 });
+    observer.resize();
+    expect(glide.mock.calls.map(([, { stopAt }]) => stopAt).filter(Boolean)).toStrictEqual([
+      400, 600,
+    ]);
   });
 
   it("cancels a fitted Sheet's height change when it starts to leave", () => {
