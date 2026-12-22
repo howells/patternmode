@@ -72,7 +72,8 @@ export const inferKindFromRows = <TData extends RowData>(
 /**
  * How a column filters: as its `meta.filter` says, or else inferred from its
  * cell values (`text`, `number`, `date`, `boolean`). Option counts come from
- * TanStack's memoised faceted unique values so they reflect other active filters.
+ * TanStack's memoised faceted unique values so they reflect other active filters,
+ * and are left out when the server does the filtering.
  */
 export const filterSpecOf = <TData extends RowData>(
   rows: readonly DataGridRow<TData>[],
@@ -86,6 +87,11 @@ export const filterSpecOf = <TData extends RowData>(
   }
 
   if (declared?.kind === "option") {
+    // When the server filters, the grid holds one page of rows, so it can't count them all.
+    if (column.table.options.manualFiltering === true) {
+      return { kind: "option", options: declared.options };
+    }
+
     const counts = facetedOptionCounts(column);
 
     return {

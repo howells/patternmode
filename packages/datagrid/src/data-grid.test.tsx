@@ -83,6 +83,8 @@ const ComposableGrid = () => {
   );
 };
 
+const names = () => screen.getAllByText(/^(?:Oak|Walnut|Ash) /u).map((name) => name.textContent);
+
 describe(DataGrid, () => {
   afterEach(cleanup);
 
@@ -172,6 +174,65 @@ describe(DataGrid, () => {
     const ariaSorts = headers.map((header) => header.getAttribute("aria-sort"));
 
     expect(ariaSorts).toStrictEqual([null, "ascending", null]);
+  });
+
+  it("sorts by one column from its header, in place of the sort in force", async () => {
+    render(
+      <DataGrid
+        columns={COLUMNS}
+        data={ROWS}
+        defaultSorting={[{ desc: true, id: "price" }]}
+        layout="inline"
+      />,
+    );
+
+    expect(names()).toStrictEqual(["Oak console", "Ash bench", "Walnut chair"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Item" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Sort A→Z" }));
+
+    expect(names()).toStrictEqual(["Ash bench", "Oak console", "Walnut chair"]);
+  });
+
+  it("adds a sort after the ones in force from the toolbar", async () => {
+    const onQueryChange = vi.fn<(query: GridQueryState) => void>();
+
+    render(
+      <DataGrid
+        columns={COLUMNS}
+        data={ROWS}
+        defaultSorting={[{ desc: true, id: "price" }]}
+        layout="inline"
+        onQueryChange={onQueryChange}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /^Sort/u }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add sort" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Item" }));
+
+    expect(onQueryChange.mock.lastCall?.[0].sorting).toStrictEqual([
+      { desc: true, id: "price" },
+      { desc: false, id: "name" },
+    ]);
+  });
+
+  it("counts filter options only when the grid holds every row", () => {
+    const Counts = ({ manual }: { manual: boolean }) => {
+      const { specs } = useDataGrid({ columns: COLUMNS, data: ROWS, manual, rowCount: 3 });
+
+      return specs
+        .get("status")
+        ?.options.map((option) => (
+          <p key={option.value}>{`${option.label}: ${option.count ?? "uncounted"}`}</p>
+        ));
+    };
+
+    const { rerender } = render(<Counts manual={false} />);
+    expect(screen.getByText("Spec ready: 2")).toBeDefined();
+
+    rerender(<Counts manual />);
+    expect(screen.getByText("Spec ready: uncounted")).toBeDefined();
   });
 
   it("honors defaultColumnFilters when an external URL address has empty filters", () => {

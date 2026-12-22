@@ -11,7 +11,6 @@ import { ArrowUpDown, ChevronDown, ChevronUp, GripVertical, Plus, X } from "luci
 import type { DataGridColumn, DataGridTableInstance } from "./features";
 import { columnLabel, directionLabels } from "./fields";
 import { moveId, useDragReorder } from "./reorder";
-import { setColumnSort } from "./sort-state";
 
 const Direction = ({
   labels,
@@ -243,7 +242,7 @@ export const DataGridSort = <TData extends RowData>({ specs, table }: DataGridSo
                           className="patternmode-datagrid-menu__item"
                           key={column.id}
                           onClick={() => {
-                            setColumnSort(table, column.id, false);
+                            table.setSorting([...sorting, { desc: false, id: column.id }]);
                           }}
                         >
                           {columnLabel(column)}

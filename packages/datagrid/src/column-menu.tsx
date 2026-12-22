@@ -23,7 +23,6 @@ import { directionLabels, orderedColumns } from "./fields";
 import { startFilter } from "./filter-state";
 import { moveId } from "./reorder";
 import { canHideColumn, getOrderedVisibleLeafColumns } from "./shape";
-import { setColumnSort } from "./sort-state";
 
 const moveColumn = <TData extends RowData>(
   table: DataGridTableInstance<TData>,
@@ -83,6 +82,7 @@ const ColumnTrigger = ({
   </Menu.Trigger>
 );
 
+/** Sorts by this column alone. Sorting by several is what the toolbar's "Sort" is for. */
 const SortMenuItems = <TData extends RowData>({
   ascending,
   column,
@@ -100,7 +100,7 @@ const SortMenuItems = <TData extends RowData>({
     <Menu.Item
       className="patternmode-datagrid-menu__item"
       onClick={() => {
-        setColumnSort(table, column.id, false);
+        table.setSorting([{ desc: false, id: column.id }]);
       }}
     >
       <ArrowUp aria-hidden="true" className="patternmode-datagrid-icon" />
@@ -109,7 +109,7 @@ const SortMenuItems = <TData extends RowData>({
     <Menu.Item
       className="patternmode-datagrid-menu__item"
       onClick={() => {
-        setColumnSort(table, column.id, true);
+        table.setSorting([{ desc: true, id: column.id }]);
       }}
     >
       <ArrowDown aria-hidden="true" className="patternmode-datagrid-icon" />
