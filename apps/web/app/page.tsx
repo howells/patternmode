@@ -44,7 +44,7 @@ const FACES = [
 const TYPE_ROLES = [
   { role: "type-hero", sample: "Patternmode", spec: "Hedvig 44–64" },
   { role: "type-display", sample: "Sheets that stack and step back", spec: "Hedvig 32–40" },
-  { role: "type-heading", sample: "Harewood Lane", spec: "Inter 22 / 28, weight 550" },
+  { role: "type-heading", sample: "The garden room", spec: "Inter 22 / 28, weight 550" },
   { role: "type-figure", sample: "£148,920", spec: "Inter 26 / 32, weight 500" },
   { role: "type-section", sample: "Install the theme", spec: "Inter 15 / 22, weight 500" },
   {

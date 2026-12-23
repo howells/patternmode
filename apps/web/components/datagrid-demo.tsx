@@ -36,7 +36,7 @@ const SPEC_ROWS: readonly SpecRow[] = [
     notes: "Quarter-sawn European oak with hand-waxed satin oil finish and shadow-gap plinth.",
     price: 4280,
     status: "ready",
-    supplier: "Pinch",
+    supplier: "Thornwick Joinery",
   },
   {
     approved: true,
@@ -48,7 +48,7 @@ const SPEC_ROWS: readonly SpecRow[] = [
     notes: "Upholstered in undyed Belgian wool bouclé, oiled walnut frame.",
     price: 1850,
     status: "ordered",
-    supplier: "Carl Hansen",
+    supplier: "Ostrand Chairs",
   },
   {
     approved: true,
@@ -60,7 +60,7 @@ const SPEC_ROWS: readonly SpecRow[] = [
     notes: "Warm 2700K dim-to-warm lamping with unlacquered brass ceiling rose.",
     price: 690,
     status: "ready",
-    supplier: "Rose Uniacke",
+    supplier: "Lampwright Row",
   },
   {
     approved: false,
@@ -72,7 +72,7 @@ const SPEC_ROWS: readonly SpecRow[] = [
     notes: "Unfilled Roman travertine, 20mm honed edge for kitchen island.",
     price: 6400,
     status: "draft",
-    supplier: "Lapicida",
+    supplier: "Stonefold Yard",
   },
   {
     approved: true,
@@ -84,7 +84,7 @@ const SPEC_ROWS: readonly SpecRow[] = [
     notes: "Cast bronze backplate with frosted opal glass shade, IP44 rated.",
     price: 540,
     status: "ordered",
-    supplier: "Jamb",
+    supplier: "Bellfounder Lane",
   },
   {
     approved: true,
@@ -96,7 +96,7 @@ const SPEC_ROWS: readonly SpecRow[] = [
     notes: "Triple pinch pleat, blackout lined, 3.2m drop across drawing room bay.",
     price: 2320,
     status: "ready",
-    supplier: "Libeco",
+    supplier: "Flaxmoor Weavers",
   },
   {
     approved: false,
@@ -108,7 +108,7 @@ const SPEC_ROWS: readonly SpecRow[] = [
     notes: "Vegetable-tanned cognac hide stitched over solid ash stretchers.",
     price: 3150,
     status: "draft",
-    supplier: "De La Espada",
+    supplier: "Saddler and Ash",
   },
   {
     approved: true,
@@ -120,7 +120,7 @@ const SPEC_ROWS: readonly SpecRow[] = [
     notes: "Soft-close mitred drawer with recessed brass pull.",
     price: 1490,
     status: "ready",
-    supplier: "Pinch",
+    supplier: "Thornwick Joinery",
   },
 ];
 
