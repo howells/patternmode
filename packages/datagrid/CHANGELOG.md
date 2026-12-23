@@ -1,5 +1,14 @@
 # @patternmode/datagrid
 
+## 0.1.2
+
+### Patch Changes
+
+- 60c50ac: `DataGridCellText` sits on the same line as the plain text in the cells beside it. Cut text was 2px higher.
+- 15a6d64: Require zod 4.6.6 or later, which fixes memory exhaustion when validating oversized constrained collections.
+- Updated dependencies [15a6d64]
+  - @patternmode/filters@0.1.1
+
 ## 0.1.1
 
 ### Patch Changes
