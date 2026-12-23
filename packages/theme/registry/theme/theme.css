@@ -3,8 +3,12 @@
 @layer base {
   :root {
     --hairline: 1px;
+  }
 
-    @media (min-resolution: 2dppx) {
+  /* The selector sits inside the query: `shadcn add` lifts a nested query out
+     of its rule and would leave the declaration with nothing to apply to. */
+  @media (min-resolution: 2dppx) {
+    :root {
       --hairline: 0.5px;
     }
   }

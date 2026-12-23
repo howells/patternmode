@@ -20,6 +20,8 @@ const CANONICAL_CSS_VARS = new Set(
    sidebar-ring`.split(/\s+/u),
 );
 
+const cssNodeSchema = z.record(z.string(), z.unknown());
+
 const emittedItemSchema = z.looseObject({
   css: z.unknown().optional(),
   cssVars: z
@@ -33,8 +35,40 @@ const emittedItemSchema = z.looseObject({
 });
 
 /**
+ * @param {z.infer<typeof emittedItemSchema>["cssVars"]} cssVars The theme item's variables.
+ * @returns {string[]} One message per name outside shadcn's vocabulary.
+ */
+const findNonCanonicalVars = (cssVars) =>
+  Object.entries({ dark: cssVars?.dark, light: cssVars?.light }).flatMap(([mode, vars]) =>
+    Object.keys(vars ?? {})
+      .filter((key) => !CANONICAL_CSS_VARS.has(key) && !key.startsWith("shadow-"))
+      .map((key) => `theme cssVars.${mode} has non-canonical key "${key}"`),
+  );
+
+/**
+ * Find at-rules that hold declarations inside a style rule. `shadcn add` lifts
+ * such an at-rule out of its rule, which leaves the declarations with no
+ * selector, and browsers drop them.
+ * @param {unknown} node A registry-item `css` object or a value inside one.
+ * @param {string | null} selector The style rule the node sits in, if any.
+ * @returns {string[]} One `selector > at-rule` path per offender.
+ */
+const findNestedAtRules = (node, selector = null) =>
+  Object.entries(cssNodeSchema.safeParse(node).data ?? {}).flatMap(([key, value]) => {
+    const isAtRule = key.startsWith("@");
+    const holdsDeclarations = Object.values(cssNodeSchema.safeParse(value).data ?? {}).some(
+      (child) => z.string().safeParse(child).success,
+    );
+    return [
+      ...(isAtRule && selector !== null && holdsDeclarations ? [`${selector} > ${key}`] : []),
+      ...findNestedAtRules(value, isAtRule ? selector : key),
+    ];
+  });
+
+/**
  * Throw unless the emitted registry holds exactly the expected items, the
- * theme's cssVars are canonical, and no item leaks an internal specifier.
+ * theme's cssVars are canonical, no item leaks an internal specifier, and no
+ * item's `css` nests an at-rule that `shadcn add` would break.
  * @param {string} outputDir Absolute output directory.
  * @param {string[]} expectedNames Every item name that was staged.
  * @returns {void}
@@ -60,14 +94,7 @@ export const validateOutput = (outputDir, expectedNames) => {
     failures.push(`expected items [${expected.join(", ")}], got [${names.join(", ")}]`);
   }
 
-  const cssVars = items.find((item) => item.name === "theme")?.cssVars;
-  for (const [mode, vars] of Object.entries({ dark: cssVars?.dark, light: cssVars?.light })) {
-    for (const key of Object.keys(vars ?? {})) {
-      if (!CANONICAL_CSS_VARS.has(key) && !key.startsWith("shadow-")) {
-        failures.push(`theme cssVars.${mode} has non-canonical key "${key}"`);
-      }
-    }
-  }
+  failures.push(...findNonCanonicalVars(items.find((item) => item.name === "theme")?.cssVars));
 
   for (const item of items) {
     const blobs = [
@@ -76,6 +103,9 @@ export const validateOutput = (outputDir, expectedNames) => {
     ];
     if (blobs.some((blob) => /["']@(?:patternmode|howells)\//u.test(blob))) {
       failures.push(`item "${item.name}" leaks an internal specifier`);
+    }
+    for (const rule of findNestedAtRules(item.css)) {
+      failures.push(`item "${item.name}" nests an at-rule in a rule: ${rule}`);
     }
   }
 
