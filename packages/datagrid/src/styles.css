@@ -772,8 +772,10 @@
     @apply break-words whitespace-normal;
   }
 
+  /* A block, so the button adds no line box: inline, it sat 2px above the
+     plain text in the cells beside it. */
   .patternmode-datagrid-cell-text__trigger {
-    @apply -mx-1 cursor-pointer rounded-sm border-0 bg-transparent px-1 text-left transition-colors duration-100 outline-none;
+    @apply -mx-1 block cursor-pointer rounded-sm border-0 bg-transparent px-1 text-left transition-colors duration-100 outline-none;
     color: inherit;
   }
 
