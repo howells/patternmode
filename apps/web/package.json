@@ -8,6 +8,7 @@
     "dev": "node scripts/copy-registry.mjs && node scripts/write-theme-tokens.mjs && next dev",
     "lint": "howells-check .",
     "lint:fix": "howells-fix .",
+    "share-images": "node scripts/capture-share-images.ts",
     "typecheck": "../../node_modules/.bin/tsc --noEmit"
   },
   "dependencies": {
@@ -44,6 +45,7 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "playwright": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:"
   }

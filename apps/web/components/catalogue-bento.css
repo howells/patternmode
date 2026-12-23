@@ -81,6 +81,13 @@
   background: var(--color-fixture-ink);
 }
 
+/* The whole viewer, close button included, fits above the name. */
+@media (min-width: 48rem) {
+  .bento-tile[data-slug="aperto"] .bento-figure .preview-stage {
+    zoom: 0.84;
+  }
+}
+
 .bento-caption {
   display: flex;
   flex-direction: column;
@@ -90,6 +97,11 @@
 
 .bento-tile[data-size="big"] .bento-caption {
   padding: 4px 24px 22px;
+}
+
+/* These two drawings run to the figure's foot, so the name needs its own gap. */
+.bento-tile:is([data-slug="aperto"], [data-slug="deck"]) .bento-caption {
+  padding-top: 12px;
 }
 
 .bento-name {
@@ -136,6 +148,16 @@
   .bento-tile[data-size="big"] {
     grid-row: auto;
     height: 440px;
+  }
+
+  /* Tall enough for the whole sheet, however many lines the caption takes. */
+  .bento-tile[data-slug="stacksheet"] {
+    height: auto;
+  }
+
+  .bento-tile[data-slug="stacksheet"] .bento-figure {
+    flex: none;
+    height: 360px;
   }
 
   .bento-tile[data-size="wide"] {

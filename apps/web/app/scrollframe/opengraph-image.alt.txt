@@ -1,0 +1,1 @@
+ScrollFrame. Scroll areas with fades and quiet scrollbars.

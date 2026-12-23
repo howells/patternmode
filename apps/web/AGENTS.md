@@ -2,6 +2,8 @@
 
 Next.js docs site (`pnpm dev` from the repo root). See the root `AGENTS.md`.
 
+- Share images (`app/**/opengraph-image.png`) are drawn from the catalogue tiles by `scripts/capture-share-images.ts`. After adding a component or changing a tile, its name or its line, rerun `pnpm --filter @howells/patternmode-web share-images http://localhost:3000` against the running site.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 # This is NOT the Next.js you know

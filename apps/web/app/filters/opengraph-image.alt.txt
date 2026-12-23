@@ -1,0 +1,1 @@
+Filters. Sentence filter chips, rule editors and list toolbars.

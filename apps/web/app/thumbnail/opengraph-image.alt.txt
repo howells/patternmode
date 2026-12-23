@@ -1,0 +1,1 @@
+Thumbnail. A framed image with an inset edge.

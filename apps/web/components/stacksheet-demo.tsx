@@ -66,10 +66,12 @@ const Header = ({ title }: { title: string }) => (
   <Sheet.Header className="plate-sheet-header">
     <Sheet.Back>
       <Chevron />
+      <span className="sr-only">Back</span>
     </Sheet.Back>
     <Sheet.Title>{title}</Sheet.Title>
     <Sheet.Close>
       <Cross />
+      <span className="sr-only">Close</span>
     </Sheet.Close>
   </Sheet.Header>
 );

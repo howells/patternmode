@@ -1,0 +1,1 @@
+Channel. A gradient slider for one colour channel.
