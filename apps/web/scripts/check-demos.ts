@@ -172,6 +172,15 @@ const checkCatalogue = async (page: Page) => {
     "Status kept a light track",
   );
 
+  // Follow the catalogue links. A full document navigation here can
+  // interrupt WebKit's prefetch of the very pages we're checking.
+  await page.locator('[data-slug="status"] .bento-name').tap();
+  await page.waitForURL("/status");
+  await page.getByRole("heading", { exact: true, level: 1, name: "Status" }).waitFor();
+  await page.goBack();
+  await page.waitForURL("/components");
+  await page.locator("html.dark").waitFor();
+
   await page.setViewportSize({ height: 960, width: 1440 });
   const drawing = page.locator('[data-slug="scrollframe"] .preview-stage');
   const [label, arrow] = await Promise.all([
@@ -182,6 +191,49 @@ const checkCatalogue = async (page: Page) => {
     label && arrow && label.y + label.height <= arrow.y,
     "ScrollFrame arrow overlaps a row",
   );
+};
+
+const checkDeckRelease = async (page: Page, distanceInCards: number) => {
+  const active = page.locator('.deck-demo .deck-card[data-active="true"]');
+  await active.scrollIntoViewIfNeeded();
+  const card = await active.elementHandle();
+  const box = await card.boundingBox();
+  assert.ok(box);
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const distance = box.width * distanceInCards;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + distance, y, { steps: 8 });
+  await page.waitForFunction(
+    ({ el, target }) => Math.abs(new DOMMatrix(getComputedStyle(el).transform).m41 - target) <= 1,
+    { el: card, target: distance * 0.9 },
+  );
+
+  // Sample the held position and each frame through removal. Motion's
+  // return spring used to pull even an accepted swipe back towards centre.
+  const offsets = await card.evaluateHandle((el) => {
+    const positions: number[] = [];
+    const record = () => {
+      if (el.isConnected) {
+        positions.push(new DOMMatrix(getComputedStyle(el).transform).m41);
+        requestAnimationFrame(record);
+      }
+    };
+    record();
+    return positions;
+  });
+  await page.mouse.up();
+  await card.waitForElementState("hidden");
+  const positions = await offsets.jsonValue();
+  await offsets.dispose();
+  assert.ok(positions.length > 0);
+  let furthest = 0;
+  for (const position of positions) {
+    const offset = position * Math.sign(distance);
+    assert.ok(offset >= furthest - 1, "Accepted swipe moved back after release");
+    furthest = Math.max(furthest, offset);
+  }
 };
 
 const checkDeck = async (page: Page) => {
@@ -220,24 +272,15 @@ const checkDeck = async (page: Page) => {
 
   // Drag a promoted card after the originally mounted front card has gone.
   await demo.locator(".deck-card").nth(3).waitFor({ state: "detached" });
-  await active.scrollIntoViewIfNeeded();
-  const box = await active.boundingBox();
-  assert.ok(box);
-  const y = box.y + box.height / 2;
-  await page.mouse.move(box.x + box.width / 4, y);
-  await page.mouse.down();
-  await page.mouse.move(box.x + (box.width * 3) / 4, y, { steps: 8 });
-  await page.waitForFunction(
-    ({ card, threshold }) => card.getBoundingClientRect().left >= threshold,
-    { card: await active.elementHandle(), threshold: box.x + box.width * 0.35 },
-  );
-  await page.mouse.up();
+  await checkDeckRelease(page, 0.5);
   await active.filter({ hasText: "Rammed light" }).waitFor();
   assert.equal(await slider.getAttribute("aria-valuetext"), "Rammed light, 3 of 6");
 
   // A card can reach the front before its background caption delay expires.
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await openDemo(page, "deck");
+  await checkDeckRelease(page, 0.5);
+  assert.equal(await active.getAttribute("aria-label"), "Light study");
   const leaving = demo.locator('.deck-card[data-depth="0"][data-active="false"]:visible');
   const advance = async (key: string) => {
     const previous = await active.getAttribute("aria-label");
@@ -253,12 +296,16 @@ const checkDeck = async (page: Page) => {
   await page.setViewportSize({ height: 960, width: 1440 });
   await advance("ArrowRight");
   await advance("ArrowRight");
+  // A drag can pass the usual exit position on a wide screen.
+  await leaving.first().waitFor({ state: "detached" });
+  await checkDeckRelease(page, -1.6);
 };
 
-const checkPhotoStrip = async (page: Page) => {
+const checkPhotoStripFromCatalogue = async (page: Page) => {
   // At desktop width one page step reaches either end of the photo strip.
-  await page.setViewportSize({ height: 960, width: 1440 });
-  await openDemo(page, "scrollframe");
+  await page.locator('[data-slug="scrollframe"] .bento-name').tap();
+  await page.waitForURL("/scrollframe");
+  await page.getByRole("heading", { exact: true, level: 1, name: "ScrollFrame" }).waitFor();
   const strip = page.locator(".scrollframe-demo-strip");
   const viewport = strip.locator("[data-slot=scrollframe-viewport]");
   await strip.locator("[data-edge=start][data-hidden=false]").waitFor({ state: "attached" });
@@ -300,7 +347,7 @@ const checkDemos = async (engine: BrowserType) => {
     await checkTags(page);
     await checkRename(page);
     await checkCatalogue(page);
-    await checkPhotoStrip(page);
+    await checkPhotoStripFromCatalogue(page);
     await checkDeck(page);
     assert.deepEqual(errors, []);
   } finally {

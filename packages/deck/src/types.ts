@@ -151,6 +151,7 @@ export interface DeckRootProps extends Omit<
  */
 export interface DeckCardProps extends Omit<
   HTMLMotionProps<"div">,
+  | "_dragX"
   | "animate"
   | "children"
   | "drag"

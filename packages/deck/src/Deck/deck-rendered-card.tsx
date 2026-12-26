@@ -6,6 +6,7 @@ import {
   m,
   useIsPresent,
   useMotionValue,
+  useMotionValueEvent,
   usePresenceData,
   useSpring,
   useTransform,
@@ -30,6 +31,7 @@ import {
   DRAG_TILT_RAMP,
 } from "./deck-constants";
 import { cardExitVariants } from "./deck-motion";
+import type { CardExit } from "./deck-motion";
 import type { DeckInteractions } from "./use-deck-interactions";
 
 /** Everything a rendered card shares with the rest of the stack. */
@@ -37,7 +39,7 @@ export interface DeckStackState {
   activeIndex: number;
   disabled: boolean;
   dragElastic: number;
-  exitCustom: { direction: AdvanceDirection | null; velocity: number };
+  exitCustom: CardExit;
   interactions: DeckInteractions;
   peekOffset: number;
   reduceMotion: boolean;
@@ -144,11 +146,23 @@ const getCardAnimation = (
   };
 };
 
-const useCardMeasurement = (consumerRef: DeckCardProps["ref"]) => {
+const useCardDrag = (consumerRef: DeckCardProps["ref"], active: boolean) => {
   // Motion keeps the same node when a background card becomes the front card.
   // Measure the card being dragged, even when it mounted several turns ago.
   const cardRef = useRef<HTMLDivElement | null>(null);
   const dragWidth = useRef(0);
+  const dragX = useMotionValue(0);
+  const x = useMotionValue(0);
+
+  // Motion starts the return spring before calling onDragEnd. Hold the
+  // release position until we know whether this card stays or exits.
+  useMotionValueEvent(dragX, "change", (offset) => {
+    const releasing = dragWidth.current > 0 && dragX.isAnimating();
+    if (active && !releasing) {
+      x.set(offset);
+    }
+  });
+
   // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization -- an inline ref callback makes React 19 call ref(null) then ref(node) on every render; the library build does not run React Compiler.
   const attachCardRef = useCallback(
     (node: HTMLDivElement | null) => {
@@ -168,7 +182,7 @@ const useCardMeasurement = (consumerRef: DeckCardProps["ref"]) => {
     return width;
   };
 
-  return { attachCardRef, handleDragStart, takeDragWidth };
+  return { attachCardRef, dragX, handleDragStart, takeDragWidth, x };
 };
 
 export const DeckRenderedCard = ({
@@ -192,7 +206,10 @@ export const DeckRenderedCard = ({
   const cardProps = item.element.props;
   const idleRotate = reduceMotion ? 0 : resolveCardRotation(item.id, stack.rotation);
   const tilt = useMotionValue(0);
-  const x = useMotionValue(0);
+  const { attachCardRef, dragX, handleDragStart, takeDragWidth, x } = useCardDrag(
+    cardProps.ref,
+    active,
+  );
   const response = useDragResponse(interactions.dragOffset, depth, stack);
   const depthVariable = { "--deck-depth": depth };
   const style: MotionStyle = {
@@ -210,7 +227,6 @@ export const DeckRenderedCard = ({
     style.y = response.rest.y;
   }
 
-  const { attachCardRef, handleDragStart, takeDragWidth } = useCardMeasurement(cardProps.ref);
   const handleDrag = (event: PointerLikeEvent, info: PanInfo) => {
     interactions.handleDrag(event, info);
 
@@ -221,7 +237,7 @@ export const DeckRenderedCard = ({
 
   const handleDragEnd = (_event: PointerLikeEvent, info: PanInfo) => {
     animate(tilt, 0, CARD_ROTATE_SPRING);
-    interactions.handleDragEnd(info, takeDragWidth());
+    interactions.handleDragEnd(info, takeDragWidth(), x.get());
   };
 
   const dragProps =
@@ -240,6 +256,7 @@ export const DeckRenderedCard = ({
       {...cardProps}
       {...dragProps}
       {...getCardAnimation(reduceMotion, front, entering, idleRotate, response.rest)}
+      _dragX={dragX}
       aria-hidden={active ? undefined : true}
       className={joinClassNames("patternmode-deck-card", cardProps.className)}
       custom={exitCustom}

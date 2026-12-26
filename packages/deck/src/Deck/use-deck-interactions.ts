@@ -11,6 +11,7 @@ import type {
   DeckMode,
   DeckRootProps,
 } from "../types";
+import type { CardRelease } from "./deck-motion";
 
 const RANGE_NAVIGATION_KEYS = new Set([
   "ArrowDown",
@@ -25,7 +26,7 @@ const RANGE_NAVIGATION_KEYS = new Set([
 
 export interface DeckAdvance {
   event: DeckAdvanceEvent;
-  velocity: number;
+  release: CardRelease | undefined;
 }
 
 /** Drag, keyboard, and advance-lifecycle handlers shared by the deck's cards. */
@@ -81,7 +82,7 @@ export const useDeckInteractions = ({
     }
   };
 
-  const commitAdvance = (direction: AdvanceDirection, velocity = 0) => {
+  const commitAdvance = (direction: AdvanceDirection, release?: CardRelease) => {
     if (disabled || activeCard === undefined) {
       return;
     }
@@ -95,7 +96,7 @@ export const useDeckInteractions = ({
       nextIndex,
     };
 
-    dispatch({ event, velocity });
+    dispatch({ event, release });
     onAdvance?.(event);
     onIndexChange?.(nextIndex);
 
@@ -108,7 +109,7 @@ export const useDeckInteractions = ({
     dragOffset.set(info.offset.x);
   };
 
-  const handleDragEnd = (info: PanInfo, width: number) => {
+  const handleDragEnd = (info: PanInfo, width: number, position: number) => {
     dragOffset.set(0);
 
     // A drag can only start on a card the pointer hit, so a laid-out card
@@ -127,7 +128,7 @@ export const useDeckInteractions = ({
     });
 
     if (decision.accepted) {
-      commitAdvance(decision.direction, info.velocity.x);
+      commitAdvance(decision.direction, { position, velocity: info.velocity.x, width });
     }
   };
 

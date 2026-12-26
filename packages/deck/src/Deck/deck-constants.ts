@@ -14,6 +14,8 @@ export const DEFAULT_DIRECTIONS: AdvanceDirection[] = ["left", "right"];
 export const DRAG_TILT_MAX = 15;
 export const DRAG_TILT_RAMP = 250;
 export const DRAG_INFLUENCE_RAMP = 80;
+/** Minimum distance of a departing card from centre, in card widths. */
+export const EXIT_DISTANCE = 1.2;
 export const EXIT_ROTATION = 20;
 export const BG_RESPONSE_FACTOR = 0.4;
 export const BG_RESPONSE_RAMP = 150;

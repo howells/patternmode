@@ -22,6 +22,7 @@ interface TestDragHandlers {
 }
 
 type MotionTestProps = HTMLAttributes<HTMLElement> & {
+  _dragX?: unknown;
   animate?: unknown;
   drag?: unknown;
   dragConstraints?: unknown;
@@ -42,6 +43,7 @@ type MotionTestProps = HTMLAttributes<HTMLElement> & {
 const stripMotionProps = vi.hoisted(
   () =>
     ({
+      _dragX,
       animate: _animate,
       drag: _drag,
       dragConstraints: _dragConstraints,

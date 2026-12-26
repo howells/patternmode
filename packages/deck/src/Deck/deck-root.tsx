@@ -63,10 +63,7 @@ const useDeckPosition = (
   }
 
   const { accepted, base } = position;
-  const exitCustom =
-    accepted === null
-      ? { direction: null, velocity: 0 }
-      : { direction: accepted.event.direction, velocity: accepted.velocity };
+  const exitCustom = { direction: accepted?.event.direction ?? null, release: accepted?.release };
   return { accepted, base, exitCustom };
 };
 
