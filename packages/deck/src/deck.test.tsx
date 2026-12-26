@@ -3,12 +3,12 @@
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createElement, Fragment } from "react";
+import { createElement, Fragment, useState } from "react";
 import type { CSSProperties, HTMLAttributes, ReactNode, Ref } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Deck } from "./index";
-import type { DeckAdvanceEvent } from "./types";
+import type { DeckAdvanceEvent, DeckEnterMode } from "./types";
 
 interface TestPanInfo {
   offset: { x: number; y: number };
@@ -209,6 +209,15 @@ const controlled = (index: number) => (
   </Deck>
 );
 
+const resultsDeck = (names: string[], enter?: DeckEnterMode) => (
+  <Deck aria-label="Results" enter={enter} mode="finite">
+    {names.map((name) => (
+      <Deck.Card key={name}>{name}</Deck.Card>
+    ))}
+    <Deck.Empty>Waiting</Deck.Empty>
+  </Deck>
+);
+
 describe(Deck, () => {
   beforeEach(() => {
     mountedInitials.current.clear();
@@ -405,6 +414,60 @@ describe(Deck, () => {
     expect(onAdvanceEnd).toHaveBeenCalledOnce();
   });
 
+  it.each([false, true])(
+    "finishes each overlapping exit once (controlled %s)",
+    async (controlledIndex) => {
+      const user = userEvent.setup();
+      const finished: number[] = [];
+      const Rooms = () => {
+        const [index, setIndex] = useState(0);
+        return (
+          <Deck
+            aria-label="Rooms"
+            index={controlledIndex ? index : undefined}
+            onAdvanceEnd={(event) => {
+              finished.push(event.index);
+            }}
+            onIndexChange={setIndex}
+          >
+            <Deck.Card>Hall</Deck.Card>
+            <Deck.Card>Study</Deck.Card>
+            <Deck.Card>Studio</Deck.Card>
+          </Deck>
+        );
+      };
+      render(<Rooms />);
+      screen.getByRole("slider").focus();
+      await user.keyboard("{ArrowRight}{ArrowLeft}{ArrowRight}{ArrowRight}{ArrowRight}");
+      expect(finished).toStrictEqual([]);
+      act(() => {
+        latestExitComplete.current?.();
+        latestExitComplete.current?.();
+      });
+      expect(finished).toStrictEqual([0, 1, 2, 0, 1]);
+    },
+  );
+
+  it("does not replay an ignored gesture when a parent changes the index", async () => {
+    const user = userEvent.setup();
+    const onAdvanceEnd = vi.fn<(event: DeckAdvanceEvent) => void>();
+    const show = (index: number) => (
+      <Deck aria-label="Rooms" index={index} onAdvanceEnd={onAdvanceEnd}>
+        <Deck.Card>Hall</Deck.Card>
+        <Deck.Card>Study</Deck.Card>
+      </Deck>
+    );
+    const view = render(show(0));
+    screen.getByRole("slider").focus();
+    await user.keyboard("{ArrowLeft}");
+    view.rerender(show(1));
+    act(() => {
+      latestExitComplete.current?.();
+    });
+    expect(screen.getByText("Study")).not.toHaveAttribute("data-direction");
+    expect(onAdvanceEnd).not.toHaveBeenCalled();
+  });
+
   it("measures drag distance against the card's measured width", () => {
     measureCardsAt(CARD_WIDTH);
     const onAdvance = vi.fn<(event: DeckAdvanceEvent) => void>();
@@ -526,21 +589,20 @@ describe(Deck, () => {
     error.mockRestore();
   });
 
-  it("rises a card in only when it joins a stack that has already rendered", () => {
-    const { rerender } = render(
-      <Deck aria-label="Dealt" mode="finite" visibleCount={3}>
-        <Deck.Card key="alpha">Alpha</Deck.Card>
-      </Deck>,
-    );
+  it("shows the first result immediately and raises only the card behind it", () => {
+    const { rerender } = render(resultsDeck([]));
+    rerender(resultsDeck(["Alpha", "Beta"]));
+
+    expect(mountedInitials.current.get("Alpha")).toBe(false);
+    expect(mountedInitials.current.get("Beta")).toMatchObject({ opacity: 0 });
+  });
+
+  it("raises a new card when it joins a stack that has already rendered", () => {
+    const { rerender } = render(resultsDeck(["Alpha"]));
 
     expect(mountedInitials.current.get("Alpha")).toBe(false);
 
-    rerender(
-      <Deck aria-label="Dealt" mode="finite" visibleCount={3}>
-        <Deck.Card key="alpha">Alpha</Deck.Card>
-        <Deck.Card key="beta">Beta</Deck.Card>
-      </Deck>,
-    );
+    rerender(resultsDeck(["Alpha", "Beta"]));
 
     expect(mountedInitials.current.get("Alpha")).toBe(false);
     expect(mountedInitials.current.get("Beta")).toMatchObject({ opacity: 0 });
@@ -548,18 +610,8 @@ describe(Deck, () => {
   });
 
   it("places late cards instantly when enter is none", () => {
-    const { rerender } = render(
-      <Deck aria-label="Dealt" enter="none" mode="finite" visibleCount={3}>
-        <Deck.Card key="alpha">Alpha</Deck.Card>
-      </Deck>,
-    );
-
-    rerender(
-      <Deck aria-label="Dealt" enter="none" mode="finite" visibleCount={3}>
-        <Deck.Card key="alpha">Alpha</Deck.Card>
-        <Deck.Card key="beta">Beta</Deck.Card>
-      </Deck>,
-    );
+    const { rerender } = render(resultsDeck(["Alpha"], "none"));
+    rerender(resultsDeck(["Alpha", "Beta"], "none"));
 
     expect(mountedInitials.current.get("Beta")).toBe(false);
   });

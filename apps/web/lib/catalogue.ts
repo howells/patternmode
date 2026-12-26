@@ -226,19 +226,25 @@ export const catalogue: CatalogueEntry[] = [
   },
   {
     access: {
-      intro: "The deck is one focusable slider. Arrow keys advance it.",
+      intro:
+        "The deck is one tab stop, announced as a slider. Both arrow keys bring up the next card. The key only picks the side the current card leaves by.",
       rows: [
         {
-          description: "Advances to the right, if right is an allowed direction.",
+          description: "Sends the current card off to the right, if right is an allowed direction.",
           name: "ArrowRight",
         },
         {
-          description: "Advances to the left, if left is an allowed direction.",
+          description: "Sends the current card off to the left, if left is an allowed direction.",
           name: "ArrowLeft",
         },
         {
-          description: "Names the deck. The current card is announced as the slider's value.",
+          description:
+            "Names the deck, or a card when set on Deck.Card. The current card is announced as the slider's value.",
           name: "aria-label",
+        },
+        {
+          description: "Cards change in place, without sliding or fading.",
+          name: "Reduced motion",
         },
       ],
       title: "Keyboard and accessibility",

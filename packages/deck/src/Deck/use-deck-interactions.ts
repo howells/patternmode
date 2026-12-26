@@ -1,6 +1,6 @@
 import { useMotionValue } from "motion/react";
 import type { PanInfo } from "motion/react";
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { KeyboardEvent } from "react";
 
 import { getAdvanceDecision, getNextDeckIndex } from "../logic";
@@ -23,38 +23,14 @@ const RANGE_NAVIGATION_KEYS = new Set([
   "PageUp",
 ]);
 
-export interface DeckState {
-  exitVelocity: number;
-  /** The active index of an uncontrolled deck. A controlled deck reads its `index` prop instead. */
-  internalIndex: number;
-  lastDirection: AdvanceDirection | null;
-  /** Counts advances so a cycle-mode card that comes round again mounts under a new key. */
-  visualBaseIndex: number;
-}
-
 export interface DeckAdvance {
-  controlled: boolean;
-  direction: AdvanceDirection;
-  nextIndex: number;
+  event: DeckAdvanceEvent;
   velocity: number;
 }
 
-export const createDeckState = (defaultIndex: number): DeckState => ({
-  exitVelocity: 0,
-  internalIndex: defaultIndex,
-  lastDirection: null,
-  visualBaseIndex: defaultIndex,
-});
-
-export const deckReducer = (state: DeckState, advance: DeckAdvance): DeckState => ({
-  exitVelocity: advance.velocity,
-  internalIndex: advance.controlled ? state.internalIndex : advance.nextIndex,
-  lastDirection: advance.direction,
-  visualBaseIndex: advance.controlled ? state.visualBaseIndex : state.visualBaseIndex + 1,
-});
-
 /** Drag, keyboard, and advance-lifecycle handlers shared by the deck's cards. */
 export const useDeckInteractions = ({
+  accepted,
   activeCard,
   activeIndex,
   allowedDirections,
@@ -62,7 +38,6 @@ export const useDeckInteractions = ({
   disabled,
   dispatch,
   distanceThreshold,
-  isControlled,
   mode,
   onAdvance,
   onAdvanceEnd,
@@ -71,6 +46,7 @@ export const useDeckInteractions = ({
   onKeyDown,
   velocityThreshold,
 }: {
+  accepted: DeckAdvance | null;
   activeCard: DeckItem | undefined;
   activeIndex: number;
   allowedDirections: AdvanceDirection[];
@@ -78,7 +54,6 @@ export const useDeckInteractions = ({
   disabled: boolean;
   dispatch: (advance: DeckAdvance) => void;
   distanceThreshold: number;
-  isControlled: boolean;
   mode: DeckMode;
   onAdvance: DeckRootProps["onAdvance"];
   onAdvanceEnd: DeckRootProps["onAdvanceEnd"];
@@ -87,21 +62,23 @@ export const useDeckInteractions = ({
   onKeyDown: DeckRootProps["onKeyDown"];
   velocityThreshold: number;
 }) => {
-  const activeCardRef = useRef<HTMLDivElement | null>(null);
   /** The active card's horizontal drag offset, shared by the stack without re-rendering it. */
   const dragOffset = useMotionValue(0);
-  const dragWidthRef = useRef(0);
-  const pendingAdvanceEndRef = useRef<DeckAdvanceEvent | null>(null);
-
-  const flushAdvanceEnd = () => {
-    const pending = pendingAdvanceEndRef.current;
-
-    if (pending === null) {
-      return;
+  // AnimatePresence reports all overlapping exits together. Retain only
+  // gestures which actually changed the deck, in the order they were accepted.
+  const exiting = useRef<DeckAdvanceEvent[]>([]);
+  useLayoutEffect(() => {
+    if (accepted !== null) {
+      exiting.current.push(accepted.event);
     }
+  }, [accepted]);
 
-    pendingAdvanceEndRef.current = null;
-    onAdvanceEnd?.(pending);
+  const handleExitComplete = () => {
+    const completed = exiting.current;
+    exiting.current = [];
+    for (const event of completed) {
+      onAdvanceEnd?.(event);
+    }
   };
 
   const commitAdvance = (direction: AdvanceDirection, velocity = 0) => {
@@ -118,17 +95,9 @@ export const useDeckInteractions = ({
       nextIndex,
     };
 
-    dispatch({ controlled: isControlled, direction, nextIndex, velocity });
+    dispatch({ event, velocity });
     onAdvance?.(event);
     onIndexChange?.(nextIndex);
-    // Deliver any uncontrolled advance whose exit never completed, then defer
-    // this one until AnimatePresence reports the exit animation has finished.
-    // In controlled mode an unaccepted advance never exits a card, so do not
-    // flush it as completed when a subsequent gesture arrives.
-    if (!isControlled) {
-      flushAdvanceEnd();
-    }
-    pendingAdvanceEndRef.current = event;
 
     if (mode === "finite" && nextIndex >= cards.length) {
       onExhausted?.();
@@ -139,15 +108,8 @@ export const useDeckInteractions = ({
     dragOffset.set(info.offset.x);
   };
 
-  const handleDragStart = () => {
-    dragWidthRef.current = activeCardRef.current?.getBoundingClientRect().width ?? 0;
-  };
-
-  const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+  const handleDragEnd = (info: PanInfo, width: number) => {
     dragOffset.set(0);
-
-    const width = dragWidthRef.current;
-    dragWidthRef.current = 0;
 
     // A drag can only start on a card the pointer hit, so a laid-out card
     // always has a width. Zero means the card was never measured.
@@ -190,12 +152,10 @@ export const useDeckInteractions = ({
   };
 
   return {
-    activeCardRef,
     dragOffset,
     handleDrag,
     handleDragEnd,
-    handleDragStart,
-    handleExitComplete: flushAdvanceEnd,
+    handleExitComplete,
     handleKeyDown,
   };
 };

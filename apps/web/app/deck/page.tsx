@@ -47,6 +47,11 @@ const deckApi: ApiSection[] = [
     name: "Deck.Card",
     props: [
       {
+        description: 'Names the current card so the slider can announce "Light study, 2 of 6".',
+        name: "aria-label",
+        type: "string",
+      },
+      {
         description:
           "Card content rendered unchanged. Next.js consumers can place their own next/image Image inside the card.",
         name: "children",
@@ -67,16 +72,20 @@ const deckExample = `"use client";
 import { Deck } from "@patternmode/deck";
 import "@patternmode/deck/styles.css";
 
+const projects = ["Oak console", "Walnut chair", "Linen pendant"];
+const card = {
+  background: "var(--card, white)",
+  border: "1px solid var(--border, #ddd)",
+};
+
 export function Example() {
   return (
-    <Deck
-      aria-label="Project cards"
-      mode="cycle"
-      visibleCount={3}
-      onAdvance={({ direction }) => console.log(direction)}
-    >
-      <Deck.Card key="one">One</Deck.Card>
-      <Deck.Card key="two">Two</Deck.Card>
+    <Deck aria-label="Projects" mode="finite" style={{ height: 320, width: 240 }}>
+      {projects.map((name) => (
+        <Deck.Card aria-label={name} key={name} style={card}>
+          {name}
+        </Deck.Card>
+      ))}
       <Deck.Empty>No cards left</Deck.Empty>
     </Deck>
   );
@@ -86,11 +95,12 @@ export default function DeckPage() {
   return (
     <PackageDocs
       api={deckApi}
-      caption="Drag the top card past the threshold or fling it. The next card is already in place underneath."
+      caption="Drag or fling the top card, or focus it and press ← or →, to bring up the next. The buttons go back and forward."
       demo={<DeckDemo />}
       example={deckExample}
-      installLead="Cards render their children unchanged, so use the image component your app already has."
+      installLead="Give the deck a size and its cards fill it. Children render unchanged, so use the image component your app already has."
       slug="deck"
+      touchCaption="Swipe the top card either way to bring up the next. The buttons go back and forward."
       variants={<DeckVariants />}
     />
   );

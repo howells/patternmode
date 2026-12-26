@@ -18,12 +18,12 @@
 }
 
 .deck-card {
-  @apply flex flex-col overflow-hidden rounded-[14px] border-0 bg-[var(--card)] p-0 shadow-[0_0_0_1px_rgb(0_0_0/0.06)];
+  @apply flex flex-col overflow-hidden rounded-[14px] border-0 bg-[var(--card)] p-0 shadow-[0_0_0_1px_var(--border)];
 }
 
 /* Only the top card casts a shadow; three would stack into a dark edge. */
 .deck-card[data-active="true"] {
-  @apply shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_2px_4px_rgb(0_0_0/0.08),0_12px_24px_-8px_rgb(0_0_0/0.18)];
+  @apply shadow-[0_0_0_1px_var(--border),0_2px_4px_rgb(0_0_0/0.08),0_12px_24px_-8px_rgb(0_0_0/0.18)];
 }
 
 .deck-card-image {
@@ -35,7 +35,24 @@
 }
 
 .deck-card-caption {
-  @apply flex shrink-0 flex-col gap-0.5 px-4 py-3.5;
+  @apply flex shrink-0 flex-col gap-0.5 px-4 py-3.5 transition-none;
+}
+
+/* Button changes dissolve the photograph. Only the new caption is visible. */
+.deck-card[data-depth="0"][data-active="false"]:not([data-direction]) {
+  @apply bg-transparent shadow-none;
+}
+
+.deck-card[data-depth="0"][data-active="false"]:not([data-direction]) .deck-card-caption,
+.deck-card[data-depth="2"] .deck-card-caption {
+  visibility: hidden;
+}
+
+/* Let the card rising at the back settle before its caption can peek out. */
+@media (prefers-reduced-motion: no-preference) {
+  .deck-card[data-depth="1"] .deck-card-caption {
+    transition: visibility 0s 250ms;
+  }
 }
 
 .deck-card-title {
@@ -47,7 +64,7 @@
 }
 
 .deck-side {
-  @apply flex flex-col gap-4;
+  @apply z-1 flex flex-col gap-4;
 }
 
 .deck-arrows {
@@ -69,7 +86,7 @@
 }
 
 .deck-chip {
-  @apply overflow-hidden rounded-lg border-0 bg-[var(--card)] p-0 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_2px_6px_rgb(0_0_0/0.1)];
+  @apply overflow-hidden rounded-lg border-0 bg-[var(--card)] p-0 shadow-[0_0_0_1px_var(--border),0_2px_6px_rgb(0_0_0/0.1)];
 }
 
 .deck-chip-photo {
@@ -84,12 +101,12 @@
   @apply flex h-24 w-[84px] shrink-0 items-center justify-center rounded-lg border border-dashed border-[color:var(--muted-foreground)] p-2 text-center type-body text-[color:var(--muted-foreground)];
 }
 
-.deck-chip-keep {
+.deck-chip-overlay {
   @apply absolute inset-0 flex items-center justify-center rounded-[inherit] bg-[#315c4bcc] type-body text-white;
 }
 
 .deck-chip-hint {
-  @apply pointer-events-none absolute top-[58px] left-[36px] text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.4)];
+  @apply pointer-events-none absolute top-[110px] left-[36px] text-[color:var(--muted-foreground)];
 }
 
 .deck-chevron {

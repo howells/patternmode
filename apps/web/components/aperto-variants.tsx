@@ -1,28 +1,20 @@
 "use client";
 
 import { Aperto } from "@patternmode/aperto";
-import type { ApertoImageItem, ApertoMediaItem } from "@patternmode/aperto";
+import type { ApertoMediaItem } from "@patternmode/aperto";
 import type { ComponentProps, ReactNode } from "react";
 
 import { renderApertoImage } from "@/components/aperto-image";
 import { VariantCell, VariantsBlock } from "@/components/variant-cells";
-import { apertoMedia } from "@/lib/aperto-media";
+import { getApertoImage } from "@/lib/aperto-media";
 import "@patternmode/aperto/styles.css";
 import "./aperto-demo.css";
 
-const pick = (id: string): ApertoImageItem => {
-  const item = apertoMedia.find((candidate) => candidate.id === id);
-  if (item === undefined) {
-    throw new Error(`No media item ${id}`);
-  }
-  return item;
-};
-
-const lead = pick("light-study");
-const second = pick("rammed-light");
-const third = pick("slit-window");
-const fourth = pick("concrete-room");
-const fifth = pick("warm-chamber");
+const lead = getApertoImage("light-study");
+const second = getApertoImage("rammed-light");
+const third = getApertoImage("slit-window");
+const fourth = getApertoImage("concrete-room");
+const fifth = getApertoImage("warm-chamber");
 
 /** The group around a cell's thumbnails, so each one opens for real. */
 const Chips = ({

@@ -77,10 +77,10 @@ export interface DeckRootProps extends Omit<
    */
   dragElastic?: number;
   /**
-   * How a card that joins the visible stack after the deck has mounted
-   * arrives. `"rise"` settles it up from beneath the stack; `"none"` places
-   * it instantly. Cards present at first render never animate in, and a card
-   * the deck has already shown (a cycle-mode repeat) never re-enters.
+   * How a new card joins the stack behind the current card after mount.
+   * `"rise"` brings it up from below. `"none"` places it instantly.
+   * The front card, repeat cards and cards shown with reduced motion
+   * always appear in place.
    *
    * Default `"rise"`.
    */
@@ -99,7 +99,7 @@ export interface DeckRootProps extends Omit<
   onKeyDown?: KeyboardEventHandler<HTMLInputElement>;
   /** Called when an advance decision is accepted. */
   onAdvance?: (event: DeckAdvanceEvent) => void;
-  /** Called after the accepted card's exit animation has completed. */
+  /** Called once per accepted advance, in order, after overlapping exits finish. */
   onAdvanceEnd?: (event: DeckAdvanceEvent) => void;
   /**
    * Pixel offset between visible background cards.

@@ -27,23 +27,33 @@ const Arrow = ({
 
 export const DeckDemo = () => {
   const [index, setIndex] = useState(0);
+  const [announcement, setAnnouncement] = useState("");
   const step = (by: number) => {
-    setIndex((current) => (current + by + count) % count);
+    const next = (index + by + count) % count;
+    const photo = apertoMedia[next];
+    if (photo === undefined) {
+      throw new Error(`No photograph at index ${next}`);
+    }
+    setIndex(next);
+    setAnnouncement(`${photo.title}, ${next + 1} of ${count}`);
   };
 
   return (
     <div className="deck-demo">
       <Deck
-        aria-label="Patternmode deck demo"
+        aria-label="Photographs"
         className="deck-surface"
         index={index}
         mode="cycle"
-        onIndexChange={setIndex}
+        onIndexChange={(next) => {
+          setIndex(next);
+          setAnnouncement("");
+        }}
         rotation={0}
         visibleCount={3}
       >
         {apertoMedia.map((item, position) => (
-          <Deck.Card className="deck-card" key={item.id ?? item.src}>
+          <Deck.Card aria-label={item.title} className="deck-card" key={item.id}>
             <span className="deck-card-image">
               <Image
                 alt={item.alt}
@@ -82,6 +92,9 @@ export const DeckDemo = () => {
             symbol="→"
           />
         </div>
+        <span aria-live="polite" className="sr-only">
+          {announcement}
+        </span>
       </div>
     </div>
   );

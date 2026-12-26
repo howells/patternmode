@@ -184,6 +184,77 @@ const checkCatalogue = async (page: Page) => {
   );
 };
 
+const checkDeck = async (page: Page) => {
+  await page.setViewportSize({ height: 740, width: 320 });
+  await openDemo(page, "deck");
+  const demo = page.locator(".deck-demo");
+  const slider = demo.getByRole("slider");
+  const active = demo.locator('.deck-card[data-active="true"]');
+  const announcement = demo.locator('[aria-live="polite"]');
+  // The page requests reduced motion. Keep the resting layers and change cards in place.
+  const checkStack = async () => {
+    const cards = await demo.locator(".deck-card").evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const { bottom, width } = node.getBoundingClientRect();
+        return { bottom, opacity: getComputedStyle(node).opacity, width };
+      }),
+    );
+    assert.equal(cards.length, 3);
+    const [front, middle, back] = cards;
+    assert.ok(front && middle && back);
+    assert.ok(front.bottom < middle.bottom && middle.bottom < back.bottom);
+    assert.ok(front.width > middle.width && middle.width > back.width);
+    assert.ok(cards.every((card) => card.opacity === "1"));
+  };
+  await checkStack();
+  await slider.press("ArrowLeft");
+  assert.equal(await active.count(), 1, "The old card stayed active during exit");
+  assert.equal(await slider.getAttribute("aria-valuetext"), "Light study, 2 of 6");
+  assert.equal(await announcement.textContent(), "");
+  await checkStack();
+  await demo.getByRole("button", { name: "Previous card" }).tap();
+  assert.equal(await announcement.textContent(), "Earth corridor, 1 of 6");
+  await slider.press("ArrowRight");
+  assert.equal(await announcement.textContent(), "");
+  assert.equal(await active.getAttribute("aria-label"), "Light study");
+
+  // Drag a promoted card after the originally mounted front card has gone.
+  await demo.locator(".deck-card").nth(3).waitFor({ state: "detached" });
+  await active.scrollIntoViewIfNeeded();
+  const box = await active.boundingBox();
+  assert.ok(box);
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width / 4, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + (box.width * 3) / 4, y, { steps: 8 });
+  await page.waitForFunction(
+    ({ card, threshold }) => card.getBoundingClientRect().left >= threshold,
+    { card: await active.elementHandle(), threshold: box.x + box.width * 0.35 },
+  );
+  await page.mouse.up();
+  await active.filter({ hasText: "Rammed light" }).waitFor();
+  assert.equal(await slider.getAttribute("aria-valuetext"), "Rammed light, 3 of 6");
+
+  // A card can reach the front before its background caption delay expires.
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await openDemo(page, "deck");
+  const leaving = demo.locator('.deck-card[data-depth="0"][data-active="false"]:visible');
+  const advance = async (key: string) => {
+    const previous = await active.getAttribute("aria-label");
+    await slider.press(key);
+    assert.equal(await active.count(), 1);
+    assert.ok(await active.locator(".deck-card-title").isVisible());
+    assert.equal(await leaving.count(), 1, "Departing cards piled up during rapid presses");
+    assert.equal(await leaving.getAttribute("aria-label"), previous);
+  };
+  await advance("ArrowLeft");
+  await advance("ArrowRight");
+  await advance("ArrowLeft");
+  await page.setViewportSize({ height: 960, width: 1440 });
+  await advance("ArrowRight");
+  await advance("ArrowRight");
+};
+
 const checkPhotoStrip = async (page: Page) => {
   // At desktop width one page step reaches either end of the photo strip.
   await page.setViewportSize({ height: 960, width: 1440 });
@@ -230,6 +301,7 @@ const checkDemos = async (engine: BrowserType) => {
     await checkRename(page);
     await checkCatalogue(page);
     await checkPhotoStrip(page);
+    await checkDeck(page);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

@@ -44,7 +44,17 @@
 
   .patternmode-deck-card[data-active="true"] {
     @apply pointer-events-auto;
+  }
+
+  .patternmode-deck-card[data-depth="0"] {
     will-change: transform, opacity;
+  }
+
+  /* Motion retains departing cards in order until their exits finish. Keep
+     only the latest throw visible, without cancelling completion callbacks. */
+  .patternmode-deck
+    > :nth-last-child(n + 2 of .patternmode-deck-card[data-depth="0"][data-active="false"]) {
+    visibility: hidden;
   }
 
   /* Keyboard focus lands on the visually hidden range control, so the ring

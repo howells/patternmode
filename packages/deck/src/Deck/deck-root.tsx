@@ -2,11 +2,11 @@
 
 import { joinClassNames } from "@patternmode/system";
 import { useReducedMotion } from "motion/react";
-import { useId, useReducer, useState } from "react";
+import { useId, useState } from "react";
 import type { CSSProperties } from "react";
 
 import { getVisibleDeckItems } from "../logic";
-import type { DeckRootProps } from "../types";
+import type { DeckItem, DeckRootProps } from "../types";
 import { getDeckControlProps } from "./deck-a11y";
 import { DeckCard } from "./deck-card";
 import {
@@ -24,37 +24,50 @@ import {
 import { DeckEmpty } from "./deck-empty";
 import { DeckStack } from "./deck-stack";
 import { useDeckChildren } from "./use-deck-children";
-import { createDeckState, deckReducer, useDeckInteractions } from "./use-deck-interactions";
+import { useDeckInteractions } from "./use-deck-interactions";
+import type { DeckAdvance } from "./use-deck-interactions";
 
-/**
- * The pass-numbered base of a cycle deck's render keys. An uncontrolled deck
- * counts its own advances; a controlled deck derives the base from the
- * `index` transitions it observes, so a parent that wraps or jumps the index
- * still gets new keys for the cards that move, and one that ignores an
- * advance gets none.
- */
-const useVisualBaseIndex = (
-  isControlled: boolean,
+/** Track the pass through a cyclic deck so a repeated card mounts under a new key.
+ * Only a gesture which the parent accepted on this update has an exit direction.
+ * An external index change or replacement of the current card has none. */
+const useDeckPosition = (
   activeIndex: number,
-  cardsLength: number,
-  uncontrolledVisualBase: number,
-): number => {
-  const [controlledBase, setControlledBase] = useState({
+  activeCard: DeckItem | undefined,
+  count: number,
+  request: DeckAdvance | null,
+  controlled: boolean,
+) => {
+  const activeId = activeCard?.id;
+  const [position, setPosition] = useState({
+    accepted: request,
+    activeId,
     base: activeIndex,
-    prevIndex: activeIndex,
+    index: activeIndex,
+    request,
   });
 
-  if (isControlled && activeIndex !== controlledBase.prevIndex) {
-    const delta =
-      cardsLength > 0
-        ? (((activeIndex - controlledBase.prevIndex) % cardsLength) + cardsLength) % cardsLength
-        : 0;
-    const nextBase = controlledBase.base + delta;
-    setControlledBase({ base: nextBase, prevIndex: activeIndex });
-    return nextBase;
+  if (
+    position.index !== activeIndex ||
+    position.activeId !== activeId ||
+    position.request !== request
+  ) {
+    const accepted =
+      request !== position.request &&
+      request?.event.nextIndex === activeIndex &&
+      (!controlled || activeIndex !== position.index)
+        ? request
+        : null;
+    const delta = count > 0 ? (((activeIndex - position.index) % count) + count) % count : 0;
+    const base = position.base + (accepted === null ? delta : 1);
+    setPosition({ accepted, activeId, base, index: activeIndex, request });
   }
 
-  return isControlled ? controlledBase.base : uncontrolledVisualBase;
+  const { accepted, base } = position;
+  const exitCustom =
+    accepted === null
+      ? { direction: null, velocity: 0 }
+      : { direction: accepted.event.direction, velocity: accepted.velocity };
+  return { accepted, base, exitCustom };
 };
 
 export const DeckRoot = ({
@@ -86,29 +99,34 @@ export const DeckRoot = ({
   ...props
 }: DeckRootProps) => {
   const generatedId = useId();
-  const [state, dispatch] = useReducer(deckReducer, defaultIndex, createDeckState);
+  const [request, setRequest] = useState<{ advance: DeckAdvance | null; index: number }>({
+    advance: null,
+    index: defaultIndex,
+  });
   const reduceMotion = useReducedMotion() === true;
-  const isControlled = index !== undefined;
-  const activeIndex = isControlled ? index : state.internalIndex;
+  const activeIndex = index ?? request.index;
   const { cards, empty } = useDeckChildren(children, generatedId);
-  const visualBaseIndex = useVisualBaseIndex(
-    isControlled,
-    activeIndex,
-    cards.length,
-    state.visualBaseIndex,
-  );
   const visibleCards = getVisibleDeckItems(cards, activeIndex, visibleCount, mode);
   const [activeCard] = visibleCards;
+  const { accepted, base, exitCustom } = useDeckPosition(
+    activeIndex,
+    activeCard,
+    cards.length,
+    request.advance,
+    index !== undefined,
+  );
   const exhausted = mode === "finite" && visibleCards.length === 0;
   const interactions = useDeckInteractions({
+    accepted,
     activeCard,
     activeIndex,
     allowedDirections,
     cards,
     disabled,
-    dispatch,
+    dispatch: (advance) => {
+      setRequest({ advance, index: advance.event.nextIndex });
+    },
     distanceThreshold,
-    isControlled,
     mode,
     onAdvance,
     onAdvanceEnd,
@@ -142,9 +160,8 @@ export const DeckRoot = ({
           activeIndex,
           disabled,
           dragElastic,
-          exitCustom: { direction: state.lastDirection, velocity: state.exitVelocity },
+          exitCustom,
           interactions,
-          lastDirection: state.lastDirection,
           peekOffset,
           reduceMotion,
           renderOverlay,
@@ -153,7 +170,7 @@ export const DeckRoot = ({
           visibleCount,
         }}
         visibleCards={visibleCards}
-        visualBaseIndex={visualBaseIndex}
+        visualBaseIndex={base}
       />
       {exhausted && empty !== null ? empty : null}
     </div>

@@ -1,12 +1,20 @@
 "use client";
 
 import { assignRef, joinClassNames } from "@patternmode/system";
-import { animate, m, useMotionValue, useSpring, useTransform } from "motion/react";
+import {
+  animate,
+  m,
+  useIsPresent,
+  useMotionValue,
+  usePresenceData,
+  useSpring,
+  useTransform,
+} from "motion/react";
 import type { MotionStyle, MotionValue, PanInfo } from "motion/react";
-import { useCallback } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { resolveCardRotation } from "../logic";
-import type { AdvanceDirection, DeckItem, DeckRootProps } from "../types";
+import type { AdvanceDirection, DeckCardProps, DeckItem, DeckRootProps } from "../types";
 import { getCardRole } from "./deck-a11y";
 import {
   BG_RESPONSE_FACTOR,
@@ -31,7 +39,6 @@ export interface DeckStackState {
   dragElastic: number;
   exitCustom: { direction: AdvanceDirection | null; velocity: number };
   interactions: DeckInteractions;
-  lastDirection: AdvanceDirection | null;
   peekOffset: number;
   reduceMotion: boolean;
   renderOverlay: DeckRootProps["renderOverlay"];
@@ -42,12 +49,35 @@ export interface DeckStackState {
 
 type PointerLikeEvent = MouseEvent | TouchEvent | PointerEvent;
 
+// A departing card keeps its old React props. Capture the direction that
+// actually dismissed it before a subsequent gesture changes the presence data.
+const useCardDirection = (present: boolean, current: AdvanceDirection | null) => {
+  const latest: unknown = usePresenceData();
+  const [departure, setDeparture] = useState<AdvanceDirection | null>();
+  if (!present && departure === undefined) {
+    if (
+      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Motion returns untyped presence data. Guard the record before validating the direction.
+      typeof latest !== "object" ||
+      latest === null ||
+      !("direction" in latest) ||
+      (latest.direction !== null && latest.direction !== "left" && latest.direction !== "right")
+    ) {
+      throw new Error("Deck exit is missing its direction.");
+    }
+    setDeparture(latest.direction);
+  }
+  if (present && departure !== undefined) {
+    setDeparture(undefined);
+  }
+  return departure === undefined ? current : departure;
+};
+
 const MIN_CARD_SCALE = 0.7;
 
 /** Where a card settles at a given depth when nothing is being dragged. */
-const getRestPose = (depth: number, { peekOffset, reduceMotion, scaleStep }: DeckStackState) => ({
-  scale: reduceMotion ? 1 : Math.max(MIN_CARD_SCALE, 1 - depth * scaleStep),
-  y: reduceMotion ? 0 : depth * peekOffset,
+const getRestPose = (depth: number, { peekOffset, scaleStep }: DeckStackState) => ({
+  scale: Math.max(MIN_CARD_SCALE, 1 - depth * scaleStep),
+  y: depth * peekOffset,
 });
 
 /**
@@ -87,31 +117,58 @@ const useDragResponse = (dragOffset: MotionValue<number>, depth: number, stack: 
   return { lift, rest, scale };
 };
 
-/**
- * Where an entering card starts: a little beneath and behind its rest pose, so
- * it settles up into the stack on the same springs the stack already uses.
- * Reduced motion fades only.
- */
-const getCardEnterInitial = (
-  entering: boolean,
+/** Only late arrivals behind the current card rise from below the stack. */
+const getCardAnimation = (
   reduceMotion: boolean,
+  front: boolean,
+  entering: boolean,
   idleRotate: number,
   rest: { scale: number; y: number },
 ) => {
-  if (!entering) {
-    return false;
-  }
-
   if (reduceMotion) {
-    return { opacity: 0 };
+    return { animate: false, initial: false };
   }
 
   return {
-    opacity: 0,
-    rotate: idleRotate,
-    scale: rest.scale * CARD_ENTER_SCALE,
-    y: rest.y + CARD_ENTER_OFFSET,
+    animate: { opacity: 1, rotate: idleRotate, ...rest },
+    exit: front ? "exit" : "fade",
+    initial:
+      entering && !front
+        ? {
+            opacity: 0,
+            rotate: idleRotate,
+            scale: rest.scale * CARD_ENTER_SCALE,
+            y: rest.y + CARD_ENTER_OFFSET,
+          }
+        : false,
   };
+};
+
+const useCardMeasurement = (consumerRef: DeckCardProps["ref"]) => {
+  // Motion keeps the same node when a background card becomes the front card.
+  // Measure the card being dragged, even when it mounted several turns ago.
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const dragWidth = useRef(0);
+  // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization -- an inline ref callback makes React 19 call ref(null) then ref(node) on every render; the library build does not run React Compiler.
+  const attachCardRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      cardRef.current = node;
+      assignRef(consumerRef, node);
+    },
+    [consumerRef],
+  );
+
+  const handleDragStart = () => {
+    dragWidth.current = cardRef.current?.getBoundingClientRect().width ?? 0;
+  };
+
+  const takeDragWidth = () => {
+    const width = dragWidth.current;
+    dragWidth.current = 0;
+    return width;
+  };
+
+  return { attachCardRef, handleDragStart, takeDragWidth };
 };
 
 export const DeckRenderedCard = ({
@@ -126,14 +183,17 @@ export const DeckRenderedCard = ({
   item: DeckItem;
   stack: DeckStackState;
 }) => {
-  const { disabled, interactions, lastDirection, reduceMotion } = stack;
-  const active = depth === 0;
-  const draggable = active && !disabled;
+  const { disabled, exitCustom, interactions, reduceMotion } = stack;
+  // AnimatePresence retains the departing card at its old depth until its exit ends.
+  const present = useIsPresent();
+  const direction = useCardDirection(present, exitCustom.direction);
+  const front = depth === 0;
+  const active = present && front;
   const cardProps = item.element.props;
   const idleRotate = reduceMotion ? 0 : resolveCardRotation(item.id, stack.rotation);
   const tilt = useMotionValue(0);
+  const x = useMotionValue(0);
   const response = useDragResponse(interactions.dragOffset, depth, stack);
-  const consumerRef = cardProps.ref;
   const depthVariable = { "--deck-depth": depth };
   const style: MotionStyle = {
     ...cardProps.style,
@@ -142,24 +202,15 @@ export const DeckRenderedCard = ({
     scaleX: response.scale,
     scaleY: response.scale,
     translateY: response.lift,
+    x,
+    zIndex: front && !present ? stack.visibleCount + 1 : stack.visibleCount - depth,
   };
+  if (reduceMotion) {
+    style.scale = response.rest.scale;
+    style.y = response.rest.y;
+  }
 
-  const { activeCardRef } = interactions;
-  // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization -- an inline ref callback makes React 19 call ref(null) then ref(node) on every render; the library build does not run React Compiler.
-  const attachCardRef = useCallback(
-    (node: HTMLDivElement | null) => {
-      // Track the mounted active card so drag gestures can measure its width.
-      // Never clear on `null`: an exiting clone unmounts after its replacement
-      // has attached and must not clobber the live reference.
-      if (active && node !== null) {
-        assignRef(activeCardRef, node);
-      }
-
-      assignRef(consumerRef, node);
-    },
-    [active, activeCardRef, consumerRef],
-  );
-
+  const { attachCardRef, handleDragStart, takeDragWidth } = useCardMeasurement(cardProps.ref);
   const handleDrag = (event: PointerLikeEvent, info: PanInfo) => {
     interactions.handleDrag(event, info);
 
@@ -168,43 +219,43 @@ export const DeckRenderedCard = ({
     }
   };
 
-  const handleDragEnd = (event: PointerLikeEvent, info: PanInfo) => {
+  const handleDragEnd = (_event: PointerLikeEvent, info: PanInfo) => {
     animate(tilt, 0, CARD_ROTATE_SPRING);
-    interactions.handleDragEnd(event, info);
+    interactions.handleDragEnd(info, takeDragWidth());
   };
+
+  const dragProps =
+    front && !disabled
+      ? {
+          drag: "x" as const,
+          onDrag: handleDrag,
+          onDragEnd: handleDragEnd,
+          onDragStart: handleDragStart,
+          whileDrag: { cursor: "grabbing", scale: reduceMotion ? 1 : 1.02 },
+        }
+      : { drag: false as const };
 
   return (
     <m.div
       {...cardProps}
-      animate={{
-        opacity: 1,
-        rotate: idleRotate,
-        scale: response.rest.scale,
-        y: response.rest.y,
-        zIndex: stack.visibleCount - depth,
-      }}
+      {...dragProps}
+      {...getCardAnimation(reduceMotion, front, entering, idleRotate, response.rest)}
       aria-hidden={active ? undefined : true}
       className={joinClassNames("patternmode-deck-card", cardProps.className)}
-      custom={stack.exitCustom}
-      data-active={active ? "true" : "false"}
+      custom={exitCustom}
+      data-active={active}
       data-depth={depth}
-      data-direction={lastDirection ?? undefined}
-      drag={draggable ? "x" : false}
+      data-direction={direction ?? undefined}
       dragConstraints={{ left: 0, right: 0 }}
       dragElastic={stack.dragElastic}
-      dragMomentum={true}
+      dragMomentum={!reduceMotion}
       dragTransition={{
-        bounceDamping: 22,
+        bounceDamping: reduceMotion ? 35 : 22,
         bounceStiffness: 300,
         power: 0.3,
         timeConstant: 350,
       }}
-      exit="exit"
       inert={active ? undefined : true}
-      initial={getCardEnterInitial(entering, reduceMotion, idleRotate, response.rest)}
-      onDrag={draggable ? handleDrag : undefined}
-      onDragEnd={draggable ? handleDragEnd : undefined}
-      onDragStart={draggable ? interactions.handleDragStart : undefined}
       ref={attachCardRef}
       role={getCardRole(item)}
       style={style}
@@ -216,13 +267,12 @@ export const DeckRenderedCard = ({
         y: CARD_Y_SPRING,
       }}
       variants={cardExitVariants}
-      whileDrag={draggable ? { cursor: "grabbing", scale: reduceMotion ? 1 : 1.02 } : undefined}
     >
       {cardProps.children}
       {stack.renderOverlay?.({
-        active,
+        active: front,
         depth,
-        direction: lastDirection,
+        direction,
         index: stack.activeIndex + depth,
         itemId: item.id,
       })}

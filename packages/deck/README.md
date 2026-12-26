@@ -3,15 +3,25 @@
 Composable Deck primitives for React.
 
 ```tsx
+"use client";
+
 import { Deck } from "@patternmode/deck";
 import "@patternmode/deck/styles.css";
 
+const projects = ["Oak console", "Walnut chair", "Linen pendant"];
+const card = {
+  background: "var(--card, white)",
+  border: "1px solid var(--border, #ddd)",
+};
+
 export function Example() {
   return (
-    <Deck mode="cycle" visibleCount={3} onAdvance={({ direction }) => console.log(direction)}>
-      <Deck.Card key="one">One</Deck.Card>
-      <Deck.Card key="two">Two</Deck.Card>
-      <Deck.Card key="three">Three</Deck.Card>
+    <Deck aria-label="Projects" mode="finite" style={{ height: 320, width: 240 }}>
+      {projects.map((name) => (
+        <Deck.Card aria-label={name} key={name} style={card}>
+          {name}
+        </Deck.Card>
+      ))}
       <Deck.Empty>No cards left</Deck.Empty>
     </Deck>
   );
@@ -34,8 +44,9 @@ outline.
 | Left arrow  | Sends the active card off to the left and brings up the next one.  |
 | Right arrow | Sends the active card off to the right and brings up the next one. |
 
-Both arrows move forward through the deck; the arrow only chooses which side
-the card leaves by. A direction left out of `allowedDirections` ignores its
+Both arrows move forward through the deck. The arrow only chooses which side
+the card leaves by. With reduced motion, cards change in place, without sliding or fading.
+A direction left out of `allowedDirections` ignores its
 arrow, and `disabled` ignores both. In `mode="finite"` the last advance shows
 `Deck.Empty`.
 
@@ -46,16 +57,17 @@ card as its place in the deck, such as "Card 2 of 6". Give a `Deck.Card` an
 
 ## Cards that arrive later
 
-Deck watches its children. A `Deck.Card` that appears after the first render,
-because a fetch resolved or an agent streamed one more result, rises up into the
-stack from beneath instead of popping in. Cards present at first render and
-cards the deck has already shown never animate in. Pass `enter="none"` to place
-late cards instantly.
+A new card rises into view when it joins the stack behind the current card.
+If a fetch fills an empty deck, the first card appears in place. Cards shown
+on the first render or in an earlier cycle also appear in place. Set
+`enter="none"` to skip the rise. Reduced motion skips it automatically.
 
 ```tsx
-<Deck mode="finite" enter="rise">
+<Deck aria-label="Results" mode="finite" enter="rise" style={{ height: 320, width: 240 }}>
   {results.map((result) => (
-    <Deck.Card key={result.id}>{result.title}</Deck.Card>
+    <Deck.Card aria-label={result.title} key={result.id}>
+      {result.title}
+    </Deck.Card>
   ))}
   <Deck.Empty>Waiting for more</Deck.Empty>
 </Deck>
@@ -68,14 +80,17 @@ image component your app already uses. In Next.js, put `next/image` `Image`
 inside each `Deck.Card`:
 
 ```tsx
+"use client";
+
 import { Deck } from "@patternmode/deck";
 import Image from "next/image";
+import "@patternmode/deck/styles.css";
 
 export function ImageDeck({ items }: { items: { alt: string; id: string; src: string }[] }) {
   return (
-    <Deck aria-label="Project images" mode="cycle">
+    <Deck aria-label="Project images" mode="cycle" style={{ height: 400, width: 300 }}>
       {items.map((item, index) => (
-        <Deck.Card key={item.id}>
+        <Deck.Card aria-label={item.alt} key={item.id}>
           <Image
             alt={item.alt}
             fill
