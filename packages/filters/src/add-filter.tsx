@@ -65,7 +65,12 @@ export const AddFilter = ({ fields, onPick, scopeRef, shortcut = true }: AddFilt
         Filter
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner align="start" className="patternmode-filters-positioner" sideOffset={6}>
+        <Popover.Positioner
+          align="start"
+          className="patternmode-filters-positioner"
+          collisionPadding={24}
+          sideOffset={6}
+        >
           <Popover.Popup
             aria-label="Add filter"
             className="patternmode-filters-popover patternmode-add-filter__popup"

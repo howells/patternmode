@@ -4,6 +4,7 @@ import { Popover } from "@base-ui/react/popover";
 import type { LucideIcon } from "lucide-react";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
+import { useRef } from "react";
 
 export interface FilterChipProps {
   /** The editor shown when the chip is pressed. */
@@ -35,6 +36,7 @@ export const FilterChip = ({
   operator,
   value,
 }: FilterChipProps) => {
+  const popup = useRef<HTMLDivElement>(null);
   const sentence = (
     <>
       <span className="patternmode-filter-chip__segment patternmode-filter-chip__field">
@@ -61,17 +63,29 @@ export const FilterChip = ({
       {children === undefined ? (
         <span className="patternmode-filter-chip__static">{sentence}</span>
       ) : (
-        <Popover.Root onOpenChange={onOpenChange} open={open}>
+        <Popover.Root
+          onOpenChange={(next, details) => {
+            // Outside presses can dismiss the editor before the browser blurs
+            // its input. Commit the draft before the parent prunes empty chips.
+            if (!next && details.reason === "outside-press") {
+              popup.current?.querySelector<HTMLInputElement>("input:focus")?.blur();
+            }
+            onOpenChange?.(next);
+          }}
+          open={open}
+        >
           <Popover.Trigger className="patternmode-filter-chip__trigger">{sentence}</Popover.Trigger>
           <Popover.Portal>
             <Popover.Positioner
               align="start"
               className="patternmode-filters-positioner"
+              collisionPadding={24}
               sideOffset={6}
             >
               <Popover.Popup
                 aria-label={`Edit ${field} filter`}
                 className="patternmode-filters-popover patternmode-filter-chip__popup"
+                ref={popup}
               >
                 {children}
               </Popover.Popup>

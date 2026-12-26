@@ -124,6 +124,7 @@ export const DataGridCellText = ({
         <Popover.Positioner
           align="start"
           className="patternmode-datagrid-positioner"
+          collisionPadding={24}
           sideOffset={6}
         >
           <Popover.Popup className="patternmode-datagrid-popover patternmode-datagrid-cell-text__popup">

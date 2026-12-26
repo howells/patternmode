@@ -185,16 +185,19 @@ const swatchApi: ApiSection[] = [
   },
 ];
 
-const swatchExample = `import {
+const swatchExample = `"use client";
+
+import {
   DistributionBar,
   DistributionDisplay,
+  type DistributionSegment,
   Swatch,
 } from "@patternmode/swatch";
 import "@patternmode/swatch/styles.css";
 import { useState } from "react";
 
-function PalettePreview() {
-  const [segments, setSegments] = useState([
+export function PalettePreview() {
+  const [segments, setSegments] = useState<DistributionSegment[]>([
     { id: "evergreen", color: "#315c4b", label: "Evergreen", value: 48 },
     { id: "saffron", color: "#d9a441", label: "Saffron", value: 30 },
     { id: "oxblood", color: "#9b3d32", label: "Oxblood", value: 22 },

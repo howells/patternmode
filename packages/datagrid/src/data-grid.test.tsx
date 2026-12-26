@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { RowSelectionState, Updater } from "@tanstack/react-table";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -257,6 +257,71 @@ describe(DataGrid, () => {
     expect(screen.getByText("Oak console")).toBeDefined();
     expect(screen.queryByText("Walnut chair")).toBeNull();
     expect(writes).toHaveLength(0);
+  });
+
+  it("paginates the first page of a shared view with a smaller page size", () => {
+    const address: GridAddress = {
+      params: { ...EMPTY_GRID_PARAMS, pageSize: 2 },
+      write: vi.fn<GridAddress["write"]>(),
+    };
+    render(<DataGrid address={address} columns={COLUMNS} data={ROWS} layout="inline" />);
+    expect(names()).toStrictEqual(["Oak console", "Walnut chair"]);
+    expect(screen.getByText("1–2 of 3")).toBeDefined();
+  });
+
+  it("keeps an explicitly shown phone column in the URL until Reset", () => {
+    const columns: DataGridColumnDef<TestRow>[] = [
+      { accessorKey: "name", header: "Item" },
+      { accessorKey: "price", header: "Price", meta: { hideOnPhone: true } },
+    ];
+    const previousUrl = window.location.href;
+    const previousState: unknown = window.history.state;
+    vi.stubGlobal("innerWidth", 390);
+    window.history.replaceState(null, "", "?other=kept");
+    try {
+      const { result } = renderHook(() => useDataGrid({ columns, data: ROWS, urlState: true }));
+      const price = () => result.current.table.getColumn("price");
+      expect(price()?.getIsVisible()).toBe(false);
+      act(() => price()?.toggleVisibility(true));
+      expect(new URLSearchParams(window.location.search).get("cols")).toBe("name,price");
+      act(() => {
+        result.current.table.setGlobalFilter("oak");
+      });
+      expect(price()?.getIsVisible()).toBe(true);
+      act(() => {
+        result.current.table.resetColumnVisibility();
+      });
+      expect(price()?.getIsVisible()).toBe(false);
+      expect(window.location.search).toBe("?other=kept&q=oak");
+    } finally {
+      window.history.replaceState(previousState, "", previousUrl);
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("keeps the current page and query when a complete filter closes unchanged", async () => {
+    const onQueryChange = vi.fn<(query: GridQueryState) => void>();
+    const address: GridAddress = {
+      params: { ...EMPTY_GRID_PARAMS, page: 2, pageSize: 1 },
+      write: vi.fn<GridAddress["write"]>(),
+    };
+    render(
+      <DataGrid
+        address={address}
+        columns={COLUMNS}
+        data={ROWS}
+        defaultColumnFilters={[{ id: "status", value: { operator: "any_of", value: ["ready"] } }]}
+        layout="inline"
+        onQueryChange={onQueryChange}
+      />,
+    );
+    const chip = screen.getByRole("button", { name: /Status.*is any of/u });
+    fireEvent.click(chip);
+    await screen.findByRole("dialog", { name: "Edit Status filter" });
+    fireEvent.click(chip);
+    expect(chip.getAttribute("aria-expanded")).toBe("false");
+    expect(onQueryChange).not.toHaveBeenCalled();
+    expect(address.write).not.toHaveBeenCalled();
   });
 
   it("supports opt-in row selection with bulk actions bar", () => {

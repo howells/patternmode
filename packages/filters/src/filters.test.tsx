@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AddFilter } from "./add-filter";
 import { FilterChip } from "./filter-chip";
 import { FilterToolbar } from "./filter-toolbar";
+import { RuleEditor } from "./rule-editor";
 import { SearchField } from "./search-field";
 import { PageRange, ToolbarPages } from "./toolbar-pages";
 
@@ -75,6 +76,43 @@ describe("filters UI", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Remove Status filter" }));
     expect(onRemove).toHaveBeenCalledOnce();
+  });
+
+  it("commits a draft before an outside press closes its chip", async () => {
+    const events: string[] = [];
+    render(
+      <FilterChip
+        field="Item"
+        onOpenChange={(open) => {
+          if (!open) {
+            events.push("close");
+          }
+        }}
+        onRemove={noop}
+      >
+        <RuleEditor
+          delayMs={5000}
+          label="Item"
+          onChange={(rule) => {
+            if (rule.operator === "contains") {
+              events.push(rule.value);
+            }
+          }}
+          rule={{ operator: "contains", value: "" }}
+          spec={{ kind: "text", options: [] }}
+        />
+      </FilterChip>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Item" }));
+    const input = await screen.findByRole("textbox", { name: "Item contains" });
+    act(() => {
+      input.focus();
+    });
+    fireEvent.change(input, { target: { value: "oak" } });
+    fireEvent.pointerDown(document.body, { button: 0, pointerType: "mouse" });
+    fireEvent.click(document.body);
+    expect(events).toStrictEqual(["oak", "close"]);
   });
 
   it("commits SearchField once on Enter without a duplicate debounce fire", () => {
@@ -251,6 +289,18 @@ describe("filters UI", () => {
     });
     expect(input instanceof HTMLInputElement && input.value).toBe("");
     expect(onSearch).not.toHaveBeenCalled();
+  });
+
+  it("keeps a touch tap on a filter option eligible for a native click", () => {
+    const onPick = vi.fn<(id: string) => void>();
+    render(<AddFilter fields={[{ id: "status", label: "Status" }]} onPick={onPick} />);
+    fireEvent.click(screen.getByRole("button", { name: "Filter" }));
+    const option = screen.getByRole("option", { name: "Status" });
+
+    // WebKit suppresses the tap's click if pointerdown is cancelled.
+    expect(fireEvent.pointerDown(option, { isPrimary: true, pointerType: "touch" })).toBe(true);
+    fireEvent.click(option);
+    expect(onPick).toHaveBeenCalledExactlyOnceWith("status");
   });
 
   it("resets AddFilter open state when fields temporarily empty", () => {

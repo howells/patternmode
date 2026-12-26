@@ -53,12 +53,14 @@ const haloApi: ApiSection[] = [
   },
 ];
 
-const haloExample = `import { HaloPicker } from "@patternmode/halo";
+const haloExample = `"use client";
+
+import { useState } from "react";
+import { HaloPicker } from "@patternmode/halo";
 import "@patternmode/halo/styles.css";
-import type { HslColor } from "@patternmode/system";
 
 export function AccentColorField() {
-  const [color, setColor] = useState<HslColor>({ h: 16, s: 48, l: 69 });
+  const [color, setColor] = useState({ h: 16, s: 48, l: 69 });
 
   return (
     <HaloPicker

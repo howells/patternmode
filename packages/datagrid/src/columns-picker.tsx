@@ -45,7 +45,12 @@ export const DataGridColumns = <TData extends RowData>({ table }: DataGridColumn
         <span className="patternmode-datagrid-hide-mobile-label">Columns</span>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner align="end" className="patternmode-datagrid-positioner" sideOffset={6}>
+        <Popover.Positioner
+          align="end"
+          className="patternmode-datagrid-positioner"
+          collisionPadding={24}
+          sideOffset={6}
+        >
           <Popover.Popup className="patternmode-datagrid-popover patternmode-datagrid-columns__popup">
             <ul className="patternmode-datagrid-columns__list">
               {columns.map((column, index) => {

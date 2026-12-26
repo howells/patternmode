@@ -4,7 +4,7 @@
    it. 1280 by 720 leaves 308px, so the deck scales down with --deck-scale. */
 .deck-demo {
   --deck-scale: 1;
-  @apply flex flex-wrap items-center justify-center gap-x-12 gap-y-10;
+  @apply flex w-full flex-wrap items-center justify-center gap-x-12 gap-y-10;
 }
 
 @media (min-width: 64rem) and (max-height: 47.5rem) {
@@ -14,11 +14,16 @@
 }
 
 .deck-surface {
-  @apply h-[calc(346px*var(--deck-scale))] w-[calc(300px*var(--deck-scale))] max-w-full shrink-0;
+  @apply aspect-[300/346] w-[calc(300px*var(--deck-scale))] max-w-full shrink-0;
 }
 
 .deck-card {
-  @apply flex flex-col overflow-hidden rounded-[14px] border-0 bg-[var(--card)] p-0 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_2px_4px_rgb(0_0_0/0.08),0_12px_24px_-8px_rgb(0_0_0/0.18)];
+  @apply flex flex-col overflow-hidden rounded-[14px] border-0 bg-[var(--card)] p-0 shadow-[0_0_0_1px_rgb(0_0_0/0.06)];
+}
+
+/* Only the top card casts a shadow; three would stack into a dark edge. */
+.deck-card[data-active="true"] {
+  @apply shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_2px_4px_rgb(0_0_0/0.08),0_12px_24px_-8px_rgb(0_0_0/0.18)];
 }
 
 .deck-card-image {

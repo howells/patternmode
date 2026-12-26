@@ -65,7 +65,7 @@ const NumberInput = ({
         aria-label={label}
         autoFocus={autoFocus}
         className="patternmode-rule-editor__input"
-        onBlur={onBlur}
+        onBlurCapture={onBlur}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === "Escape") {
             onCommitKey?.();
@@ -152,7 +152,7 @@ const TextValue = ({
         aria-label={`${label} ${operatorLabels[rule.operator]}`}
         autoFocus
         className="patternmode-rule-editor__input"
-        onBlur={flush}
+        onBlurCapture={flush}
         onChange={(event) => {
           setDraft(event.target.value);
         }}
@@ -341,6 +341,7 @@ export const RuleEditor = ({
             <Menu.Positioner
               align="start"
               className="patternmode-filters-positioner"
+              collisionPadding={24}
               sideOffset={4}
             >
               <Menu.Popup className="patternmode-filters-menu">

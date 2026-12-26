@@ -29,7 +29,43 @@ const getViewportHeight = () =>
   typeof window === "undefined" ? 0 : (window.visualViewport?.height ?? window.innerHeight);
 
 const subscribeToNothing = () => () => {
-  // An inactive stack resolves no Snap Points, so there is nothing to watch.
+  // An inactive stack has nothing to watch.
+};
+
+// A modal owns document dismissal, even when locked. Without a modal, the
+// last open stack that accepts dismissal handles it.
+const openStacks: { dismiss: () => void; modal: boolean; notify: () => void }[] = [];
+const foregroundStack = () => openStacks.findLast((stack) => stack.modal) ?? openStacks.at(-1);
+
+export const useForegroundStack = (active: boolean, modal: boolean, dismiss: () => void) => {
+  // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization -- resubscribing would move a background stack to the front.
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      if (!active) {
+        return subscribeToNothing();
+      }
+
+      const previous = foregroundStack();
+      const entry = { dismiss, modal, notify };
+      openStacks.push(entry);
+      if (foregroundStack() === entry) {
+        previous?.notify();
+      }
+      return () => {
+        const wasFront = foregroundStack() === entry;
+        openStacks.splice(openStacks.indexOf(entry), 1);
+        if (wasFront) {
+          foregroundStack()?.notify();
+        }
+      };
+    },
+    [active, modal, dismiss],
+  );
+  return useSyncExternalStore(
+    subscribe,
+    () => foregroundStack()?.dismiss === dismiss,
+    () => false,
+  );
 };
 
 const subscribeToViewport = (onChange: () => void) => {

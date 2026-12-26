@@ -71,9 +71,13 @@ export const ReferenceRows = ({
   </ReferenceSection>
 );
 
-/** A code sample on a dark ground that keeps its lines whole. */
+/** A code sample that keeps its lines whole, with horizontal scrolling. */
 export const CodeBlock = ({ children }: { children: string }) => (
-  <pre className="code-block">
+  <pre
+    className="code-block"
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- WebKit needs a tab stop for keyboard scrolling.
+    tabIndex={0}
+  >
     <code>{children}</code>
   </pre>
 );

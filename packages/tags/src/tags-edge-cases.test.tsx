@@ -75,11 +75,11 @@ describe("TagSelector edge cases", () => {
     };
 
     render(<Composable />);
-    await user.click(screen.getByRole("button", { name: "Custom list" }));
+    await user.click(screen.getByRole("button", { name: /^Custom list\b/u }));
     await user.keyboard("{ArrowDown}{Enter}");
 
     expect(
-      within(screen.getByRole("button", { name: "Custom list" })).getByText("Keyboard first"),
+      within(screen.getByRole("button", { name: /^Custom list\b/u })).getByText("Keyboard first"),
     ).toBeInTheDocument();
   });
 
@@ -104,7 +104,7 @@ describe("TagSelector edge cases", () => {
     };
 
     render(<Controlled />);
-    await user.click(screen.getByRole("button", { name: "Semicolon tags" }));
+    await user.click(screen.getByRole("button", { name: /^Semicolon tags\b/u }));
     await user.paste("Indoor; Outdoor");
 
     expect(onCreateItem.mock.calls).toStrictEqual([["Indoor"], ["Outdoor"]]);
@@ -125,7 +125,7 @@ describe("TagSelector edge cases", () => {
     };
 
     render(<Controlled />);
-    await user.click(screen.getByRole("button", { name: "Project tags" }));
+    await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
     const search = screen.getByRole("combobox", { name: "Search Project tags" });
     await user.type(search, "Accessible{Enter}");
 
@@ -138,20 +138,20 @@ describe("TagSelector edge cases", () => {
       <TagSelector aria-label="Tags" onChange={() => {}} options={OPTIONS} value={[]} />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Tags" }));
+    await user.click(screen.getByRole("button", { name: /^Tags\b/u }));
     expect(screen.getByRole("option", { name: "Accessible" })).toHaveAttribute("tabindex", "-1");
 
     rerender(
       <TagSelector aria-label="Tags" disabled onChange={() => {}} options={OPTIONS} value={[]} />,
     );
-    expect(screen.getByRole("button", { name: "Tags" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Tags\b/u })).toBeDisabled();
   });
 
   it("does not open a disabled trigger", () => {
     render(
       <TagSelector aria-label="Tags" disabled onChange={() => {}} options={OPTIONS} value={[]} />,
     );
-    const trigger = screen.getByRole("button", { name: "Tags" });
+    const trigger = screen.getByRole("button", { name: /^Tags\b/u });
 
     fireEvent.click(trigger);
     fireEvent.keyDown(trigger, { key: "Enter" });
@@ -170,7 +170,7 @@ describe("TagSelector edge cases", () => {
         value={[getItem(0)]}
       />,
     );
-    const trigger = screen.getByRole("button", { name: "Tags" });
+    const trigger = screen.getByRole("button", { name: /^Tags\b/u });
 
     expect(trigger.querySelector("button")).toBeNull();
     fireEvent.click(within(trigger).getByText("Accessible"));
@@ -183,7 +183,7 @@ describe("TagSelector edge cases", () => {
     const { rerender } = render(
       <TagSelector aria-label="Tags" onChange={() => {}} options={OPTIONS} value={[]} />,
     );
-    await user.click(screen.getByRole("button", { name: "Tags" }));
+    await user.click(screen.getByRole("button", { name: /^Tags\b/u }));
     const search = screen.getByRole("combobox", { name: "Search Tags" });
     await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
     expect(search).toHaveAttribute(
@@ -212,7 +212,7 @@ describe("TagSelector edge cases", () => {
         value={[]}
       />,
     );
-    await user.click(screen.getByRole("button", { name: "Tags" }));
+    await user.click(screen.getByRole("button", { name: /^Tags\b/u }));
     await user.paste("Indoor, Outdoor");
     await user.paste("Patio, Garden");
 

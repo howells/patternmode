@@ -11,15 +11,21 @@ export const VariantsBlock = ({
   children,
   id,
   lead,
+  listClassName,
   title = "States and variants",
 }: {
   children: ReactNode;
   id: string;
+  listClassName?: string;
   lead: string;
   title?: string;
 }) => (
   <ReferenceSection id={id} lead={lead} title={title}>
-    <ul className="variant-cells">{children}</ul>
+    <ul
+      className={listClassName === undefined ? "variant-cells" : `variant-cells ${listClassName}`}
+    >
+      {children}
+    </ul>
   </ReferenceSection>
 );
 

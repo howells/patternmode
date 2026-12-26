@@ -65,6 +65,13 @@ export const createSelectionColumn = <TData extends RowData>(
           checked={checked}
           className="patternmode-datagrid-checkbox"
           disabled={disabled}
+          onMouseDown={(event) => {
+            if (event.shiftKey) {
+              // Shift-click extends the row selection, not a browser text selection.
+              event.preventDefault();
+              event.currentTarget.focus({ preventScroll: true });
+            }
+          }}
           onCheckedChange={(next) => {
             if (!disabled) {
               row.toggleSelected(next);

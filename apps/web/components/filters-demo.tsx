@@ -50,8 +50,8 @@ const SPECS: Record<FieldId, FilterSpec> = {
   status: {
     kind: "option",
     options: [
-      { count: 3, label: "Spec ready", tone: "positive", value: "ready" },
-      { count: 2, label: "Draft", tone: "warning", value: "draft" },
+      { count: 3, label: "Spec ready", value: "ready" },
+      { count: 2, label: "Draft", value: "draft" },
     ],
   },
 };
@@ -125,8 +125,13 @@ export const FiltersDemo = () => {
               key={field.id}
               onOpenChange={(next) => {
                 setOpenId(next ? field.id : null);
-                if (!next && !isRuleComplete(rule)) {
-                  setRules((current) => dropRule(current, field.id));
+                if (!next) {
+                  setRules((current) => {
+                    const latest = current[field.id];
+                    return latest !== undefined && !isRuleComplete(latest)
+                      ? dropRule(current, field.id)
+                      : current;
+                  });
                 }
               }}
               onRemove={() => {

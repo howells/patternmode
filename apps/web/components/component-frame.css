@@ -80,10 +80,10 @@
 
 .package-facts div {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  min-height: 32px;
+  padding-block: 6px;
 }
 
 .package-facts dt {
@@ -128,6 +128,33 @@
   padding: 40px;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+.package-peer {
+  white-space: nowrap;
+}
+
+.frame-caption-touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .frame-caption-touch {
+    display: inline;
+  }
+
+  .frame-caption-pointer {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .frame-plate[data-plate="flush"] {
+    min-height: 0;
+    padding: 0;
+    overflow: visible;
+    background: none;
+  }
 }
 
 .frame-caption {

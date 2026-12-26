@@ -4,7 +4,8 @@
    Four columns of 268px tiles on a 1120px page. Big tiles take two columns
    and two rows, wide tiles two columns. Each tile is one quiet plate: the
    drawing above, the name and a line inside the plate's foot. On a phone the
-   small tiles pair up and show their name alone. */
+   small tiles pair up and show their name alone. Each figure is a size
+   container, and the drawings redraw themselves when it is narrow. */
 
 .bento {
   display: grid;
@@ -49,10 +50,11 @@
   justify-content: center;
   min-height: 0;
   overflow: hidden;
+  container-type: size;
 }
 
-/* The drawings were made for a fixed stage. Big and wide tiles let the
-   stage fill the figure; small tiles keep it at the size it was drawn for. */
+/* The stage fills the figure. A small tile wide enough for the full drawing
+   keeps it at the size it was drawn for. */
 .bento-figure .preview-stage {
   flex: none;
   width: 100%;
@@ -61,9 +63,11 @@
   background: transparent;
 }
 
-.bento-tile[data-size="small"] .bento-figure .preview-stage {
-  width: 268px;
-  height: 236px;
+@container (width >= 264px) {
+  .bento-tile[data-size="small"] .bento-figure .preview-stage {
+    width: 268px;
+    height: 236px;
+  }
 }
 
 /* Stacksheet's drawing dims the page behind its sheets. In a tile the dimmed
@@ -83,8 +87,10 @@
 
 /* The whole viewer, close button included, fits above the name. */
 @media (min-width: 48rem) {
-  .bento-tile[data-slug="aperto"] .bento-figure .preview-stage {
-    zoom: 0.84;
+  @container (width >= 264px) {
+    .bento-tile[data-slug="aperto"] .bento-figure .preview-stage {
+      zoom: 0.84;
+    }
   }
 }
 
@@ -113,13 +119,6 @@
   color: var(--muted-foreground);
 }
 
-.bento-tile[data-size="small"] .bento-line {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
 @media (hover: hover) and (pointer: fine) {
   .bento-link {
     transition: background-color 150ms ease;
@@ -136,7 +135,7 @@
   }
 }
 
-/* Phone: two columns. Big tiles take the width at 420px tall, wide tiles
+/* Phone: two columns. Big tiles take the full width, wide tiles
    take the width, and small tiles pair up at a smaller drawing. */
 @media (max-width: 47.99rem) {
   .bento {
@@ -168,10 +167,6 @@
     height: 196px;
   }
 
-  .bento-tile[data-size="small"] .bento-figure .preview-stage {
-    zoom: 0.62;
-  }
-
   .bento-caption,
   .bento-tile[data-size="big"] .bento-caption {
     padding: 0 16px 14px;
@@ -179,5 +174,12 @@
 
   .bento-tile[data-size="small"] .bento-line {
     display: none;
+  }
+}
+
+/* A wider phone has room for taller small tiles. */
+@media (min-width: 36rem) and (max-width: 47.99rem) {
+  .bento-tile[data-size="small"] {
+    height: 264px;
   }
 }

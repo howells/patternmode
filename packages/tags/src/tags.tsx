@@ -163,7 +163,9 @@ const TagSelectorTrigger = ({
   ...triggerProps
 }: TagSelectorTriggerProps) => {
   const context = useTagSelectorContext();
-  const label = context.ariaLabel;
+  const emptyLabel = placeholder ?? context.placeholder;
+  const selection =
+    context.value.length > 0 ? context.value.map((item) => item.label).join(" ") : emptyLabel;
 
   return (
     <Popover.Trigger
@@ -174,7 +176,9 @@ const TagSelectorTrigger = ({
           aria-controls={context.open ? context.listboxId : undefined}
           aria-expanded={context.open}
           aria-haspopup="listbox"
-          aria-label={label}
+          aria-label={
+            context.ariaLabel === undefined ? selection : `${context.ariaLabel} ${selection}`
+          }
           className={joinClassNames("patternmode-tag-selector__trigger", className)}
           data-slot="tag-selector-trigger"
           ref={ref}
@@ -191,7 +195,7 @@ const TagSelectorTrigger = ({
         scrollbars="hidden"
       >
         {context.value.length > 0 ? (
-          context.value.map((item) => {
+          context.value.map((item, index) => {
             const removeProps: HTMLAttributes<HTMLSpanElement> = {
               "aria-hidden": true,
               onClick: (event: MouseEvent<HTMLSpanElement>) => {
@@ -206,6 +210,8 @@ const TagSelectorTrigger = ({
 
             return (
               <span className="patternmode-tag-selector__selected-item" key={item.id}>
+                {/* A flex gap alone joins adjacent labels in the button's text. */}
+                {index > 0 && " "}
                 {context.renderTag ? (
                   context.renderTag({
                     disabled: context.disabled,
@@ -226,9 +232,7 @@ const TagSelectorTrigger = ({
             );
           })
         ) : (
-          <span className="patternmode-tag-selector__placeholder">
-            {placeholder ?? context.placeholder}
-          </span>
+          <span className="patternmode-tag-selector__placeholder">{emptyLabel}</span>
         )}
       </ScrollFrame>
       <span aria-hidden="true" className="patternmode-tag-selector__chevron">
@@ -248,7 +252,7 @@ const TagSelectorContent = ({
   ...contentProps
 }: TagSelectorContentProps) => (
   <Popover.Portal>
-    <Popover.Positioner align={align} sideOffset={sideOffset}>
+    <Popover.Positioner align={align} positionMethod="fixed" sideOffset={sideOffset}>
       <Popover.Popup
         {...contentProps}
         className={joinClassNames("patternmode-tag-selector__content", className)}

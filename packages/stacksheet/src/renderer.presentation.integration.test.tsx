@@ -333,6 +333,52 @@ describe("per-Sheet dismissible", () => {
     expect(live()).toBe(1);
   });
 
+  it("keeps passive non-modal specimens out of document dismissal", () => {
+    const demo = renderStack({ modal: false });
+    const specimen = renderStack({ closeOnEscape: false, dismissible: false, modal: false });
+    demo.open(FirstSheet, {}, { ariaLabel: "Palette" });
+    specimen.open(SecondSheet, {}, { ariaLabel: "Specimen" });
+
+    act(() => {
+      MockCloseWatcher.instances.at(-1)?.requestClose();
+    });
+    expect(demo.depth()).toBe(0);
+    expect(specimen.depth()).toBe(1);
+  });
+
+  it("keeps a modal in front when an embedded stack opens after it", () => {
+    const modal = renderStack();
+    const demo = renderStack({ modal: false });
+    modal.open(FirstSheet, {}, { ariaLabel: "Drawer" });
+    demo.open(SecondSheet, {}, { ariaLabel: "Palette" });
+
+    act(() => {
+      MockCloseWatcher.instances.at(-1)?.requestClose();
+    });
+    expect(modal.depth()).toBe(0);
+    expect(demo.depth()).toBe(1);
+  });
+
+  it("re-arms the background CloseWatcher only after the locked stack closes", () => {
+    const background = renderStack({ modal: false });
+    const front = renderStack();
+    background.open(FirstSheet, {}, { ariaLabel: "Palette" });
+    const first = MockCloseWatcher.instances.at(-1);
+    front.open(SecondSheet, {}, { ariaLabel: "Drawer", dismissible: false });
+
+    expect(first?.destroyed).toBe(true);
+    expect(MockCloseWatcher.instances.filter((watcher) => !watcher.destroyed)).toHaveLength(0);
+    act(() => {
+      front.store.getState().close();
+    });
+    const restored = MockCloseWatcher.instances.at(-1);
+    expect(restored).not.toBe(first);
+    act(() => {
+      restored?.requestClose();
+    });
+    expect(background.depth()).toBe(0);
+  });
+
   it("hides the drag handle when a Sheet is not dismissible", () => {
     const { open } = renderStack({ side: "bottom" });
     open(FirstSheet, {}, { dismissible: false });

@@ -16,5 +16,6 @@ test-results
 apps/web/public/r/
 
 # vitest browser mode writes these on a failing assertion
+.vitest/
 .vitest-attachments
 __screenshots__

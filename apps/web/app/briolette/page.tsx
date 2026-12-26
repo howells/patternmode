@@ -90,7 +90,10 @@ const brioletteApi: ApiSection[] = [
   },
 ];
 
-const brioletteExample = `import { BriolettePicker } from "@patternmode/briolette";
+const brioletteExample = `"use client";
+
+import { useState } from "react";
+import { BriolettePicker } from "@patternmode/briolette";
 import "@patternmode/briolette/styles.css";
 
 export function AccentColorField() {

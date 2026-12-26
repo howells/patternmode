@@ -71,22 +71,28 @@ const thumbnailApi: ApiSection[] = [
 const example = `import { Thumbnail } from "@patternmode/thumbnail";
 import "@patternmode/thumbnail/styles.css";
 
-<Thumbnail src={thumbHref} alt="" size={32} />
+export function Photo({ src, alt }: { src: string; alt: string }) {
+  return (
+    <>
+      <Thumbnail src={src} alt={alt} size={32} />
 
-<Thumbnail size={null} fit="contain">
-  <Image src={previewHref} alt={caption} width={640} height={640} />
-</Thumbnail>`;
+      <Thumbnail size={null} fit="contain">
+        <img src={src} alt={alt} width={640} height={640} />
+      </Thumbnail>
+    </>
+  );
+}`;
 
 const LIGHT_ROWS = [
-  { image: "/media/light-study.jpg", name: "Light study", raised: false },
-  { image: "/media/concrete-room.jpg", name: "Concrete room", raised: false },
-  { image: "/media/slit-window.jpg", name: "Slit window, raised", raised: true },
+  { image: "/media/light-study.jpg", name: "Light study" },
+  { image: "/media/concrete-room.jpg", name: "Concrete room" },
+  { image: "/media/slit-window.jpg", name: "Slit window" },
 ];
 
 const DARK_ROWS = [
-  { image: "/media/earth-corridor.jpg", name: "Earth corridor", raised: false },
-  { image: "/media/warm-chamber.jpg", name: "Warm chamber", raised: false },
-  { image: "/media/rammed-light.jpg", name: "Rammed light", raised: false },
+  { image: "/media/earth-corridor.jpg", name: "Earth corridor" },
+  { image: "/media/warm-chamber.jpg", name: "Warm chamber" },
+  { image: "/media/rammed-light.jpg", name: "Rammed light" },
 ];
 
 /* Two lists of the same rows, one on a light card and one on a dark card. The
@@ -100,7 +106,7 @@ const ThumbnailDemo = () => (
       <ul className={`thumbnail-demo-card ${dark ? "theme-dark" : ""}`} key={String(dark)}>
         {rows.map((row) => (
           <li className="thumbnail-demo-row" key={row.name}>
-            <Thumbnail alt="" raised={row.raised} src={row.image} />
+            <Thumbnail alt="" src={row.image} />
             <span className="thumbnail-demo-name">{row.name}</span>
             <span className="thumbnail-demo-size">1264 × 848</span>
           </li>
@@ -167,7 +173,7 @@ export default function ThumbnailPage() {
       caption="Square thumbnails in a file list, on the page and on a dark panel."
       demo={<ThumbnailDemo />}
       example={example}
-      installLead="Pass src for a plain img, or children for your own media element. Needs Tailwind CSS v4."
+      installLead="Pass src for a plain image or children for your own media element. The npm package includes compiled CSS."
       slug="thumbnail"
       variants={<ThumbnailVariants />}
     />

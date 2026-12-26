@@ -276,6 +276,7 @@ export const ColumnHeader = <TData extends RowData>({
         <Menu.Positioner
           align={column.columnDef.meta?.align === "right" ? "end" : "start"}
           className="patternmode-datagrid-positioner"
+          collisionPadding={24}
           sideOffset={4}
         >
           <Menu.Popup className="patternmode-datagrid-menu">

@@ -132,7 +132,7 @@ describe(TagSelector, () => {
 
     render(<ControlledTagSelector onCreateItem={onCreateItem} separators={[";"]} />);
 
-    await user.click(screen.getByRole("button", { name: "Project tags" }));
+    await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
     const search = screen.getByRole("combobox", { name: "Search Project tags" });
     await user.type(search, "Indoor;Out,door{Enter}");
 
@@ -151,7 +151,7 @@ describe(TagSelector, () => {
       <ControlledTagSelector onCreateItem={onCreateItem} onCreateItemError={onCreateItemError} />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Project tags" }));
+    await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
     const search = screen.getByRole("combobox", { name: "Search Project tags" });
     await user.type(search, "Broken{Enter}");
 
@@ -162,7 +162,7 @@ describe(TagSelector, () => {
     expect(onCreateItemError.mock.calls[0]?.[0]).toMatchObject({ cause: failure, label: "Broken" });
     expect(search).toHaveValue("Broken");
     expect(
-      within(screen.getByRole("button", { name: "Project tags" })).queryByText("Broken"),
+      within(screen.getByRole("button", { name: /^Project tags\b/u })).queryByText("Broken"),
     ).not.toBeInTheDocument();
   });
 
@@ -185,7 +185,7 @@ describe(TagSelector, () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Project tags" }));
+    await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
     await user.paste("Indoor, Broken");
 
     await waitFor(() => {
@@ -206,11 +206,11 @@ describe(TagSelector, () => {
   it("renders selected TagItems in a ScrollFrame-backed trigger", () => {
     render(<ControlledTagSelector defaultValue={[getOption(0), getOption(1)]} />);
 
-    const trigger = screen.getByRole("button", { name: "Project tags" });
+    const trigger = screen.getByRole("button", { name: /^Project tags\b/u });
+    expect(trigger).toHaveAccessibleName("Project tags Accessible Command menu");
     expect(trigger).toHaveAttribute("data-slot", "tag-selector-trigger");
     expect(bySelectedScroll()).toHaveAttribute("data-slot", "scrollframe");
-    expect(within(trigger).getByText("Accessible")).toBeInTheDocument();
-    expect(within(trigger).getByText("Command menu")).toBeInTheDocument();
+    expect(trigger).toHaveTextContent(/^Accessible Command menu$/u);
   });
 
   it("removes a selected tag from its remove mark without opening the popover", async () => {
@@ -220,7 +220,7 @@ describe(TagSelector, () => {
       <ControlledTagSelector defaultValue={[getOption(0), getOption(1)]} />,
     );
 
-    const trigger = screen.getByRole("button", { name: "Project tags" });
+    const trigger = screen.getByRole("button", { name: /^Project tags\b/u });
     const removeMarks = trigger.querySelectorAll('[data-slot="tag-selector-remove"]');
     // The trigger is a button, so each mark is a hidden span, not a nested button.
     expect(
@@ -236,8 +236,8 @@ describe(TagSelector, () => {
     }
     await user.click(firstMark);
 
-    expect(within(trigger).queryByText("Accessible")).not.toBeInTheDocument();
-    expect(within(trigger).getByText("Command menu")).toBeInTheDocument();
+    expect(trigger).toHaveAccessibleName("Project tags Command menu");
+    expect(trigger).toHaveTextContent(/^Command menu$/u);
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     expect(
       container.ownerDocument.querySelector('[data-slot="tag-selector-list"]'),
@@ -255,7 +255,7 @@ describe(TagSelector, () => {
       />,
     );
 
-    const trigger = screen.getByRole("button", { name: "Locked tags" });
+    const trigger = screen.getByRole("button", { name: "Locked tags Accessible" });
     expect(trigger.querySelector(".patternmode-tag-selector__chevron")).toHaveAttribute(
       "aria-hidden",
       "true",
@@ -270,7 +270,7 @@ describe(TagSelector, () => {
       <ControlledTagSelector defaultValue={[getOption(0), getOption(1)]} />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Project tags" }));
+    await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
 
     expect(
       container.ownerDocument.querySelector('[data-slot="tag-selector-list"]'),
@@ -288,19 +288,19 @@ describe(TagSelector, () => {
 
     render(<ControlledTagSelector defaultValue={[getOption(0)]} />);
 
-    await user.click(screen.getByRole("button", { name: "Project tags" }));
+    await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
 
     const selectedOption = screen.getByRole("option", { name: "Accessible" });
     expect(selectedOption).toHaveAttribute("aria-selected", "true");
 
     await user.click(selectedOption);
     expect(
-      within(screen.getByRole("button", { name: "Project tags" })).queryByText("Accessible"),
+      within(screen.getByRole("button", { name: /^Project tags\b/u })).queryByText("Accessible"),
     ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("option", { name: "Command menu" }));
     expect(
-      within(screen.getByRole("button", { name: "Project tags" })).getByText("Command menu"),
+      within(screen.getByRole("button", { name: /^Project tags\b/u })).getByText("Command menu"),
     ).toBeInTheDocument();
   });
 
@@ -313,7 +313,7 @@ describe(TagSelector, () => {
 
     render(<ControlledTagSelector onCreateItem={onCreateItem} />);
 
-    await user.click(screen.getByRole("button", { name: "Project tags" }));
+    await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
     await user.type(screen.getByRole("combobox", { name: "Search Project tags" }), "a");
 
     const optionTexts = screen
@@ -325,7 +325,7 @@ describe(TagSelector, () => {
 
     expect(onCreateItem).toHaveBeenCalledWith("a");
     expect(
-      within(screen.getByRole("button", { name: "Project tags" })).getByText("a"),
+      within(screen.getByRole("button", { name: /^Project tags\b/u })).getByText("a"),
     ).toBeInTheDocument();
   });
 
@@ -338,20 +338,20 @@ describe(TagSelector, () => {
 
     render(<ControlledTagSelector onCreateItem={onCreateItem} />);
 
-    await user.click(screen.getByRole("button", { name: "Project tags" }));
+    await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
     const search = screen.getByRole("combobox", { name: "Search Project tags" });
 
     await user.type(search, "Accessible{Enter}");
     expect(onCreateItem).not.toHaveBeenCalled();
     expect(
-      within(screen.getByRole("button", { name: "Project tags" })).getByText("Accessible"),
+      within(screen.getByRole("button", { name: /^Project tags\b/u })).getByText("Accessible"),
     ).toBeInTheDocument();
 
     await user.clear(search);
     await user.type(search, "Duplicate{Enter}");
     expect(onCreateItem).not.toHaveBeenCalled();
     expect(
-      within(screen.getByRole("button", { name: "Project tags" })).queryByText("Duplicate"),
+      within(screen.getByRole("button", { name: /^Project tags\b/u })).queryByText("Duplicate"),
     ).not.toBeInTheDocument();
   });
 
@@ -370,7 +370,7 @@ describe(TagSelector, () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Project tags" }));
+    await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
     await user.paste("Indoor, Outdoor");
 
     expect(onCreateItem).toHaveBeenCalledTimes(2);
@@ -406,7 +406,7 @@ describe(TagSelector, () => {
 
     expect(screen.getByText("Custom tag Command menu")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Project tags" }));
+    await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
     expect(screen.getByText("Custom option Keyboard first")).toBeInTheDocument();
     expect(screen.queryByText("Custom option Accessible")).not.toBeInTheDocument();
 
@@ -419,7 +419,7 @@ describe(TagSelector, () => {
 
     render(<ControlledTagSelector />);
 
-    await user.click(screen.getByRole("button", { name: "Project tags" }));
+    await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
     await user.type(screen.getByRole("combobox", { name: "Search Project tags" }), "locked");
     expect(screen.getByRole("option", { name: "Locked" })).toBeDisabled();
   });
@@ -451,8 +451,9 @@ describe(TagSelector, () => {
     };
 
     render(<ComposableExample />);
+    expect(screen.getByRole("button", { name: "Project tags Pick tags" })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Project tags" }));
+    await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
     await user.keyboard("{ArrowDown}");
 
     const activeOption = screen.getByRole("option", { name: "Accessible" });
@@ -465,7 +466,7 @@ describe(TagSelector, () => {
     await user.click(activeOption);
 
     expect(
-      within(screen.getByRole("button", { name: "Project tags" })).getByText("Accessible"),
+      within(screen.getByRole("button", { name: /^Project tags\b/u })).getByText("Accessible"),
     ).toBeInTheDocument();
   });
 
@@ -474,7 +475,7 @@ describe(TagSelector, () => {
 
     render(<ControlledTagSelector />);
 
-    await user.click(screen.getByRole("button", { name: "Project tags" }));
+    await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
 
     const listbox = screen.getByRole("listbox");
     expect(listbox).toHaveAttribute("data-slot", "tag-selector-list");
@@ -514,7 +515,7 @@ describe(TagSelector, () => {
 
     render(<ComposableExample />);
 
-    await user.click(screen.getByRole("button", { name: "Project tags" }));
+    await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
 
     const consumerOption = screen.getByRole("option", { name: "Keyboard first" });
     expect(consumerOption).toBeInTheDocument();
@@ -539,12 +540,12 @@ describe(TagSelector, () => {
 
     render(<ControlledTagSelector onCreateItem={onCreateItem} />);
 
-    await user.click(screen.getByRole("button", { name: "Project tags" }));
+    await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
     await user.paste("Indoor, Outdoor");
     expect(onCreateItem).toHaveBeenCalledTimes(2);
 
     await user.click(screen.getByRole("option", { name: "Accessible" }));
-    const trigger = screen.getByRole("button", { name: "Project tags" });
+    const trigger = screen.getByRole("button", { name: /^Project tags\b/u });
     expect(within(trigger).getByText("Accessible")).toBeInTheDocument();
 
     for (const resolveCreate of resolvers) {
@@ -567,7 +568,7 @@ describe(TagSelector, () => {
 
     render(<ControlledTagSelector name="tags" onCreateItem={onCreateItem} />);
 
-    await user.click(screen.getByRole("button", { name: "Project tags" }));
+    await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
     await user.paste("Indoor, indoor, INDOOR, Outdoor");
 
     expect(onCreateItem).toHaveBeenCalledTimes(2);
@@ -585,7 +586,7 @@ describe(TagSelector, () => {
 
     render(<ControlledTagSelector onCreateItem={onCreateItem} />);
 
-    await user.click(screen.getByRole("button", { name: "Project tags" }));
+    await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
     const search = screen.getByRole("combobox", { name: "Search Project tags" });
     await user.type(search, "kanji");
 
@@ -604,7 +605,7 @@ describe(TagSelector, () => {
 
     render(<ControlledTagSelector />);
 
-    await user.click(screen.getByRole("button", { name: "Project tags" }));
+    await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
 
     const firstOption = screen.getByRole("option", { name: "Accessible" });
     const scrollIntoView = vi.fn<(options?: ScrollIntoViewOptions) => void>();

@@ -98,7 +98,7 @@ export const SiteHeader = () => {
                 {item.external === true ? (
                   <a className="site-nav-link" href={item.href} rel="noreferrer" target="_blank">
                     {item.label}
-                    <span aria-hidden="true"> ↗</span>
+                    <span aria-hidden="true">↗</span>
                     <span className="sr-only"> (opens in a new tab)</span>
                   </a>
                 ) : (

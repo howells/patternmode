@@ -62,19 +62,25 @@ const deckApi: ApiSection[] = [
   },
 ];
 
-const deckExample = `import { Deck } from "@patternmode/deck";
+const deckExample = `"use client";
+
+import { Deck } from "@patternmode/deck";
 import "@patternmode/deck/styles.css";
 
-<Deck
-  aria-label="Project cards"
-  mode="cycle"
-  visibleCount={3}
-  onAdvance={({ direction }) => console.log(direction)}
->
-  <Deck.Card key="one">One</Deck.Card>
-  <Deck.Card key="two">Two</Deck.Card>
-  <Deck.Empty>No cards left</Deck.Empty>
-</Deck>`;
+export function Example() {
+  return (
+    <Deck
+      aria-label="Project cards"
+      mode="cycle"
+      visibleCount={3}
+      onAdvance={({ direction }) => console.log(direction)}
+    >
+      <Deck.Card key="one">One</Deck.Card>
+      <Deck.Card key="two">Two</Deck.Card>
+      <Deck.Empty>No cards left</Deck.Empty>
+    </Deck>
+  );
+}`;
 
 export default function DeckPage() {
   return (

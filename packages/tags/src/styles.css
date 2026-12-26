@@ -118,11 +118,10 @@
 
   .patternmode-tag__label {
     @apply min-w-0 overflow-hidden text-ellipsis whitespace-nowrap;
+    line-height: normal;
   }
 
-  /* The label clips for its ellipsis, and a line-height-1 box ends above an
-     offset underline, so a link tag showed no underline at all. Extend the
-     clip box downward; the matching negative margin keeps the layout. */
+  /* Keep the offset underline inside the label’s ellipsis clip box. */
   .patternmode-badge[data-variant="link"] .patternmode-tag__label {
     @apply mbe-[-0.375em] pbe-[0.375em];
   }
@@ -223,7 +222,7 @@
   }
 
   .patternmode-tag-selector__content {
-    @apply z-50 flex max-h-[min(18rem,var(--available-height))] min-w-(--anchor-width) flex-col gap-1 overflow-hidden rounded-[var(--radius,8px)] p-1.5;
+    @apply z-50 flex max-h-[min(18rem,var(--available-height))] max-w-[min(20rem,var(--available-width))] min-w-(--anchor-width) flex-col gap-1 overflow-hidden rounded-[var(--radius,8px)] p-1.5;
     @apply border border-solid border-[color:var(--border,#eeece7)];
     background: var(--card, #fff);
     box-shadow: 0 14px 34px rgb(17 24 39 / 14%);

@@ -59,7 +59,12 @@ export const DataGridPaging = <TData extends RowData>({
             <ChevronDown aria-hidden="true" className="patternmode-datagrid-icon-xs" />
           </Menu.Trigger>
           <Menu.Portal>
-            <Menu.Positioner align="end" className="patternmode-datagrid-positioner" sideOffset={4}>
+            <Menu.Positioner
+              align="end"
+              className="patternmode-datagrid-positioner"
+              collisionPadding={24}
+              sideOffset={4}
+            >
               <Menu.Popup className="patternmode-datagrid-menu">
                 <Menu.Group>
                   <Menu.GroupLabel className="patternmode-datagrid-menu__label">

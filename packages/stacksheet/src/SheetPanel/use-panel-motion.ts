@@ -335,7 +335,10 @@ const exit = async (state: MotionState) => {
   };
   runtime.current.remove = remove;
   if (runtime.current.latest.reduced) {
-    runtime.current.latest.stack.release(entryOf(state));
+    // Stop any rebound here. Keep the backdrop following the live fade even
+    // if reduced motion switches off before this Panel leaves the stack.
+    runtime.current.latest.stack.hold(entryOf(state));
+    runtime.current.target = null;
     runtime.current.fadeTarget = 0;
     await animate(fade, 0, REDUCED_FADE_OUT).finished;
     remove();

@@ -78,14 +78,14 @@ const DeckPanel = () => (
   <div className="grid min-h-[220px] place-items-center">
     <Deck
       aria-label="Release deck"
-      className="h-[180px] w-[260px]"
+      className="h-[180px] w-full max-w-[260px]"
       mode="cycle"
       rotation={6}
       visibleCount={3}
     >
       {releases.map((release) => (
         <Deck.Card
-          className="flex min-h-full flex-col justify-between rounded-xl border border-border bg-card p-5 text-card-foreground shadow-lg"
+          className="flex min-h-full flex-col justify-between rounded-xl bg-card p-5 text-card-foreground shadow-lg"
           key={release.version}
         >
           <span className="font-mono text-xs tracking-widest text-muted-foreground uppercase">
@@ -105,21 +105,17 @@ const DeckPanel = () => (
 
 /* Tags — controlled selector plus a row of variants. */
 
+const accessible: TagItem = { id: "accessible", label: "Accessible", variant: "secondary" };
 const tagOptions: TagItem[] = [
-  { id: "accessible", label: "Accessible", variant: "secondary" },
+  accessible,
   { id: "shadcn", label: "shadcn compatible", variant: "outline" },
   { id: "searchable", label: "Searchable", variant: "secondary" },
   { id: "keyboard", label: "Keyboard first", variant: "outline" },
   { id: "themeable", label: "Themeable", variant: "secondary" },
 ];
 
-const initialTags: TagItem[] = [
-  { id: "accessible", label: "Accessible", variant: "secondary" },
-  { id: "keyboard", label: "Keyboard first", variant: "outline" },
-];
-
 const TagsPanel = () => {
-  const [tags, setTags] = useState<TagItem[]>(initialTags);
+  const [tags, setTags] = useState<TagItem[]>([accessible]);
 
   return (
     <div className="flex flex-col gap-4">

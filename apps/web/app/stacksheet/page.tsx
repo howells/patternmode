@@ -27,13 +27,13 @@ const stacksheetApi: ApiSection[] = [
         type: "Component",
       },
       {
-        description: "Returns open, push, navigate, replace, swap, pop, and close actions.",
+        description: "Returns open, push, navigate, replace, swap, setData, pop, remove and close.",
         name: "useSheet",
         type: "Hook",
       },
       {
         description:
-          'Per-Sheet options, the last argument to open, push, replace and navigate: ariaLabel, and height ("full" or "fit"; fit sizes a bottom Sheet to its content, up to 85dvh).',
+          'Pass ariaLabel, dismissible, width or height last to open, push, replace, navigate or swap. Width sets the size of a side sheet in pixels. A bottom sheet can use "full" or "fit" up to 85dvh.',
         name: "options",
         type: "SheetPresentationOptions",
       },
@@ -57,19 +57,33 @@ const stacksheetApi: ApiSection[] = [
   },
 ];
 
-const stacksheetExample = `import { createStacksheet } from "@patternmode/stacksheet";
+const stacksheetExample = `"use client";
+
+import { createStacksheet } from "@patternmode/stacksheet";
 import "@patternmode/stacksheet/styles.css";
 
 const { StacksheetProvider, useSheet } = createStacksheet<{
   Settings: { title: string };
 }>();
 
+function Settings({ title }: { title: string }) {
+  return <h2>{title}</h2>;
+}
+
 function OpenSettings() {
   const { open } = useSheet();
   return (
-    <button onClick={() => open("Settings", "settings", { title: "Settings" })}>
+    <button type="button" onClick={() => open("Settings", "settings", { title: "Settings" })}>
       Open
     </button>
+  );
+}
+
+export function Example() {
+  return (
+    <StacksheetProvider sheets={{ Settings }}>
+      <OpenSettings />
+    </StacksheetProvider>
   );
 }`;
 
@@ -78,11 +92,12 @@ export default function StacksheetPage() {
     <PackageDocs
       api={stacksheetApi}
       plate="stage"
-      caption="Two sheets deep. The root sheet steps back; Back pops, Escape pops, Close clears the stack."
+      caption="Two sheets deep. Back or Escape returns to the last sheet. Close clears the stack."
       demo={<StacksheetDemo />}
       example={stacksheetExample}
       installLead="Create the stack once, wrap the app in its provider, then open sheets from any component."
       slug="stacksheet"
+      touchCaption="Two sheets deep. Back returns to the last sheet. Close clears the stack."
       variants={<StacksheetVariants />}
     >
       <ReferenceSection id="examples-title" title="Examples">

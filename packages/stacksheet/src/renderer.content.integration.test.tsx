@@ -36,6 +36,39 @@ describe("SheetRenderer content and dismissal", () => {
     vi.unstubAllGlobals();
   });
 
+  it.each([true, false])(
+    "keeps Escape with the last open stack (dismissible %s)",
+    async (dismissible) => {
+      const user = userEvent.setup();
+      const stage = createStacksheet<{ colour: Record<string, never> }>({ modal: false });
+      const front = createStacksheet<{ drawer: Record<string, never> }>({ dismissible });
+      render(
+        <>
+          <stage.StacksheetProvider sheets={{ colour: RootSheet }} />
+          <front.StacksheetProvider sheets={{ drawer: RootSheet }} />
+        </>,
+      );
+
+      act(() => {
+        stage.store.getState().open("colour", "demo", {});
+      });
+      act(() => {
+        front.store.getState().open("drawer", "example", {});
+      });
+      await user.keyboard("{Escape}");
+      expect(stage.store.getState().stack).toHaveLength(1);
+      expect(front.store.getState().stack).toHaveLength(dismissible ? 0 : 1);
+
+      if (!dismissible) {
+        act(() => {
+          front.store.getState().close();
+        });
+      }
+      await user.keyboard("{Escape}");
+      expect(stage.store.getState().stack).toHaveLength(0);
+    },
+  );
+
   it("pops only the Nested Sheet on Escape, then closes the Sheet Stack", async () => {
     const user = userEvent.setup();
     const { StacksheetProvider, store } = createStacksheet<{

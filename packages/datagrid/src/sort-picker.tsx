@@ -72,7 +72,12 @@ const SortRow = <TData extends RowData>({
           <ChevronDown aria-hidden="true" className="patternmode-datagrid-icon-xs" />
         </Menu.Trigger>
         <Menu.Portal>
-          <Menu.Positioner align="start" className="patternmode-datagrid-positioner" sideOffset={4}>
+          <Menu.Positioner
+            align="start"
+            className="patternmode-datagrid-positioner"
+            collisionPadding={24}
+            sideOffset={4}
+          >
             <Menu.Popup className="patternmode-datagrid-menu">
               {unused.map((candidate) => (
                 <Menu.Item
@@ -134,6 +139,14 @@ const SortRow = <TData extends RowData>({
   );
 };
 
+const SortTrigger = ({ count }: { count: number }) => (
+  <Popover.Trigger render={<ToolbarControl />}>
+    <ArrowUpDown aria-hidden="true" className="patternmode-datagrid-icon" />
+    <span className="patternmode-datagrid-sort__label">Sort</span>
+    {count === 0 ? null : <span className="patternmode-datagrid-sort__badge">{count}</span>}
+  </Popover.Trigger>
+);
+
 export interface DataGridSortProps<TData extends RowData> {
   specs: ReadonlyMap<string, FilterSpec>;
   table: DataGridTableInstance<TData>;
@@ -174,15 +187,14 @@ export const DataGridSort = <TData extends RowData>({ specs, table }: DataGridSo
 
   return (
     <Popover.Root>
-      <Popover.Trigger render={<ToolbarControl />}>
-        <ArrowUpDown aria-hidden="true" className="patternmode-datagrid-icon" />
-        Sort
-        {sorting.length === 0 ? null : (
-          <span className="patternmode-datagrid-sort__badge">{sorting.length}</span>
-        )}
-      </Popover.Trigger>
+      <SortTrigger count={sorting.length} />
       <Popover.Portal>
-        <Popover.Positioner align="end" className="patternmode-datagrid-positioner" sideOffset={6}>
+        <Popover.Positioner
+          align="end"
+          className="patternmode-datagrid-positioner"
+          collisionPadding={24}
+          sideOffset={6}
+        >
           <Popover.Popup className="patternmode-datagrid-popover patternmode-datagrid-sort__popup">
             {sorting.length === 0 ? (
               <p className="patternmode-datagrid-sort__empty">
@@ -234,6 +246,7 @@ export const DataGridSort = <TData extends RowData>({ specs, table }: DataGridSo
                   <Menu.Positioner
                     align="start"
                     className="patternmode-datagrid-positioner"
+                    collisionPadding={24}
                     sideOffset={4}
                   >
                     <Menu.Popup className="patternmode-datagrid-menu">

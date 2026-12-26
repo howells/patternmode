@@ -94,7 +94,7 @@ const ALLOWED_PREFIXES = ["font-", "shadow-", "spacing", "tw-"];
  * Custom properties injected at runtime by Base UI anchor positioning
  * (tags popover); they are never defined in CSS.
  */
-const RUNTIME_PROVIDED = new Set(["available-height", "anchor-width"]);
+const RUNTIME_PROVIDED = new Set(["available-height", "available-width", "anchor-width"]);
 
 /**
  * Documented consumer-tunable theming knobs: referenced with fallbacks in

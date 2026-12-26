@@ -6,7 +6,8 @@
 }
 
 .thumbnail-demo-card {
-  @apply m-0 flex max-w-[420px] min-w-[260px] flex-[1_1_260px] list-none flex-col rounded-xl border border-border bg-card px-5 py-2;
+  @apply m-0 flex max-w-[420px] min-w-0 flex-[1_1_292px] list-none flex-col rounded-xl border border-border bg-card px-5 py-2;
+  container-type: inline-size;
 }
 
 /* The dark panel sits a step below the page in either mode. */
@@ -15,15 +16,21 @@
 }
 
 .thumbnail-demo-row {
-  @apply type-body flex h-14 items-center gap-3.5 border-b border-border last:border-b-0;
+  @apply type-body flex min-h-14 items-center gap-3.5 border-b border-border py-2 last:border-b-0;
 }
 
 .thumbnail-demo-name {
-  @apply min-w-0 grow truncate;
+  @apply min-w-0 grow;
 }
 
 .thumbnail-demo-size {
   @apply type-row type-mono shrink-0 text-muted-foreground;
+}
+
+@container (width < 248px) {
+  .thumbnail-demo-size {
+    display: none;
+  }
 }
 
 .thumbnail-contained {

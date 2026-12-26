@@ -146,20 +146,27 @@ const channelApi: ApiSection[] = [
   },
 ];
 
-const channelExample = `import { ChannelSlider } from "@patternmode/channel";
+const channelExample = `"use client";
+
+import { useState } from "react";
+import { ChannelSlider } from "@patternmode/channel";
 import "@patternmode/channel/styles.css";
 
-<ChannelSlider
-  label="Lightness"
-  background="linear-gradient(to right, #fff, #000)"
-  size="xl"
-  value={lightness}
-  onValueChange={setLightness}
-  onValueCommitted={search}
-  getThumbColor={(value) => value < 50 ? "#000" : "#fff"}
-  labelStart="Lighter"
-  labelEnd="Darker"
-/>`;
+export function Lightness() {
+  const [lightness, setLightness] = useState(50);
+  return (
+    <ChannelSlider
+      label="Lightness"
+      background="linear-gradient(to right, #fff, #000)"
+      size="xl"
+      value={lightness}
+      onValueChange={setLightness}
+      getThumbColor={(value) => value < 50 ? "#000" : "#fff"}
+      labelStart="Lighter"
+      labelEnd="Darker"
+    />
+  );
+}`;
 
 export default function ChannelPage() {
   return (

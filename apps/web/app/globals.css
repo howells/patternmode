@@ -106,15 +106,12 @@ a {
   }
 }
 
-button {
-  font: inherit;
-}
-
 /* The site doesn't load Preflight, so a button would keep the browser's
    bevelled border and grey fill. Cleared in `base`, so a package's own
    button styles in `components` still win. */
 @layer base {
   button {
+    font: inherit;
     border: 0 solid;
     background-color: transparent;
   }

@@ -20,7 +20,11 @@ import "@patternmode/thumbnail/styles.css";
 ```
 
 The rules live in `@layer components`, so your own utilities override them.
-The published `styles.css` is compiled and needs no Tailwind.
+The published `styles.css` is compiled and needs no Tailwind. For a Tailwind CSS v4 project, you can also install the source from the registry.
+
+```sh
+npx shadcn add https://patternmode.com/r/thumbnail.json
+```
 
 ## What it already handles
 

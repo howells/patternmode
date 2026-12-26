@@ -8,7 +8,7 @@ import { RemoveScroll } from "react-remove-scroll";
 import type { StoreApi } from "zustand";
 import { useStore } from "zustand";
 import { useResolvedSide } from "./media";
-import { useBodyScale, useKeyboardInset } from "./renderer-effects";
+import { useBodyScale, useForegroundStack, useKeyboardInset } from "./renderer-effects";
 import { resolveClassNames } from "./renderer-helpers";
 import { SheetPanel } from "./sheet-panel";
 import { isComponent } from "./Store/store-args";
@@ -225,8 +225,14 @@ const useDismissalEffects = ({
   /** Current number of open Sheets; each close consumes a CloseWatcher, so depth changes arm a fresh one. */
   stackDepth: number;
 }) => {
+  const acceptsDismissal = config.closeOnEscape && dismissible;
+  const foreground = useForegroundStack(
+    isOpen && (config.modal || acceptsDismissal),
+    config.modal,
+    onDismiss,
+  );
+  const canDismiss = foreground && acceptsDismissal;
   useEffect(() => {
-    const shouldListen = isOpen && config.closeOnEscape && dismissible;
     const handleKeyDown = (e: KeyboardEvent) => {
       // An inner layer (popover, select, menu) already consumed this Escape —
       // don't also pop the sheet.
@@ -236,30 +242,25 @@ const useDismissalEffects = ({
       e.preventDefault();
       onDismiss();
     };
-    if (shouldListen) {
+    if (canDismiss) {
       document.addEventListener("keydown", handleKeyDown);
     }
     return () => {
-      if (shouldListen) {
+      if (canDismiss) {
         document.removeEventListener("keydown", handleKeyDown);
       }
     };
-  }, [isOpen, config.closeOnEscape, dismissible, onDismiss]);
+  }, [canDismiss, onDismiss]);
   useEffect(() => {
     const CloseWatcherConstructor = globalThis.CloseWatcher;
     // CloseWatcher cannot distinguish Escape from other close requests (e.g.
     // the Android back gesture), so gating on `closeOnEscape` conservatively
     // disables back-gesture dismissal too when Escape dismissal is turned off.
-    const shouldListen =
-      stackDepth > 0 &&
-      config.closeOnEscape &&
-      dismissible &&
-      CloseWatcherConstructor !== undefined;
     let watcher: InstanceType<NonNullable<typeof CloseWatcherConstructor>> | undefined;
     const handleClose = () => {
       onDismiss();
     };
-    if (shouldListen) {
+    if (stackDepth > 0 && canDismiss && CloseWatcherConstructor !== undefined) {
       watcher = new CloseWatcherConstructor();
       watcher.addEventListener("close", handleClose);
     }
@@ -269,7 +270,7 @@ const useDismissalEffects = ({
         watcher.destroy();
       }
     };
-  }, [stackDepth, config.closeOnEscape, dismissible, onDismiss]);
+  }, [stackDepth, canDismiss, onDismiss]);
 };
 
 /**

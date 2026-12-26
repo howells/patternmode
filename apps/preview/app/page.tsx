@@ -52,8 +52,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-/** Entries the registry sync vendored into a directory of this app. */
-const countVendored = (dir: string) => readdirSync(path.join(process.cwd(), dir)).length;
+/** Literal paths keep Next's file tracing within the two synced directories. */
+const componentCount = readdirSync(path.join(process.cwd(), "components/patternmode")).length;
+const libCount = readdirSync(path.join(process.cwd(), "lib/patternmode")).length;
 
 const buttonVariants = ["default", "secondary", "outline", "ghost", "destructive", "link"] as const;
 
@@ -69,7 +70,7 @@ const Section = ({ children, eyebrow }: { children: ReactNode; eyebrow: string }
 );
 
 const Field = ({ children, label }: { children: ReactNode; label: string }) => (
-  <label className="flex flex-col gap-2 text-[13px] font-normal leading-[18px]">
+  <label className="flex flex-col gap-2 preview-control font-normal">
     {label}
     {children}
   </label>
@@ -88,19 +89,270 @@ const RoleSelect = () => (
   </Select>
 );
 
+const ProjectTabs = () => (
+  <Tabs defaultValue="overview">
+    <TabsList>
+      <TabsTrigger className="max-[360px]:px-1" value="overview">
+        Overview
+      </TabsTrigger>
+      <TabsTrigger className="max-[360px]:px-1" value="activity">
+        Activity
+      </TabsTrigger>
+      <TabsTrigger className="max-[360px]:px-1" value="members">
+        Members
+      </TabsTrigger>
+    </TabsList>
+    <TabsContent className="pt-4 text-sm text-muted-foreground" value="overview">
+      A design system distributed as a shadcn registry, vendored into consumers.
+    </TabsContent>
+    <TabsContent className="pt-4 text-sm text-muted-foreground" value="activity">
+      Registry rebuilt and re-synced on the last preview build.
+    </TabsContent>
+    <TabsContent className="pt-4 text-sm text-muted-foreground" value="members">
+      Three maintainers with publish access to the registry.
+    </TabsContent>
+  </Tabs>
+);
+
+const SampleHeader = ({ children, title }: { children: ReactNode; title: string }) => (
+  <CardHeader>
+    <CardTitle className="text-sm font-normal leading-normal">{title}</CardTitle>
+    <CardDescription className="leading-normal">{children}</CardDescription>
+  </CardHeader>
+);
+
+const Controls = () => (
+  <Section eyebrow="controls">
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <Card>
+        <SampleHeader title="Buttons">Every variant and size, one shared token set.</SampleHeader>
+        <CardContent className="flex flex-col gap-5">
+          <div className="flex flex-wrap gap-2">
+            {buttonVariants.map((variant) => (
+              <Button className="preview-control font-normal" key={variant} variant={variant}>
+                {variant.charAt(0).toUpperCase() + variant.slice(1)}
+              </Button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button className="preview-control font-normal" size="sm">
+              Small
+            </Button>
+            <Button className="preview-control font-normal" size="default">
+              Default
+            </Button>
+            <Button className="preview-control font-normal" size="lg">
+              Large
+            </Button>
+            <Button
+              className="preview-control font-normal"
+              aria-label="Expand"
+              size="icon"
+              variant="outline"
+            >
+              <ChevronDown aria-hidden />
+            </Button>
+            <Button className="preview-control font-normal" disabled>
+              Disabled
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <SampleHeader title="Workspace settings">
+          Inputs, select, switch, and checkbox.
+        </SampleHeader>
+        <CardContent className="flex flex-col gap-5">
+          <Field label="Workspace name">
+            <Input defaultValue="Patternmode" name="workspace" />
+          </Field>
+          <Field label="Default role">
+            <RoleSelect />
+          </Field>
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium">Weekly digest</span>
+            <Switch defaultChecked />
+          </div>
+          <label
+            className="flex items-center gap-2 text-sm text-muted-foreground"
+            htmlFor="notify-breaking-changes"
+          >
+            <Checkbox defaultChecked id="notify-breaking-changes" /> Notify me about breaking
+            changes
+          </label>
+        </CardContent>
+      </Card>
+    </div>
+  </Section>
+);
+
+const Surfaces = () => (
+  <Section eyebrow="surfaces">
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <Card>
+        <SampleHeader title="Registry status">
+          Resynced from the local registry on every build.
+        </SampleHeader>
+        <CardContent className="grid grid-cols-2 gap-4">
+          {[
+            { label: "Components", value: componentCount },
+            { label: "Libs", value: libCount },
+          ].map((stat) => (
+            <div className="flex flex-col gap-1" key={stat.label}>
+              <span className="text-xl font-normal leading-7">{stat.value}</span>
+              <span className="text-xs font-normal leading-4 text-muted-foreground">
+                {stat.label}
+              </span>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <SampleHeader title="Project">Tabbed detail surface.</SampleHeader>
+        <CardContent>
+          <ProjectTabs />
+        </CardContent>
+      </Card>
+    </div>
+  </Section>
+);
+
+const Overlays = () => (
+  <Section eyebrow="overlays">
+    <div className="flex flex-wrap gap-3">
+      <Dialog>
+        <DialogTrigger asChild>
+          <Button className="preview-control font-normal">Invite team</Button>
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="text-sm font-normal leading-normal">
+              Invite a teammate
+            </DialogTitle>
+            <DialogDescription>
+              Send an invitation to collaborate on this workspace.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-4 py-2">
+            <Field label="Email address">
+              <Input name="email" placeholder="teammate@example.com" type="email" />
+            </Field>
+            <Field label="Role">
+              <RoleSelect />
+            </Field>
+          </div>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button className="preview-control font-normal" variant="outline">
+                Cancel
+              </Button>
+            </DialogClose>
+            <DialogClose asChild>
+              <Button className="preview-control font-normal">Send invite</Button>
+            </DialogClose>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button className="preview-control font-normal" variant="outline">
+            Account
+            <ChevronDown aria-hidden />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          <DropdownMenuLabel>My account</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem>Profile</DropdownMenuItem>
+          <DropdownMenuItem>Billing</DropdownMenuItem>
+          <DropdownMenuItem>Settings</DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive">Log out</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  </Section>
+);
+
+const Feedback = () => (
+  <Section eyebrow="feedback">
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <Card>
+        <SampleHeader title="Badges">Status tokens across variants.</SampleHeader>
+        <CardContent className="flex flex-wrap gap-2">
+          <Badge>Stable</Badge>
+          <Badge variant="secondary">Preview</Badge>
+          <Badge variant="outline">Draft</Badge>
+          <Badge variant="destructive">Deprecated</Badge>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <SampleHeader title="Loading">Skeleton placeholders.</SampleHeader>
+        <CardContent className="flex items-center gap-4">
+          <Skeleton className="size-12 rounded-full" />
+          <div className="flex flex-1 flex-col gap-2">
+            <Skeleton className="h-4 w-2/3" />
+            <Skeleton className="h-4 w-1/2" />
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  </Section>
+);
+
+const PatternmodeComponents = () => (
+  <Section eyebrow="patternmode">
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <Card>
+        <SampleHeader title="Swatch">Finish picker and weighted distribution.</SampleHeader>
+        <CardContent>
+          <SwatchPanel />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <SampleHeader title="Deck">Cyclic card stack with drag and keyboard.</SampleHeader>
+        <CardContent>
+          <DeckPanel />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <SampleHeader title="Tags">Command-driven tag selector.</SampleHeader>
+        <CardContent>
+          <TagsPanel />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <SampleHeader title="StackSheet">Typed, nestable sheet stack.</SampleHeader>
+        <CardFooter>
+          <StackSheetPanel />
+        </CardFooter>
+      </Card>
+    </div>
+  </Section>
+);
+
 export default function Home() {
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-3">
-          <span className="text-[13px] leading-[18px]">patternmode</span>
+          <span className="preview-control">patternmode</span>
           <ThemeToggle />
         </div>
       </header>
 
       <main className="mx-auto max-w-5xl px-6 pb-24">
         <section className="flex flex-col items-start gap-4 py-16">
-          <h1 className="text-sm font-normal leading-[1.5] tracking-normal">Patternmode preview</h1>
+          <h1 className="text-sm font-normal leading-normal tracking-normal">
+            Patternmode preview
+          </h1>
           <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
             Stock shadcn components and vendored patternmode components under{" "}
             <span className="text-foreground">@patternmode/theme</span>.
@@ -110,275 +362,15 @@ export default function Home() {
           </code>
         </section>
 
-        <Section eyebrow="controls">
-          <div className="grid gap-6 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm font-normal leading-[1.5]">Buttons</CardTitle>
-                <CardDescription className="leading-[1.5]">
-                  Every variant and size, one shared token set.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-5">
-                <div className="flex flex-wrap gap-2">
-                  {buttonVariants.map((variant) => (
-                    <Button
-                      className="text-[13px] font-normal leading-[18px]"
-                      key={variant}
-                      variant={variant}
-                    >
-                      {variant.charAt(0).toUpperCase() + variant.slice(1)}
-                    </Button>
-                  ))}
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button className="text-[13px] font-normal leading-[18px]" size="sm">
-                    Small
-                  </Button>
-                  <Button className="text-[13px] font-normal leading-[18px]" size="default">
-                    Default
-                  </Button>
-                  <Button className="text-[13px] font-normal leading-[18px]" size="lg">
-                    Large
-                  </Button>
-                  <Button
-                    className="text-[13px] font-normal leading-[18px]"
-                    aria-label="Expand"
-                    size="icon"
-                    variant="outline"
-                  >
-                    <ChevronDown aria-hidden />
-                  </Button>
-                  <Button className="text-[13px] font-normal leading-[18px]" disabled>
-                    Disabled
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+        <Controls />
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm font-normal leading-[1.5]">
-                  Workspace settings
-                </CardTitle>
-                <CardDescription className="leading-[1.5]">
-                  Inputs, select, switch, and checkbox.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-5">
-                <Field label="Workspace name">
-                  <Input defaultValue="Patternmode" name="workspace" />
-                </Field>
-                <Field label="Default role">
-                  <RoleSelect />
-                </Field>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">Weekly digest</span>
-                  <Switch defaultChecked />
-                </div>
-                <label
-                  className="flex items-center gap-2 text-sm text-muted-foreground"
-                  htmlFor="notify-breaking-changes"
-                >
-                  <Checkbox defaultChecked id="notify-breaking-changes" /> Notify me about breaking
-                  changes
-                </label>
-              </CardContent>
-            </Card>
-          </div>
-        </Section>
+        <Surfaces />
 
-        <Section eyebrow="surfaces">
-          <div className="grid gap-6 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm font-normal leading-[1.5]">Registry status</CardTitle>
-                <CardDescription className="leading-[1.5]">
-                  Resynced from the local registry on every build.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="grid grid-cols-2 gap-4">
-                {[
-                  { label: "Components", value: countVendored("components/patternmode") },
-                  { label: "Libs", value: countVendored("lib/patternmode") },
-                ].map((stat) => (
-                  <div className="flex flex-col gap-1" key={stat.label}>
-                    <span className="text-xl font-normal leading-7">{stat.value}</span>
-                    <span className="text-xs font-normal leading-4 text-muted-foreground">
-                      {stat.label}
-                    </span>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
+        <Overlays />
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm font-normal leading-[1.5]">Project</CardTitle>
-                <CardDescription className="leading-[1.5]">Tabbed detail surface.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Tabs defaultValue="overview">
-                  <TabsList>
-                    <TabsTrigger value="overview">Overview</TabsTrigger>
-                    <TabsTrigger value="activity">Activity</TabsTrigger>
-                    <TabsTrigger value="members">Members</TabsTrigger>
-                  </TabsList>
-                  <TabsContent className="pt-4 text-sm text-muted-foreground" value="overview">
-                    A design system distributed as a shadcn registry, vendored into consumers.
-                  </TabsContent>
-                  <TabsContent className="pt-4 text-sm text-muted-foreground" value="activity">
-                    Registry rebuilt and re-synced on the last preview build.
-                  </TabsContent>
-                  <TabsContent className="pt-4 text-sm text-muted-foreground" value="members">
-                    Three maintainers with publish access to the registry.
-                  </TabsContent>
-                </Tabs>
-              </CardContent>
-            </Card>
-          </div>
-        </Section>
+        <Feedback />
 
-        <Section eyebrow="overlays">
-          <div className="flex flex-wrap gap-3">
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button className="text-[13px] font-normal leading-[18px]">Invite team</Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle className="text-sm font-normal leading-[1.5]">
-                    Invite a teammate
-                  </DialogTitle>
-                  <DialogDescription>
-                    Send an invitation to collaborate on this workspace.
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="flex flex-col gap-4 py-2">
-                  <Field label="Email address">
-                    <Input name="email" placeholder="teammate@example.com" type="email" />
-                  </Field>
-                  <Field label="Role">
-                    <RoleSelect />
-                  </Field>
-                </div>
-                <DialogFooter>
-                  <DialogClose asChild>
-                    <Button className="text-[13px] font-normal leading-[18px]" variant="outline">
-                      Cancel
-                    </Button>
-                  </DialogClose>
-                  <DialogClose asChild>
-                    <Button className="text-[13px] font-normal leading-[18px]">Send invite</Button>
-                  </DialogClose>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button className="text-[13px] font-normal leading-[18px]" variant="outline">
-                  Account
-                  <ChevronDown aria-hidden />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start">
-                <DropdownMenuLabel>My account</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem>Profile</DropdownMenuItem>
-                <DropdownMenuItem>Billing</DropdownMenuItem>
-                <DropdownMenuItem>Settings</DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem variant="destructive">Log out</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </Section>
-
-        <Section eyebrow="feedback">
-          <div className="grid gap-6 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm font-normal leading-[1.5]">Badges</CardTitle>
-                <CardDescription className="leading-[1.5]">
-                  Status tokens across variants.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-wrap gap-2">
-                <Badge>Stable</Badge>
-                <Badge variant="secondary">Preview</Badge>
-                <Badge variant="outline">Draft</Badge>
-                <Badge variant="destructive">Deprecated</Badge>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm font-normal leading-[1.5]">Loading</CardTitle>
-                <CardDescription className="leading-[1.5]">Skeleton placeholders.</CardDescription>
-              </CardHeader>
-              <CardContent className="flex items-center gap-4">
-                <Skeleton className="size-12 rounded-full" />
-                <div className="flex flex-1 flex-col gap-2">
-                  <Skeleton className="h-4 w-2/3" />
-                  <Skeleton className="h-4 w-1/2" />
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </Section>
-
-        <Section eyebrow="patternmode">
-          <div className="grid gap-6 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm font-normal leading-[1.5]">Swatch</CardTitle>
-                <CardDescription className="leading-[1.5]">
-                  Finish picker and weighted distribution.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <SwatchPanel />
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm font-normal leading-[1.5]">Deck</CardTitle>
-                <CardDescription className="leading-[1.5]">
-                  Cyclic card stack with drag and keyboard.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <DeckPanel />
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm font-normal leading-[1.5]">Tags</CardTitle>
-                <CardDescription className="leading-[1.5]">
-                  Command-driven tag selector.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <TagsPanel />
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm font-normal leading-[1.5]">StackSheet</CardTitle>
-                <CardDescription className="leading-[1.5]">
-                  Typed, nestable sheet stack.
-                </CardDescription>
-              </CardHeader>
-              <CardFooter>
-                <StackSheetPanel />
-              </CardFooter>
-            </Card>
-          </div>
-        </Section>
+        <PatternmodeComponents />
       </main>
     </>
   );

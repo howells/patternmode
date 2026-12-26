@@ -139,19 +139,25 @@ export const ChannelVariants = () => (
 );
 
 /**
- * The size scale, for the reference column: each channel exactly as tall as
- * the Swatch above it, at every step.
+ * The size scale, for the reference column: each channel as tall as the Swatch
+ * of the same size, at every step.
  */
 export const ChannelSizes = () => (
   <VariantsBlock
     id="channel-sizes-title"
-    lead="Each channel is exactly as tall as its neighbouring Swatch. Width remains flexible."
+    lead="Each channel is as tall as the Swatch of the same size. Width is up to you."
+    listClassName="channel-demo-sizes"
     title="The Swatch size scale"
   >
     {PATTERNMODE_EXTENDED_SIZES.map((size) => (
       <li className="channel-demo-size-row" key={size}>
         <code>{size}</code>
-        <Swatch aria-label={`${size} Swatch`} color="#b6a180" size={size} />
+        <Swatch
+          aria-label={`${size} Swatch`}
+          className="channel-demo-size-swatch"
+          color="#b6a180"
+          size={size}
+        />
         <ChannelSlider
           background={WHITE_TO_BLACK}
           defaultValue={45}

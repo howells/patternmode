@@ -159,6 +159,15 @@ const writeBatchToAddress = (
   );
 };
 
+const initialGridState = (options: GridViewStateOptions): ManagedGridState => ({
+  columnFilters: options.defaultColumnFilters,
+  columnOrder: [],
+  columnVisibility: {},
+  globalFilter: "",
+  pagination: { pageIndex: 0, pageSize: Math.min(options.initialPageSize, options.maxPageSize) },
+  sorting: options.defaultSorting,
+});
+
 /**
  * Manages the grid's view state (either local or URL-backed). Supports atomic
  * multi-key patches and batches synchronous setters fired in the same event
@@ -172,17 +181,7 @@ export const useGridViewState = (options: GridViewStateOptions) => {
   const isLocal = address === null;
   const urlParams = address?.params ?? EMPTY_GRID_PARAMS;
 
-  const [local, setLocal] = useState<ManagedGridState>(() => ({
-    columnFilters: defaultColumnFilters,
-    columnOrder: [],
-    columnVisibility: {},
-    globalFilter: "",
-    pagination: {
-      pageIndex: 0,
-      pageSize: Math.min(initialPageSize, maxPageSize),
-    },
-    sorting: defaultSorting,
-  }));
+  const [local, setLocal] = useState(() => initialGridState(options));
 
   const url = useParsedUrlState({
     defaultColumnFilters,
@@ -257,23 +256,31 @@ export const useGridViewState = (options: GridViewStateOptions) => {
     writeBatchToAddress(options, nextState, nextUrlVisibility, commitOptions.history ?? "replace");
   };
 
+  const currentState = () => {
+    const batch = batchRef.current;
+    return batch !== null && batch.renderState === state ? batch.state : state;
+  };
+
   const commitKey = <K extends keyof ManagedGridState>(
     key: K,
     updater: Updater<ManagedGridState[K]>,
     commitOptions: { history?: "push" | "replace"; isQueryKey: boolean; resetsPage?: boolean },
   ) => {
-    const existing = batchRef.current;
-    const currentVal =
-      existing !== null && existing.renderState === state ? existing.state[key] : state[key];
-
-    commitPatch({ [key]: functionalUpdate(updater, currentVal) }, commitOptions);
+    commitPatch({ [key]: functionalUpdate(updater, currentState()[key]) }, commitOptions);
   };
 
   return {
     commitPatch,
     handlers: {
       onColumnFiltersChange: (u: Updater<ColumnFiltersState>) => {
-        commitKey("columnFilters", u, { isQueryKey: true, resetsPage: true });
+        // A closing editor prunes incomplete filters after the final keystroke.
+        // TanStack returns a new array even when every filter survived.
+        const current = currentState().columnFilters;
+        const next = functionalUpdate(u, current);
+        if (next.length === current.length && next.every((filter, i) => filter === current[i])) {
+          return;
+        }
+        commitPatch({ columnFilters: next }, { isQueryKey: true, resetsPage: true });
       },
       onColumnOrderChange: (u: Updater<ColumnOrderState>) => {
         commitKey("columnOrder", u, { isQueryKey: false });

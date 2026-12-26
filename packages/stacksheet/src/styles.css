@@ -47,17 +47,17 @@
      and without it the button falls back to the UA color — iOS Safari's
      system blue. */
   .patternmode-stacksheet__bottom-handle {
-    @apply absolute inset-x-0 z-10 flex w-full cursor-grab touch-none items-center justify-center border-none bg-transparent text-inherit select-none [-webkit-touch-callout:none] active:cursor-grabbing;
+    @apply absolute inset-x-14 z-10 flex h-6 w-[calc(100%-7rem)] cursor-grab touch-none justify-center border-none bg-transparent p-0 text-inherit select-none [-webkit-touch-callout:none] active:cursor-grabbing;
   }
 
   /* `inside` tucks the pill just below the top edge; `outside` floats it
      above the sheet on the backdrop. */
   .patternmode-stacksheet__bottom-handle[data-stacksheet-handle-position="inside"] {
-    @apply top-0 pt-2.5 pb-2;
+    @apply top-0 items-start pt-2.5;
   }
 
   .patternmode-stacksheet__bottom-handle[data-stacksheet-handle-position="outside"] {
-    @apply bottom-full pt-1 pb-2;
+    @apply bottom-full items-end pb-2;
   }
 
   .patternmode-stacksheet__bottom-handle-pill {

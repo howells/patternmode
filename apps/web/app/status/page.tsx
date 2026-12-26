@@ -72,8 +72,14 @@ const statusApi: ApiSection[] = [
 const statusExample = `import { StatusMark } from "@patternmode/status";
 import "@patternmode/status/styles.css";
 
-<StatusMark value={75} label="Almost complete" color="#315c4b" trackColor="#edeae2" />
-<StatusMark status="null" label="Not measured yet" />`;
+export function Example() {
+  return (
+    <>
+      <StatusMark value={75} label="Almost complete" color="#315c4b" trackColor="#edeae2" />
+      <StatusMark status="null" label="Not measured yet" />
+    </>
+  );
+}`;
 
 export default function StatusPage() {
   return (

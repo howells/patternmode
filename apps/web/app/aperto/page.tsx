@@ -69,7 +69,9 @@ const apertoApi: ApiSection[] = [
   },
 ];
 
-const apertoExample = `import { Aperto, type ApertoMediaItem } from "@patternmode/aperto";
+const apertoExample = `"use client";
+
+import { Aperto, type ApertoMediaItem } from "@patternmode/aperto";
 import "@patternmode/aperto/styles.css";
 
 const media: ApertoMediaItem[] = [
@@ -95,6 +97,7 @@ export default function ApertoPage() {
       example={apertoExample}
       installLead="Pass the media once to the group. Each thumbnail only needs its index."
       slug="aperto"
+      touchCaption="Tap a photograph to open it. Swipe through the set. Drag down to close."
       variants={<ApertoVariants />}
     />
   );

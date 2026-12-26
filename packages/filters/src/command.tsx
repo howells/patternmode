@@ -123,7 +123,19 @@ export const FilterCommandEmpty = ({
 
 export const FilterCommandItem = ({
   className,
+  onPointerDownCapture,
   ...props
 }: Omit<ComponentProps<typeof Autocomplete.Item>, "className"> & { className?: string }) => (
-  <Autocomplete.Item className={cn("patternmode-filter-command__item", className)} {...props} />
+  <Autocomplete.Item
+    className={cn("patternmode-filter-command__item", className)}
+    onPointerDownCapture={(event) => {
+      onPointerDownCapture?.(event);
+      // Cancelling a touch pointerdown loses the click in WebKit. Base UI
+      // still keeps focus on the input on mousedown.
+      if (event.pointerType === "touch") {
+        event.preventBaseUIHandler();
+      }
+    }}
+    {...props}
+  />
 );

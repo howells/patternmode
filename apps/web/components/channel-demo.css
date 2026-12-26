@@ -21,10 +21,30 @@
   @apply flex items-center gap-2 type-row type-mono text-muted-foreground;
 }
 
-/* The size scale: swatch and channel side by side at their true heights. The
-   swatch keeps its own width; the channel takes the rest of the column. */
+/* The size scale: one column of rows, swatch and channel side by side at their
+   true heights. Fixed label and swatch columns line up from row to row. Both
+   classes outrank the frame's .variant-cells grid whatever the load order. */
+.variant-cells.channel-demo-sizes {
+  @apply w-full max-w-[640px] gap-4 [grid-template-columns:minmax(0,1fr)];
+}
+
 .channel-demo-size-row {
-  @apply grid items-center gap-3 [grid-template-columns:2.5rem_auto_minmax(0,1fr)];
+  @apply grid items-center gap-3 [grid-template-columns:2.5rem_6rem_minmax(0,1fr)];
+}
+
+.channel-demo-size-swatch {
+  @apply justify-self-center;
+}
+
+/* A narrow phone needs the whole width for the largest channel. */
+@media (width < 480px) {
+  .channel-demo-size-row {
+    @apply [grid-template-columns:2.5rem_minmax(0,1fr)];
+  }
+
+  .channel-demo-size-row > .channel-demo-size-swatch {
+    @apply hidden;
+  }
 }
 
 .channel-demo-size-row code {

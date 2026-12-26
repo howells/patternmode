@@ -440,16 +440,17 @@ export const catalogue: CatalogueEntry[] = [
   },
   {
     access: {
-      intro: "Keyboard-first filtering without leaving the bar.",
+      intro: "The / and F shortcuts pause while you type or work in another dialog.",
       rows: [
-        { description: "Jumps straight to SearchField from anywhere on the page.", name: "/" },
+        { description: "Moves focus to search.", name: "/" },
         { description: "Opens AddFilter to pick a field and start a rule.", name: "F" },
         {
           description: "Move through fields or options inside any filter popover.",
           name: "ArrowUp, ArrowDown",
         },
         {
-          description: "Commits the highlighted option or closes search focus.",
+          description:
+            "Enter applies the search or selects the highlighted option. Escape leaves search or closes the picker.",
           name: "Enter, Escape",
         },
       ],

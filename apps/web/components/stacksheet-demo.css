@@ -3,7 +3,9 @@
 /* ══ Hero: the Orders page with a live sheet stack on the plate ═════════════
    The stage fills the plate; the stack renders into SheetStage's container. */
 .plate-stage {
-  @apply absolute inset-0;
+  @apply absolute inset-0 overflow-clip;
+  /* The plate's corners, so the scrim can't square them off. */
+  border-radius: 12px;
 }
 
 .plate-orders {
@@ -105,7 +107,7 @@
 }
 
 .plate-actions button {
-  @apply type-body h-9 cursor-pointer rounded-lg border border-[color:var(--border)] bg-transparent px-3.5 text-[color:var(--foreground)];
+  @apply type-body h-9 cursor-pointer whitespace-nowrap rounded-lg border border-[color:var(--border)] bg-transparent px-3.5 text-[color:var(--foreground)];
 }
 
 .plate-actions button:first-child {
@@ -114,6 +116,22 @@
 
 .plate-actions button:focus-visible {
   @apply outline-2 outline-offset-2 outline-[color:var(--ring)];
+}
+
+@media (pointer: coarse) {
+  .plate-actions button {
+    @apply h-11;
+  }
+}
+
+@media (width < 360px) {
+  .plate-colour {
+    @apply p-4;
+  }
+
+  .plate-actions button {
+    @apply px-3;
+  }
 }
 
 /* Short plates (a phone, or 1280 by 720) shorten the colour field so both
@@ -202,11 +220,21 @@
 }
 
 .sheet-action-row button {
-  @apply min-h-[34px] cursor-pointer rounded-[7px] border border-[color:var(--foreground)] bg-[var(--foreground)] px-3 text-[13px] text-white transition-[background,border-color,color] duration-[140ms];
+  @apply min-h-[34px] cursor-pointer rounded-[7px] border border-[color:var(--foreground)] bg-[var(--foreground)] px-3 text-[13px] text-[color:var(--background)] transition-[background,border-color,color] duration-[140ms];
 }
 
 .sheet-action-row button + button {
   @apply border-[color:var(--border)] bg-transparent text-[color:var(--foreground)];
+}
+
+.sheet-action-row button:disabled {
+  @apply pointer-events-none opacity-50;
+}
+
+@media (pointer: coarse) {
+  .sheet-action-row button {
+    @apply min-h-11;
+  }
 }
 
 .stacksheet-backdrop {
@@ -305,6 +333,6 @@
   .sheet-action-row button:first-child:hover {
     background: var(--ring);
     border-color: var(--ring);
-    color: white;
+    color: var(--background);
   }
 }

@@ -28,6 +28,7 @@ export const PackageDocs = ({
   installLead,
   plate,
   slug,
+  touchCaption,
   variants,
 }: {
   api: ApiSection[];
@@ -40,17 +41,27 @@ export const PackageDocs = ({
   example: string;
   /** One line on how the component is meant to be held. */
   installLead: string;
-  plate?: "fit" | "stage";
+  plate?: "fit" | "flush" | "stage";
   slug: string;
+  touchCaption?: string;
   /** The first block in the reference: states and variants, or what the component does. */
   variants?: ReactNode;
 }) => {
   const { packageName } = findEntry(slug);
   const peers = readPackageFacts(packageName).needs.filter((name) => !HOST_PEERS.has(name));
-  const command = ["npm i", packageName, ...peers].join(" ");
+  // The grid example imports the Filters stylesheet directly, so it must
+  // resolve from the app even with an isolated dependency layout.
+  const styles = slug === "datagrid" ? ["@patternmode/filters"] : [];
+  const command = ["npm i", packageName, ...styles, ...peers].join(" ");
 
   return (
-    <ComponentFrame caption={caption} demo={demo} plate={plate} slug={slug}>
+    <ComponentFrame
+      caption={caption}
+      demo={demo}
+      plate={plate}
+      slug={slug}
+      touchCaption={touchCaption}
+    >
       {variants}
       <InstallBlock command={command} example={example} lead={installLead} />
       <ReferenceSection

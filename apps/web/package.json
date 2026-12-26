@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/copy-registry.mjs && node scripts/write-theme-tokens.mjs && next build",
+    "check-demos": "node scripts/check-demos.ts",
     "dev": "node scripts/copy-registry.mjs && node scripts/write-theme-tokens.mjs && next dev",
     "lint": "howells-check .",
     "lint:fix": "howells-fix .",

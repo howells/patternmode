@@ -27,7 +27,7 @@ const trimText = (text: string): string => text.trim();
 /**
  * A list's search field. It keeps its own text while typing and hands it on
  * after a pause, so URL or server queries update once per search, not per key.
- * "/" jumps to it from anywhere on the page.
+ * Press "/" outside a field to focus search in the active scope.
  */
 export const SearchField = ({
   className,

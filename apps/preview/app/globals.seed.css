@@ -2,3 +2,53 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  /* These surfaces already get a hairline from the theme’s shadow. */
+  [data-slot="card"],
+  [data-slot="select-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="dropdown-menu-sub-content"],
+  [data-slot="dialog-content"] {
+    border-color: transparent;
+  }
+}
+
+/* Stock controls use their own border. Keep the keyboard ring separate. */
+[data-slot="button"][data-variant="outline"],
+[data-slot="input"],
+[data-slot="select-trigger"],
+[data-slot="checkbox"],
+.dark [data-slot="tabs-trigger"][data-state="active"] {
+  @apply shadow-none;
+  border-width: var(--hairline);
+}
+
+:is(
+  [data-slot="button"],
+  [data-slot="input"],
+  [data-slot="select-trigger"],
+  [data-slot="checkbox"],
+  [data-slot="tabs-trigger"]
+):focus-visible {
+  @apply ring-2;
+}
+
+/* The preview uses the same control size across the stock button variants. */
+.preview-control {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* Keep the remove buttons in view, as in the public Tags demo. */
+.patternmode-tag-selector__scroll-content {
+  @apply w-full min-w-0 flex-wrap;
+}
+
+.patternmode-tag-selector__selected-item {
+  @apply max-w-full;
+}

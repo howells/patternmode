@@ -129,7 +129,10 @@ const tagsApi: ApiSection[] = [
   },
 ];
 
-const tagsExample = `import { TagSelector } from "@patternmode/tags";
+const tagsExample = `"use client";
+
+import { useState } from "react";
+import { TagSelector } from "@patternmode/tags";
 import type { TagItem } from "@patternmode/tags";
 import "@patternmode/tags/styles.css";
 

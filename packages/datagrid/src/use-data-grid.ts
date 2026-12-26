@@ -384,6 +384,7 @@ export const useDataGrid = <TData extends RowData>(
     options.paging ??
     (config.manualPagination ||
       options.data.length > config.initialPageSize ||
+      options.data.length > state.pagination.pageSize ||
       state.pagination.pageIndex > 0);
   const mergedVisibility = useMemo(
     () => ({ ...state.columnVisibility, ...flags.filterOnly }),

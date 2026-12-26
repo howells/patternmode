@@ -4,7 +4,7 @@ import { act, renderHook } from "@testing-library/react";
 import { Activity } from "react";
 import type { ActivityProps, ReactNode } from "react";
 import { animate } from "motion/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, assert, describe, expect, it, vi } from "vitest";
 
 import { resolveConfig } from "../config";
 import { createStackMotion } from "../stack-motion";
@@ -135,6 +135,33 @@ describe("usePanelMotion under reduced motion", () => {
     // Covered: the drag ends and the Panel jumps to rest without travelling.
     update({ dragEnabled: false, stack });
     expect(release).toHaveBeenCalledOnce();
+  });
+
+  it("fades in place when closed mid-rebound, even if reduced motion is then switched off", async () => {
+    const stack = createStackMotion();
+    stack.setStepped(true);
+    const glide = vi.spyOn(stack, "glide");
+    const { hook, safeToRemove, update } = renderPanel({ dragEnabled: true, stack });
+    await sleep(FADE_SETTLED_MS);
+
+    act(() => {
+      const { dragTarget } = hook.result.current;
+      dragTarget.begin();
+      dragTarget.move(160);
+      dragTarget.end({ kind: "rest" }, 0);
+    });
+    const entry = glide.mock.calls[0]?.[0];
+    assert.isDefined(entry);
+    expect(stack.isGliding(entry)).toBe(true);
+    update({ isPresent: false });
+    const position = entry.travel.get();
+    stack.setStepped(false);
+    update({ isPresent: false, reduced: false });
+    expect(stack.isGliding(entry)).toBe(false);
+    await sleep(FADE_SETTLED_MS);
+    expect(entry.travel.get()).toBe(position);
+    expect(stack.backdrop.get()).toBe(0);
+    expect(safeToRemove).toHaveBeenCalledOnce();
   });
 
   it("finishes a fade in that was hidden for longer than the fade", async () => {

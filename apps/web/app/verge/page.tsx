@@ -50,30 +50,54 @@ const vergeApi: ApiSection[] = [
   },
 ];
 
-const vergeExample = `import { Verge } from "@patternmode/verge";
+const vergeExample = `"use client";
+
+import { Verge } from "@patternmode/verge";
 import "@patternmode/verge/styles.css";
 
-<Verge.Root as="li">
-  <span>{item.name}</span>
-  <Verge.Slot slots={2}>
-    <IconButton label="Edit" />
-    <OverflowMenu />
-  </Verge.Slot>
-</Verge.Root>`;
+export function ItemRow({ name, onEdit, onMore }: {
+  name: string;
+  onEdit: () => void;
+  onMore: () => void;
+}) {
+  return (
+    <Verge.Root as="li">
+      <span>{name}</span>
+      <Verge.Slot slots={2}>
+        <button type="button" onClick={onEdit}>Edit</button>
+        <button type="button" onClick={onMore}>More</button>
+      </Verge.Slot>
+    </Verge.Root>
+  );
+}`;
 
-const hitAreaExample = `/* Verge reserves the slot; it does not own your button. On touch the
-   controls are permanently visible, so each needs a 48x48px hit area. */
-@custom-variant pointer-fine (@media (pointer: fine));`;
+const hitAreaExample = `/* For a button inside a wrapper in Verge.Slot */
+@media (pointer: coarse) {
+  .wrapped-action {
+    position: relative;
+  }
+
+  .wrapped-action::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    width: max(100%, 3rem);
+    height: max(100%, 3rem);
+  }
+}`;
 
 export default function VergePage() {
   return (
     <PackageDocs
       api={vergeApi}
-      caption="At rest, pointed at, and reached by Tab. The hex values never move."
+      caption="Point at a row or Tab into it, then rename the colour or copy its hex. The hex values never move."
       demo={<VergeDemo />}
       example={vergeExample}
-      installLead="Wrap the whole row in Verge.Root, not just the controls. Needs Tailwind CSS v4."
+      installLead="Wrap the whole row in Verge.Root. The npm package includes compiled CSS."
       slug="verge"
+      touchCaption="Actions stay visible on touch. Rename a colour or copy its hex."
       variants={<VergeVariants />}
     >
       <ReferenceSection id="built-in-title" title="Built in">
@@ -126,7 +150,7 @@ export default function VergePage() {
       </ReferenceSection>
       <ReferenceSection
         id="hit-areas-title"
-        lead="The one thing left to you: give each control a 44px target on touch."
+        lead="On touch, Verge gives each button or link placed directly in the slot a 48px target. If you wrap a control in another element, give it its own."
         title="Touch hit areas"
       >
         <CodeBlock>{hitAreaExample}</CodeBlock>

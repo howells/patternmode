@@ -8,18 +8,32 @@
   @apply relative flex h-10 w-full items-center gap-2.5 rounded-lg bg-card pr-1.5 pl-3;
 }
 
-.vv-menu-stage {
+.vv-details-stage {
   @apply h-[112px] w-full;
 }
 
 .vv-name {
-  @apply type-body min-w-0 flex-1 truncate;
+  @apply type-body @container min-w-0 flex-1 truncate;
+}
+
+.vv-name-more {
+  @apply hidden;
+}
+
+@container (min-width: 88px) {
+  .vv-name-more {
+    @apply inline;
+  }
 }
 
 /* Hit areas are 48px on touch. Drawn here at that size so the layout is visible
    on a mouse too. */
 .vv-touch {
   @apply h-12 pr-1;
+}
+
+.vv-touch .patternmode-verge {
+  @apply gap-0.5;
 }
 
 .vv-touch .verge-action {
@@ -38,16 +52,16 @@
   @apply bg-muted;
 }
 
-.vv-menu {
-  @apply absolute top-[calc(100%+4px)] right-1.5 z-10 flex w-[140px] flex-col rounded-lg border border-border bg-card p-1 shadow-md;
+.vv-details {
+  @apply type-row absolute top-[calc(100%+4px)] right-1.5 z-10 m-0 grid w-[140px] grid-cols-[auto_1fr] gap-x-2 gap-y-1 rounded-lg border border-border bg-card px-3 py-2 shadow-md;
 }
 
-.vv-menu-item {
-  @apply type-body cursor-pointer rounded-md border-0 bg-transparent px-2 py-1.5 text-left text-foreground outline-none hover:bg-muted focus-visible:bg-muted;
+.vv-details dt {
+  @apply text-muted-foreground;
 }
 
-.vv-menu-danger {
-  @apply text-[color:var(--destructive)];
+.vv-details dd {
+  @apply type-mono m-0 text-right;
 }
 
 .vv-spinner {

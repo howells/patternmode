@@ -88,16 +88,32 @@ const filterRules: ReferenceRow[] = (["text", "number", "date", "option", "boole
   }),
 );
 
-const filtersExample = `import {
-  AddFilter,
-  FilterChip,
-  FilterToolbar,
-  RuleEditor,
-  SearchField,
-  operatorLabels,
-  ruleSummary,
-} from "@patternmode/filters";
-import "@patternmode/filters/styles.css";`;
+const filtersExample = `"use client";
+
+import { useState } from "react";
+import { FilterToolbar, SearchField } from "@patternmode/filters";
+import "@patternmode/filters/styles.css";
+
+export function ItemList({ items }: { items: string[] }) {
+  const [query, setQuery] = useState("");
+  const matches = items.filter((name) =>
+    name.toLowerCase().includes(query.toLowerCase()),
+  );
+
+  return (
+    <>
+      <FilterToolbar end={<span>{matches.length} of {items.length}</span>}>
+        <SearchField
+          label="Search items"
+          placeholder="Search items"
+          value={query}
+          onSearch={setQuery}
+        />
+      </FilterToolbar>
+      <ul>{matches.map((name) => <li key={name}>{name}</li>)}</ul>
+    </>
+  );
+}`;
 
 export default function FiltersPage() {
   return (
@@ -107,7 +123,9 @@ export default function FiltersPage() {
       demo={<FiltersDemo />}
       example={filtersExample}
       installLead="Use standalone for any list, or let @patternmode/datagrid wire it up automatically."
+      plate="flush"
       slug="filters"
+      touchCaption="Tap the Status chip to change it, or add a Price or Item filter."
       variants={
         <ReferenceRows
           id="rules-title"

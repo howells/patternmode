@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Fragment } from "react";
 
 import { ReferenceRows } from "@/components/docs-blocks";
 import { ScrollPane } from "@/components/scroll-pane";
@@ -19,6 +20,7 @@ export const ComponentFrame = ({
   demo,
   plate = "fit",
   slug,
+  touchCaption,
 }: {
   /** One line under the plate saying what to try. */
   caption: string;
@@ -26,8 +28,9 @@ export const ComponentFrame = ({
   demo: ReactNode;
   /** "fit" sizes the plate to the demo; "stage" gives a fixed 540px stage for
       a demo that places itself absolutely, like a page with a sheet over it. */
-  plate?: "fit" | "stage";
+  plate?: "fit" | "flush" | "stage";
   slug: string;
+  touchCaption?: string | undefined;
 }) => {
   const entry = findEntry(slug);
   const facts = readPackageFacts(entry.packageName);
@@ -64,7 +67,14 @@ export const ComponentFrame = ({
             </div>
             <div>
               <dt>Needs</dt>
-              <dd className="package-fact-code">{facts.needs.join(", ")}</dd>
+              <dd className="package-fact-code">
+                {facts.needs.map((name, index) => (
+                  <Fragment key={name}>
+                    {index > 0 ? ", " : null}
+                    <span className="package-peer">{name}</span>
+                  </Fragment>
+                ))}
+              </dd>
             </div>
             <div>
               <dt>Licence</dt>
@@ -77,7 +87,16 @@ export const ComponentFrame = ({
           <div className="frame-plate" data-plate={plate}>
             {demo}
           </div>
-          <p className="frame-caption">{caption}</p>
+          <p className="frame-caption">
+            {touchCaption === undefined ? (
+              caption
+            ) : (
+              <>
+                <span className="frame-caption-pointer">{caption}</span>
+                <span className="frame-caption-touch">{touchCaption}</span>
+              </>
+            )}
+          </p>
         </section>
 
         {children}

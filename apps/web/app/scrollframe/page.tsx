@@ -67,15 +67,23 @@ const scrollFrameApi: ApiSection[] = [
 const scrollFrameExample = `import { ScrollFrame } from "@patternmode/scrollframe";
 import "@patternmode/scrollframe/styles.css";
 
-<ScrollFrame aria-label="Activity" className="h-96">
-  {items.map((item) => (
-    <ActivityRow key={item.id} item={item} />
-  ))}
-</ScrollFrame>
+export function Activity({ items }: { items: { id: string; text: string }[] }) {
+  return (
+    <>
+      <ScrollFrame aria-label="Activity" style={{ height: 384 }}>
+        {items.map((item) => (
+          <p key={item.id}>{item.text}</p>
+        ))}
+      </ScrollFrame>
 
-<ScrollFrame axes="horizontal" scrollbars="hidden" controls scrollStep="page">
-  {children}
-</ScrollFrame>`;
+      <ScrollFrame axes="horizontal" scrollbars="hidden" controls scrollStep="page">
+        <div style={{ display: "flex", gap: 16 }}>
+          {items.map((item) => <span key={item.id}>{item.text}</span>)}
+        </div>
+      </ScrollFrame>
+    </>
+  );
+}`;
 
 export default function ScrollFramePage() {
   return (

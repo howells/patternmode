@@ -1,13 +1,14 @@
 "use client";
 
 import { Verge } from "@patternmode/verge";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { VariantCell, VariantsBlock } from "@/components/variant-cells";
-import { ActionIcon, RowAction } from "./verge-action";
+import { ActionIcon, ActionSample } from "./verge-action";
 import "@patternmode/verge/styles.css";
 import "./verge-variants.css";
 
-const MenuOpenRow = () => {
+const DetailsRow = () => {
+  const detailsId = useId();
   const [open, setOpen] = useState(true);
   return (
     <Verge.Root
@@ -19,11 +20,12 @@ const MenuOpenRow = () => {
         }
       }}
     >
-      <span className="vv-name">Menu open</span>
+      <span className="vv-name">Evergreen</span>
       <Verge.Slot>
         <button
+          aria-controls={open ? detailsId : undefined}
           aria-expanded={open}
-          aria-label="More actions"
+          aria-label="Evergreen details"
           className="vv-more"
           onClick={() => {
             setOpen(!open);
@@ -34,14 +36,12 @@ const MenuOpenRow = () => {
         </button>
       </Verge.Slot>
       {open ? (
-        <div className="vv-menu">
-          <button className="vv-menu-item" type="button">
-            Duplicate
-          </button>
-          <button className="vv-menu-item vv-menu-danger" type="button">
-            Delete
-          </button>
-        </div>
+        <dl className="vv-details" id={detailsId}>
+          <dt>Hex</dt>
+          <dd>#315C4B</dd>
+          <dt>RGB</dt>
+          <dd>49 92 75</dd>
+        </dl>
       ) : null}
     </Verge.Root>
   );
@@ -55,16 +55,20 @@ export const VergeVariants = () => (
     <VariantCell code="slots={3}" name="Rows align on one column">
       <div className="vv-rows">
         <Verge.Root className="vv-row">
-          <span className="vv-name">Two controls</span>
+          <span className="vv-name">
+            Two<span className="vv-name-more"> controls</span>
+          </span>
           <Verge.Slot slots={3} visible>
-            <RowAction action="edit" />
-            <RowAction action="more" />
+            <ActionSample action="edit" />
+            <ActionSample action="more" />
           </Verge.Slot>
         </Verge.Root>
         <Verge.Root className="vv-row">
-          <span className="vv-name">One control</span>
+          <span className="vv-name">
+            One<span className="vv-name-more"> control</span>
+          </span>
           <Verge.Slot slots={3} visible>
-            <RowAction action="more" />
+            <ActionSample action="more" />
           </Verge.Slot>
         </Verge.Root>
       </div>
@@ -74,15 +78,15 @@ export const VergeVariants = () => (
       <Verge.Root className="vv-row vv-touch">
         <span className="vv-name">Touch</span>
         <Verge.Slot visible>
-          <RowAction action="edit" />
-          <RowAction action="more" />
+          <ActionSample action="edit" />
+          <ActionSample action="more" />
         </Verge.Slot>
       </Verge.Root>
     </VariantCell>
 
-    <VariantCell code='aria-expanded="true"' name="Stays while its menu is open">
-      <div className="vv-menu-stage">
-        <MenuOpenRow />
+    <VariantCell code='aria-expanded="true"' name="Stays while its details are open">
+      <div className="vv-details-stage">
+        <DetailsRow />
       </div>
     </VariantCell>
 

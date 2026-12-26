@@ -77,7 +77,7 @@
 
   /* Bulk selection bar */
   .patternmode-datagrid-selection-bar {
-    @apply flex min-h-10 shrink-0 items-center gap-3 py-1.5 text-[0.8125rem] leading-5;
+    @apply flex min-h-10 shrink-0 flex-wrap items-center gap-3 py-1.5 text-[0.8125rem] leading-5;
     border-bottom-width: var(--hairline, 1px);
     border-bottom-style: solid;
     border-color: var(--patternmode-datagrid-rule);
@@ -95,11 +95,11 @@
   }
 
   .patternmode-datagrid-selection-bar__actions {
-    @apply flex min-w-0 flex-1 flex-wrap items-center gap-1.5;
+    @apply flex max-w-full flex-wrap items-center gap-1.5;
   }
 
   .patternmode-datagrid-selection-bar__clear {
-    @apply shrink-0;
+    @apply ml-auto shrink-0;
   }
 
   .patternmode-datagrid__body {
@@ -201,12 +201,25 @@
 
   /* Column resize handle */
   .patternmode-datagrid__resize-handle {
-    @apply absolute top-0 right-0 z-10 h-full w-2 cursor-col-resize touch-none border-0 bg-transparent p-0 outline-none;
+    @apply absolute top-0 right-0 z-10 h-full w-6 cursor-col-resize touch-none border-0 bg-transparent p-0 outline-none;
   }
 
   .patternmode-datagrid__resize-handle::after {
     @apply absolute top-2 right-0 bottom-2 w-px opacity-0 transition-opacity duration-150 content-[""];
     background: var(--foreground, #1d1d1b);
+  }
+
+  /* Split the hit area across the space between headings. At the grid's
+     edge and next to a pinned end column, keep all of it within the cell. */
+  @media (min-width: 768px) {
+    .patternmode-datagrid__th:not(:last-child):not(:has(+ [data-pinned-first]))
+      > .patternmode-datagrid__resize-handle {
+      @apply -right-3;
+
+      &::after {
+        @apply right-3;
+      }
+    }
   }
 
   .patternmode-datagrid__resize-handle:hover::after,
@@ -366,11 +379,6 @@
     background: var(--patternmode-datagrid-hover);
   }
 
-  .patternmode-datagrid__row[data-selected] .patternmode-datagrid__td[data-pinned="start"],
-  .patternmode-datagrid__row[data-selected] .patternmode-datagrid__td[data-pinned="end"] {
-    background: var(--patternmode-datagrid-selected);
-  }
-
   .patternmode-datagrid__td[data-pinned-last] {
     box-shadow: inset calc(-1 * var(--hairline, 1px)) 0 0 var(--patternmode-datagrid-rule);
   }
@@ -383,7 +391,13 @@
     background: var(--patternmode-datagrid-band);
   }
 
-  .patternmode-datagrid__row[data-selected]:hover .patternmode-datagrid__td[data-pinned] {
+  .patternmode-datagrid__row[data-selected]
+    .patternmode-datagrid__td:is([data-pinned], [data-highlight]) {
+    background: var(--patternmode-datagrid-selected);
+  }
+
+  .patternmode-datagrid__row[data-selected]:hover
+    .patternmode-datagrid__td:is([data-pinned], [data-highlight]) {
     background: var(--patternmode-datagrid-selected-hover);
   }
 
@@ -532,6 +546,11 @@
     z-index: 300;
   }
 
+  .patternmode-datagrid-popover,
+  .patternmode-datagrid-menu {
+    max-width: calc(100vw - 48px);
+  }
+
   .patternmode-datagrid-popover {
     @apply overflow-hidden rounded-[10px] outline-none;
     background: var(--popover, #ffffff);
@@ -596,11 +615,11 @@
 
   /* Keyboard reorder step buttons */
   .patternmode-datagrid-reorder-steps {
-    @apply inline-flex shrink-0 items-center gap-0.5;
+    @apply inline-flex shrink-0 items-center;
   }
 
   .patternmode-datagrid-reorder-btn {
-    @apply flex size-5 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 transition-colors duration-100 outline-none disabled:pointer-events-none disabled:opacity-30;
+    @apply flex size-6 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 transition-colors duration-100 outline-none disabled:pointer-events-none disabled:opacity-30;
     color: var(--muted-foreground, #727068);
   }
 
@@ -800,9 +819,13 @@
   /* The checkbox column carries no padding: the box sits centred and its hit
      area covers the cell. */
   .patternmode-datagrid__td:has(> .patternmode-datagrid-select-cell),
-  .patternmode-datagrid__th:has(> .patternmode-datagrid-select-cell),
+  .patternmode-datagrid__th:has(.patternmode-datagrid-select-cell),
   .patternmode-datagrid__tf:has(> .patternmode-datagrid-select-cell) {
     @apply p-0;
+  }
+
+  .patternmode-datagrid__th-label:has(> .patternmode-datagrid-select-cell) {
+    @apply contents;
   }
 
   .patternmode-datagrid-checkbox::after {
@@ -826,6 +849,11 @@
       --patternmode-datagrid-row-height: 2.75rem;
     }
 
+    .patternmode-datagrid__th,
+    .patternmode-datagrid-column-trigger {
+      @apply h-11;
+    }
+
     .patternmode-datagrid-menu__item,
     .patternmode-datagrid-columns__row {
       @apply min-h-10;
@@ -846,10 +874,50 @@
     }
   }
 
+  @media (width < 360px) {
+    .patternmode-datagrid-sort__label {
+      @apply sr-only;
+    }
+  }
+
   /* A phone has no width to hold columns still: pinned columns scroll with
      the rest, in their pinned order. */
   @media (max-width: 767px) {
-    .patternmode-datagrid__th[data-pinned],
+    .patternmode-datagrid-selection-bar__clear {
+      @apply size-10 justify-center p-0;
+    }
+
+    .patternmode-datagrid[data-layout="inline"] .patternmode-datagrid-selection-bar__clear {
+      margin-right: -6px;
+    }
+
+    .patternmode-datagrid-sort__row {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+    }
+
+    .patternmode-datagrid-sort__column {
+      grid-column: 2 / -1;
+    }
+
+    .patternmode-datagrid-sort__dir {
+      grid-column: 1 / 3;
+      justify-self: start;
+    }
+
+    .patternmode-datagrid-sort__remove {
+      grid-column: -2;
+    }
+
+    /* A resize handle still needs its own heading as the containing block.
+       Clear the desktop pin offsets supplied inline by getCellProps. */
+    .patternmode-datagrid__th[data-pinned] {
+      position: relative;
+      inset: auto !important;
+      z-index: auto;
+      box-shadow: none;
+    }
+
     .patternmode-datagrid__td[data-pinned],
     .patternmode-datagrid__tf[data-pinned] {
       position: static;

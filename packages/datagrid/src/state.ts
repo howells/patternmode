@@ -268,7 +268,11 @@ const columnsParam = (
   const ordered = columnOrder.length === 0 ? columnIds : columnOrder;
   const shown = ordered.filter((id) => nonHideableIds.has(id) || columnVisibility[id] !== false);
 
-  return shown.join(",") === columnIds.join(",") ? null : shown.join(",");
+  // An explicit "show" overrides hideOnPhone even when all columns are in
+  // their original order. Only Reset returns to the responsive defaults.
+  const explicitlyShown = shown.some((id) => columnVisibility[id] === true);
+  const cols = shown.join(",");
+  return !explicitlyShown && cols === columnIds.join(",") ? null : cols;
 };
 
 export const serializeGridState = ({

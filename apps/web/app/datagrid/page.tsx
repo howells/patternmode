@@ -26,7 +26,7 @@ const datagridApi: ApiSection[] = [
       },
       {
         defaultValue: '"full"',
-        description: 'Use "inline" inside a card or bordered frame; "full" owns its page chrome.',
+        description: 'Use "inline" in a card and "full" when the grid fills the page.',
         name: "layout",
         type: '"full" | "inline"',
       },
@@ -43,10 +43,32 @@ const datagridApi: ApiSection[] = [
         type: "GridAddress",
       },
       {
-        description:
-          "Returns child rows for foldable trees; pair with sectionOf for full-width section headings.",
-        name: "getSubRows / sectionOf",
+        description: "Return a row’s children to make it expandable.",
+        name: "getSubRows",
         type: "(row: TData) => readonly TData[] | undefined",
+      },
+      {
+        description: "Return a full-width heading for a section or null for a regular row.",
+        name: "sectionOf",
+        type: "(row: TData, depth: number) => ReactNode",
+      },
+      {
+        defaultValue: '"comfortable"',
+        description: "Sets the height and padding of rows.",
+        name: "density",
+        type: '"compact" | "comfortable" | "spacious"',
+      },
+      {
+        defaultValue: "true",
+        description: "Enable the / and F shortcuts for search and filters.",
+        name: "shortcuts",
+        type: "boolean",
+      },
+      {
+        defaultValue: "true",
+        description: "Open a menu of available actions from each column heading.",
+        name: "columnMenus",
+        type: "boolean",
       },
       {
         description:
@@ -101,7 +123,7 @@ const datagridApi: ApiSection[] = [
       },
       {
         description:
-          "Pins the column to the start or end edge with a scroll shadow; pinned columns stay visible.",
+          "Keeps a column at the start or end. Below 768px, pinned columns scroll with the rest.",
         name: "pinned",
         type: '"left" | "right" | "start" | "end"',
       },
@@ -112,9 +134,9 @@ const datagridApi: ApiSection[] = [
       },
       {
         description:
-          "Fixed or minimum CSS widths; setting width on every column enables fixed table layout.",
-        name: "width / minWidth",
-        type: "string",
+          'Use a number of pixels or a string like "180px". Give every column a width for a fixed table layout.',
+        name: "width / minWidth / maxWidth",
+        type: "number | string",
       },
       {
         description:
@@ -128,14 +150,18 @@ const datagridApi: ApiSection[] = [
 
 /** What the grid does, each with the prop that turns it on when it is off by default. */
 const datagridFeatures: ReferenceRow[] = [
-  { description: "Matches every column. Press / to jump to it.", name: "Search" },
+  {
+    description: "Press / to search across searchable columns when you’re outside a text field.",
+    name: "Search",
+  },
   {
     description:
       "Each column filters by a rule that fits its data: text, number, date, yes or no, or a set of options. Press F to add one.",
     name: "Filters",
   },
   {
-    description: "Click a header to sort by it. Sort adds more, and dragging sets their order.",
+    description:
+      "Pick a direction in a column menu to replace the current sort. Open Sort to add columns or drag them into priority order.",
     name: "Sort",
   },
   {
@@ -168,7 +194,8 @@ const datagridFeatures: ReferenceRow[] = [
   {
     description: (
       <>
-        <code>getRowHref</code> makes each row a real link that opens in a new tab like any other.
+        <code>getRowHref</code> adds a link to the first data cell. Click the row to follow it or
+        use the link to open a new tab.
       </>
     ),
     name: "Row links",
@@ -206,7 +233,9 @@ const datagridFeatures: ReferenceRow[] = [
   },
 ];
 
-const datagridExample = `import { DataGrid, DataGridCellText } from "@patternmode/datagrid";
+const datagridExample = `"use client";
+
+import { DataGrid } from "@patternmode/datagrid";
 import type { DataGridColumnDef } from "@patternmode/datagrid";
 import "@patternmode/filters/styles.css";
 import "@patternmode/datagrid/styles.css";
@@ -237,18 +266,20 @@ const columns: DataGridColumnDef<Row>[] = [
 ];
 
 export function Example({ rows }: { rows: Row[] }) {
-  return <DataGrid columns={columns} data={rows} urlState />;
+  return <DataGrid columns={columns} data={rows} getRowId={(row) => row.id} urlState />;
 }`;
 
 export default function DataGridPage() {
   return (
     <PackageDocs
       api={datagridApi}
-      caption="Press / to search, F to filter, click any column header for its menu, or drag columns and sorts to reorder."
+      caption="Press / to search or F to filter. Click a heading for its menu. Drag rows in Columns or Sort to reorder them."
       demo={<DataGridDemo />}
       example={datagridExample}
       installLead="Built on TanStack Table v9 and @patternmode/filters. Every column filters by a typed rule without wiring a form."
+      plate="flush"
       slug="datagrid"
+      touchCaption="Tap a column name to sort or filter it. Swipe across for more columns."
       variants={<ReferenceRows id="features-title" rows={datagridFeatures} title="Features" />}
     />
   );

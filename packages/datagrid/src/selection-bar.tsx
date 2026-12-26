@@ -38,7 +38,7 @@ export const DataGridSelectionBar = ({
       <div className="patternmode-datagrid-selection-bar__actions">{actions}</div>
       <ToolbarControl className="patternmode-datagrid-selection-bar__clear" onClick={onClear}>
         <X aria-hidden="true" className="patternmode-datagrid-icon-xs" />
-        Clear selection
+        <span className="patternmode-datagrid-hide-mobile-label">Clear selection</span>
       </ToolbarControl>
     </section>
   );

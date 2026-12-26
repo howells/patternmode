@@ -22,7 +22,7 @@ import "@patternmode/datagrid/styles.css";
 Keep `columns` and `data` referentially stable (module scope or memoised) so TanStack Table does not rebuild row/column models on unrelated parent renders. Always supply `getRowId` when using row selection, foldable trees, or async refreshes.
 
 ```tsx
-import { DataGrid, DataGridCellText } from "@patternmode/datagrid";
+import { DataGrid } from "@patternmode/datagrid";
 import type { DataGridColumnDef } from "@patternmode/datagrid";
 
 interface SpecRow {

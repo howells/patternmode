@@ -5,6 +5,7 @@ import { expect, it } from "vitest";
 
 import { collectSourceFiles } from "../../../scripts/registry/sources.mjs";
 import { readWorkspace } from "../../../scripts/registry/workspace.mjs";
+import manifest from "../package.json" with { type: "json" };
 
 /**
  * A registry item is vendored into a consumer's app, where a test file or
@@ -26,6 +27,15 @@ const walk = (dir) =>
     .map((entry) => path.join(entry.parentPath, entry.name));
 
 const { registryPackages } = readWorkspace();
+
+it("builds a registry item for each workspace package included by the theme", () => {
+  const included = Object.entries(manifest.devDependencies)
+    .filter(([, version]) => version === "workspace:*")
+    .map(([name]) => name);
+  expect(registryPackages.map((item) => item.manifest.name).toSorted()).toStrictEqual(
+    included.toSorted(),
+  );
+});
 
 it("has registry packages with test-only files to keep out", () => {
   const testFiles = registryPackages.flatMap((pkg) =>

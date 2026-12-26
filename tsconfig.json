@@ -1,4 +1,4 @@
 {
   "extends": "@howells/typescript-config/bundler-dom-app",
-  "exclude": ["node_modules", "dist", ".next"]
+  "exclude": ["apps", "node_modules", "dist", ".next"]
 }

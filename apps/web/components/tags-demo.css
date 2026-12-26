@@ -7,3 +7,12 @@
 .tags-demo-label {
   @apply type-body;
 }
+
+/* Chosen chips wrap to a second line rather than run under the chevron. */
+.tags-demo .patternmode-tag-selector__scroll-content {
+  @apply w-full min-w-0 flex-wrap;
+}
+
+.tags-demo .patternmode-tag-selector__selected-item {
+  @apply max-w-full;
+}

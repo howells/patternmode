@@ -1,0 +1,216 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+import { chromium, webkit } from "playwright";
+import type { BrowserType, Page } from "playwright";
+
+const [base] = globalThis.process.argv.slice(2);
+if (base === undefined) {
+  throw new Error("usage: node scripts/check-demos.ts <running site URL>");
+}
+
+const openDemo = async (page: Page, slug: string) => {
+  await page.goto(`/${slug}`);
+  await page.locator(".theme-toggle[aria-pressed]").waitFor();
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+};
+
+const checkSchedule = async (page: Page) => {
+  await openDemo(page, "datagrid");
+  const grid = page.locator(".datagrid-demo");
+  // The table intentionally scrolls to Price. Item and Status must fit before a swipe.
+  await page.waitForFunction(() => {
+    const table = document.querySelector(".datagrid-demo");
+    const status = table?.querySelector("thead th:nth-child(3)");
+    return (
+      table !== null &&
+      status?.textContent?.includes("Status") === true &&
+      status.getBoundingClientRect().right <= table.getBoundingClientRect().right + 1
+    );
+  });
+  assert.equal(await grid.locator("tbody td:nth-child(2) button").count(), 0, "Item clipped");
+  // On phones a pinned header scrolls with its column. Its handle must
+  // stay anchored to that cell, even if the table itself is much wider.
+  const itemResize = grid.getByRole("button", { name: "Resize Item column" });
+  const handle = await itemResize.evaluate((button) => {
+    const cell = button.closest("th");
+    const bounds = button.getBoundingClientRect();
+    return { cellEnd: cell?.getBoundingClientRect().right, end: bounds.right, width: bounds.width };
+  });
+  assert.equal(handle.end, handle.cellEnd);
+  assert.ok(handle.width >= 24, "Column resize target too narrow");
+  const row = grid.getByRole("row").filter({ hasText: "Fumed oak console" });
+  await row.getByRole("checkbox").tap();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    grid.getByRole("button", { name: "Export CSV" }).tap(),
+  ]);
+  const csv = await readFile(await download.path(), "utf-8");
+  assert.equal(download.suggestedFilename(), "schedule.csv");
+  assert.match(csv, /Fumed oak console/u);
+  assert.equal(csv.trim().split("\n").length, 2, "Expected one header and one selected item");
+  await grid.getByRole("button", { name: "Clear selection" }).tap();
+  assert.equal(await row.getByRole("checkbox").getAttribute("aria-checked"), "false");
+
+  const sample = page.locator("pre.code-block").first();
+  await sample.scrollIntoViewIfNeeded();
+  await sample.focus();
+  assert.ok(await sample.evaluate((el) => el === document.activeElement), "Code sample skipped");
+  // WebKit scrolls while the arrow key is down.
+  await sample.press("ArrowRight", { delay: 130 });
+  await page.waitForFunction(() => {
+    const block = document.querySelector("pre.code-block");
+    return block !== null && (block.scrollWidth <= block.clientWidth || block.scrollLeft > 0);
+  });
+};
+
+const checkFilters = async (page: Page) => {
+  await openDemo(page, "filters");
+  await page.getByRole("button", { exact: true, name: "Filter" }).tap();
+  await page.getByRole("option", { name: "Item Text" }).tap();
+  const editor = page.getByRole("dialog", { name: "Edit Item filter" });
+  await editor.getByRole("textbox").fill("oak");
+  await page.getByRole("heading", { level: 1 }).tap();
+  await editor.waitFor({ state: "hidden" });
+  await page.getByRole("group", { name: "Item filter" }).getByText("oak").waitFor();
+};
+
+const checkSheet = async (page: Page) => {
+  await openDemo(page, "stacksheet");
+  const embedded = page.locator(".plate-actions");
+  await embedded.waitFor();
+  const opener = page.getByRole("button", { name: /^Default Side/u });
+  await opener.tap();
+  const drawer = page.locator(".stacksheet-panel");
+  await drawer.waitFor();
+  await page.keyboard.press("Escape");
+  await drawer.waitFor({ state: "detached" });
+  assert.ok(await embedded.isVisible(), "Escape also closed the embedded palette");
+
+  await page.getByRole("button", { name: /^Nested/u }).tap();
+  await page.getByRole("button", { name: "Push another" }).tap();
+  const actions = page.locator(".stacksheet-panel[role=dialog] .sheet-action-row");
+  await actions.getByRole("button", { name: "Back" }).waitFor();
+  const heights = await actions
+    .locator("button")
+    .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().height));
+  assert.equal(heights.length, 2);
+  assert.ok(
+    heights.every((height) => height >= 44),
+    "Nested sheet actions too small for touch",
+  );
+};
+
+const checkTags = async (page: Page) => {
+  await openDemo(page, "tags");
+  const trigger = page.getByRole("button", {
+    exact: true,
+    name: "Project tags Accessible Keyboard first",
+  });
+  const field = trigger.locator("[data-slot=scrollframe-viewport]");
+  assert.ok(await field.evaluate((el) => el.scrollWidth <= el.clientWidth), "Tag clipped");
+
+  const label = "A long custom label that exceeds the space available on a phone";
+  await trigger.locator(".patternmode-tag-selector__chevron").tap();
+  await page.getByRole("combobox", { name: "Search Project tags" }).fill(label);
+  const create = page.getByRole("option").filter({ hasText: label });
+  await create.waitFor();
+  // Base UI repositions the wider popup on the frame after the label changes.
+  await page.waitForFunction(() => {
+    const bounds = document
+      .querySelector("[data-slot=tag-selector-content]")
+      ?.getBoundingClientRect();
+    const root = document.documentElement;
+    return (
+      bounds !== undefined &&
+      bounds.left >= 0 &&
+      bounds.right <= root.clientWidth &&
+      root.scrollWidth === root.clientWidth
+    );
+  });
+  await create.tap();
+  await page.keyboard.press("Escape");
+  const demo = page.locator(".tags-demo");
+  const selected = demo.locator("[data-slot=scrollframe-viewport]");
+  assert.ok(
+    await selected.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    "Remove button clipped after creating a long tag",
+  );
+  await demo.getByTitle(`Remove ${label}`).tap();
+  await trigger.waitFor();
+};
+
+const checkRename = async (page: Page) => {
+  await openDemo(page, "verge");
+  await page.getByRole("button", { name: "Rename Evergreen" }).tap();
+  const name = page.getByRole("textbox", { name: "Colour name" });
+  await name.fill("Pine");
+  await page.getByRole("button", { name: "Save name" }).tap();
+  await page.getByRole("button", { name: "Rename Pine" }).waitFor();
+  assert.equal(await name.count(), 0, "Save reopened the input");
+};
+
+const checkCatalogue = async (page: Page) => {
+  await openDemo(page, "components");
+  const tracks = async () =>
+    await page.locator('[data-slug="status"] svg:has(path) circle').evaluateAll((circles) =>
+      circles.map((circle) => {
+        const { fill, stroke } = getComputedStyle(circle);
+        return fill === "none" ? stroke : fill;
+      }),
+    );
+  const light = await tracks();
+  await page.getByRole("button", { name: "Dark theme" }).tap();
+  await page.locator("html.dark").waitFor();
+  const dark = await tracks();
+  assert.ok(
+    dark.length === light.length &&
+      dark.length > 0 &&
+      dark.every((track, index) => track !== light[index]),
+    "Status kept a light track",
+  );
+
+  await page.setViewportSize({ height: 960, width: 1440 });
+  const drawing = page.locator('[data-slug="scrollframe"] .preview-stage');
+  const [label, arrow] = await Promise.all([
+    drawing.getByText("Image opened").boundingBox(),
+    drawing.locator("span:has(> svg)").boundingBox(),
+  ]);
+  assert.ok(
+    label && arrow && label.y + label.height <= arrow.y,
+    "ScrollFrame arrow overlaps a row",
+  );
+};
+
+const checkDemos = async (engine: BrowserType) => {
+  const browser = await engine.launch();
+  try {
+    const page = await browser.newPage({
+      baseURL: base,
+      colorScheme: "light",
+      hasTouch: true,
+      isMobile: true,
+      reducedMotion: "reduce",
+      viewport: { height: 740, width: 320 },
+    });
+    page.setDefaultTimeout(8000);
+    const errors: Error[] = [];
+    page.on("pageerror", (error) => {
+      errors.push(error);
+    });
+    await checkSchedule(page);
+    await checkFilters(page);
+    await checkSheet(page);
+    await checkTags(page);
+    await checkRename(page);
+    await checkCatalogue(page);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+};
+
+await checkDemos(chromium);
+await checkDemos(webkit);

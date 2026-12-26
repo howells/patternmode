@@ -70,7 +70,12 @@ const palette = [
   { color: "#e8dcc4", value: 0.12, label: "Linen" },
 ];
 
-<Parquet colors={palette} showLabels />`;
+
+export function Example() {
+  return (
+    <Parquet colors={palette} showLabels />
+  );
+}`;
 
 export default function ParquetPage() {
   return (
