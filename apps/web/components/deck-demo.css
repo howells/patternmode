@@ -21,8 +21,8 @@
   @apply flex flex-col overflow-hidden rounded-[14px] border-0 bg-[var(--card)] p-0 shadow-[0_0_0_1px_var(--border)];
 }
 
-/* Only the top card casts a shadow; three would stack into a dark edge. */
-.deck-card[data-active="true"] {
+/* A swiped card stays at depth zero until it leaves the stack. */
+.deck-card[data-depth="0"] {
   @apply shadow-[0_0_0_1px_var(--border),0_2px_4px_rgb(0_0_0/0.08),0_12px_24px_-8px_rgb(0_0_0/0.18)];
 }
 
@@ -48,8 +48,12 @@
   visibility: hidden;
 }
 
-/* Let the card rising at the back settle before its caption can peek out. */
 @media (prefers-reduced-motion: no-preference) {
+  .deck-card[data-depth="0"][data-direction] {
+    transition: box-shadow 160ms ease-out;
+  }
+
+  /* Let the card rising at the back settle before its caption can peek out. */
   .deck-card[data-depth="1"] .deck-card-caption {
     transition: visibility 0s 250ms;
   }

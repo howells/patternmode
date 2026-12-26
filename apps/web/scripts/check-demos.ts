@@ -212,21 +212,36 @@ const checkDeckRelease = async (page: Page, distanceInCards: number) => {
 
   // Start at pointer-up so the first sample after it is the release frame,
   // independent of how long the test runner took to let go.
-  const offsets = await card.evaluateHandle((el) => {
+  const recording = await card.evaluateHandle((el) => {
+    const demo = el.closest(".deck-demo");
+    const arrows = demo?.querySelector(".deck-arrows");
+    if (!demo || !arrows) {
+      throw new Error("Missing Deck controls");
+    }
+    const controls = arrows.getBoundingClientRect();
+    const shadow = getComputedStyle(el).boxShadow;
     const positions: number[] = [];
+    const glitches = { lostShadow: false, overlapsControls: false };
     const record = () => {
       if (el.isConnected) {
-        positions.push(new DOMMatrix(getComputedStyle(el).transform).m41);
+        const style = getComputedStyle(el);
+        positions.push(new DOMMatrix(style.transform).m41);
+        glitches.lostShadow ||= style.boxShadow !== shadow;
+        const back = demo.querySelector('.deck-card[data-depth="2"]')?.getBoundingClientRect();
+        if (back && back.right > controls.left && back.left < controls.right) {
+          glitches.overlapsControls ||= back.bottom > controls.top;
+        }
         requestAnimationFrame(record);
       }
     };
     window.addEventListener("pointerup", record, { capture: true, once: true });
-    return positions;
+    return { glitches, positions };
   });
   await page.mouse.up();
   await card.waitForElementState("hidden");
-  const positions = await offsets.jsonValue();
-  await offsets.dispose();
+  const { glitches, positions } = await recording.jsonValue();
+  await recording.dispose();
+  assert.deepEqual(glitches, { lostShadow: false, overlapsControls: false });
   assert.ok(positions.length > 0);
   const reduced = await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
   if (!reduced && Math.abs(distanceInCards) < 1) {

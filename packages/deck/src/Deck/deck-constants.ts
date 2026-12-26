@@ -21,7 +21,7 @@ export const BG_RESPONSE_FACTOR = 0.4;
 export const BG_RESPONSE_RAMP = 150;
 
 /** Pixels beneath its rest pose an entering card starts from. */
-export const CARD_ENTER_OFFSET = 48;
+export const CARD_ENTER_OFFSET = 16;
 /** Fraction of its rest scale an entering card starts at. */
 export const CARD_ENTER_SCALE = 0.92;
 
