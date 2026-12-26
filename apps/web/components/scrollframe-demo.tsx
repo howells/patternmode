@@ -26,7 +26,7 @@ const openPartwayDown = (node: HTMLDivElement | null) => {
 
 const openPartwayAlong = (node: HTMLDivElement | null) => {
   if (node !== null) {
-    node.scrollLeft = 96;
+    node.scrollLeft = (node.scrollWidth - node.clientWidth) / 2;
   }
 };
 

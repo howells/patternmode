@@ -184,6 +184,29 @@ const checkCatalogue = async (page: Page) => {
   );
 };
 
+const checkPhotoStrip = async (page: Page) => {
+  // At desktop width one page step reaches either end of the photo strip.
+  await page.setViewportSize({ height: 960, width: 1440 });
+  await openDemo(page, "scrollframe");
+  const strip = page.locator(".scrollframe-demo-strip");
+  const viewport = strip.locator("[data-slot=scrollframe-viewport]");
+  await strip.locator("[data-edge=start][data-hidden=false]").waitFor({ state: "attached" });
+  const offset = await viewport.evaluate(
+    (el) => el.scrollLeft - (el.scrollWidth - el.clientWidth) / 2,
+  );
+  assert.ok(Math.abs(offset) <= 1, "Photographs must start midway between both edges");
+  const previous = strip.locator("[data-direction=start]");
+  const next = strip.locator("[data-direction=end]");
+  assert.ok(await previous.isEnabled());
+  assert.ok(await next.isEnabled());
+  await next.tap();
+  await strip.locator("[data-edge=end][data-hidden=true]").waitFor({ state: "attached" });
+  assert.ok(await next.isDisabled());
+  await previous.tap();
+  await strip.locator("[data-edge=start][data-hidden=true]").waitFor({ state: "attached" });
+  assert.ok(await previous.isDisabled());
+};
+
 const checkDemos = async (engine: BrowserType) => {
   const browser = await engine.launch();
   try {
@@ -206,6 +229,7 @@ const checkDemos = async (engine: BrowserType) => {
     await checkTags(page);
     await checkRename(page);
     await checkCatalogue(page);
+    await checkPhotoStrip(page);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
