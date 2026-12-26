@@ -3,6 +3,7 @@
 import { assignRef, joinClassNames } from "@patternmode/system";
 import {
   animate,
+  frameData,
   m,
   useIsPresent,
   useMotionValue,
@@ -146,7 +147,7 @@ const getCardAnimation = (
   };
 };
 
-const useCardDrag = (consumerRef: DeckCardProps["ref"], active: boolean) => {
+const useCardDrag = (consumerRef: DeckCardProps["ref"], active: boolean, reduceMotion: boolean) => {
   // Motion keeps the same node when a background card becomes the front card.
   // Measure the card being dragged, even when it mounted several turns ago.
   const cardRef = useRef<HTMLDivElement | null>(null);
@@ -176,13 +177,21 @@ const useCardDrag = (consumerRef: DeckCardProps["ref"], active: boolean) => {
     dragWidth.current = cardRef.current?.getBoundingClientRect().width ?? 0;
   };
 
-  const takeDragWidth = () => {
-    const width = dragWidth.current;
+  const takeRelease = (velocity: number) => {
+    const release = {
+      // Continue from the last rendered drag frame. Pointer-up can land
+      // just before a refresh, leaving almost no time on the event clock.
+      elapsed: frameData.delta,
+      position: x.get(),
+      velocity,
+      width: dragWidth.current,
+      x: reduceMotion ? null : x,
+    };
     dragWidth.current = 0;
-    return width;
+    return release;
   };
 
-  return { attachCardRef, dragX, handleDragStart, takeDragWidth, x };
+  return { attachCardRef, dragX, handleDragStart, takeRelease, x };
 };
 
 export const DeckRenderedCard = ({
@@ -206,9 +215,10 @@ export const DeckRenderedCard = ({
   const cardProps = item.element.props;
   const idleRotate = reduceMotion ? 0 : resolveCardRotation(item.id, stack.rotation);
   const tilt = useMotionValue(0);
-  const { attachCardRef, dragX, handleDragStart, takeDragWidth, x } = useCardDrag(
+  const { attachCardRef, dragX, handleDragStart, takeRelease, x } = useCardDrag(
     cardProps.ref,
     active,
+    reduceMotion,
   );
   const response = useDragResponse(interactions.dragOffset, depth, stack);
   const depthVariable = { "--deck-depth": depth };
@@ -237,7 +247,7 @@ export const DeckRenderedCard = ({
 
   const handleDragEnd = (_event: PointerLikeEvent, info: PanInfo) => {
     animate(tilt, 0, CARD_ROTATE_SPRING);
-    interactions.handleDragEnd(info, takeDragWidth(), x.get());
+    interactions.handleDragEnd(info.offset.x, takeRelease(info.velocity.x));
   };
 
   const dragProps =

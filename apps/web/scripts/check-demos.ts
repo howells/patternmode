@@ -210,8 +210,8 @@ const checkDeckRelease = async (page: Page, distanceInCards: number) => {
     { el: card, target: distance * 0.9 },
   );
 
-  // Sample the held position and each frame through removal. Motion's
-  // return spring used to pull even an accepted swipe back towards centre.
+  // Start at pointer-up so the first sample after it is the release frame,
+  // independent of how long the test runner took to let go.
   const offsets = await card.evaluateHandle((el) => {
     const positions: number[] = [];
     const record = () => {
@@ -220,7 +220,7 @@ const checkDeckRelease = async (page: Page, distanceInCards: number) => {
         requestAnimationFrame(record);
       }
     };
-    record();
+    window.addEventListener("pointerup", record, { capture: true, once: true });
     return positions;
   });
   await page.mouse.up();
@@ -228,6 +228,12 @@ const checkDeckRelease = async (page: Page, distanceInCards: number) => {
   const positions = await offsets.jsonValue();
   await offsets.dispose();
   assert.ok(positions.length > 0);
+  const reduced = await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+  if (!reduced && Math.abs(distanceInCards) < 1) {
+    const [release, first] = positions;
+    assert.ok(release !== undefined && first !== undefined);
+    assert.ok((first - release) * Math.sign(distance) > 0, "Accepted swipe paused on release");
+  }
   let furthest = 0;
   for (const position of positions) {
     const offset = position * Math.sign(distance);

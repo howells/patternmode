@@ -1,7 +1,9 @@
 import { useMotionValue } from "motion/react";
-import type { PanInfo } from "motion/react";
+import type { MotionValue, PanInfo } from "motion/react";
 import { useLayoutEffect, useRef } from "react";
 import type { KeyboardEvent } from "react";
+// oxlint-disable-next-line react-doctor/no-flush-sync -- Motion calls onDragEnd after rendering. Commit only a qualifying swipe before the browser paints the release frame.
+import { flushSync } from "react-dom";
 
 import { getAdvanceDecision, getNextDeckIndex } from "../logic";
 import type {
@@ -11,6 +13,7 @@ import type {
   DeckMode,
   DeckRootProps,
 } from "../types";
+import { getReleasePosition } from "./deck-motion";
 import type { CardRelease } from "./deck-motion";
 
 const RANGE_NAVIGATION_KEYS = new Set([
@@ -24,9 +27,13 @@ const RANGE_NAVIGATION_KEYS = new Set([
   "PageUp",
 ]);
 
+interface DragRelease extends CardRelease {
+  x: MotionValue<number> | null;
+}
+
 export interface DeckAdvance {
   event: DeckAdvanceEvent;
-  release: CardRelease | undefined;
+  release: DragRelease | undefined;
 }
 
 /** Drag, keyboard, and advance-lifecycle handlers shared by the deck's cards. */
@@ -71,6 +78,12 @@ export const useDeckInteractions = ({
   useLayoutEffect(() => {
     if (accepted !== null) {
       exiting.current.push(accepted.event);
+      // Only a committed exit gets the first spring sample. A controlled
+      // parent can decline the swipe and let Motion return the card instead.
+      const { event, release } = accepted;
+      if (release?.x) {
+        release.x.set(getReleasePosition(event.direction, release));
+      }
     }
   }, [accepted]);
 
@@ -82,7 +95,7 @@ export const useDeckInteractions = ({
     }
   };
 
-  const commitAdvance = (direction: AdvanceDirection, release?: CardRelease) => {
+  const commitAdvance = (direction: AdvanceDirection, release?: DragRelease) => {
     if (disabled || activeCard === undefined) {
       return;
     }
@@ -109,7 +122,8 @@ export const useDeckInteractions = ({
     dragOffset.set(info.offset.x);
   };
 
-  const handleDragEnd = (info: PanInfo, width: number, position: number) => {
+  const handleDragEnd = (offsetX: number, release: DragRelease) => {
+    const { velocity, width } = release;
     dragOffset.set(0);
 
     // A drag can only start on a card the pointer hit, so a laid-out card
@@ -121,14 +135,16 @@ export const useDeckInteractions = ({
     const decision = getAdvanceDecision({
       allowedDirections,
       distanceThreshold,
-      offsetX: info.offset.x,
+      offsetX,
       velocityThreshold,
-      velocityX: info.velocity.x,
+      velocityX: velocity,
       width,
     });
 
     if (decision.accepted) {
-      commitAdvance(decision.direction, { position, velocity: info.velocity.x, width });
+      flushSync(() => {
+        commitAdvance(decision.direction, release);
+      });
     }
   };
 
