@@ -163,3 +163,135 @@
     @apply h-auto w-full;
   }
 }
+
+@layer components {
+  /* The host sizes the photograph. The button covers the original image,
+     including the cropped-out part when the host uses object-fit: cover. */
+  .patternmode-image-region {
+    @apply absolute inset-0 block overflow-hidden;
+    border-radius: inherit;
+    container-type: size;
+    --region-ink: rgb(29 29 27 / 55%);
+    --region-shade: var(--patternmode-region-shade, rgb(29 29 27 / 38%));
+    --region-focus: var(--patternmode-region-focus, #315c4b);
+  }
+
+  .patternmode-image-region[data-drawing] {
+    --region-shade: var(--patternmode-region-drawing-shade, rgb(29 29 27 / 24%));
+  }
+
+  .patternmode-image-region__surface {
+    @apply absolute top-1/2 left-1/2 m-0 block size-full max-w-none cursor-crosshair appearance-none border-0 bg-transparent p-0 select-none;
+    transform: translate(-50%, -50%);
+    touch-action: pinch-zoom;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .patternmode-image-region[data-scroll] .patternmode-image-region__surface {
+    touch-action: auto;
+  }
+
+  .patternmode-image-region__sr {
+    @apply sr-only;
+  }
+
+  .patternmode-image-region__frame {
+    @apply absolute block cursor-move;
+    outline: var(--patternmode-region-line-width, 1.5px) var(--patternmode-region-line-style, solid)
+      var(--patternmode-region-line-color, #fff);
+    box-shadow:
+      0 0 0 2.5px var(--patternmode-region-edge, var(--region-ink)),
+      0 0 0 100vmax var(--region-shade);
+  }
+
+  .patternmode-image-region__pin {
+    @apply absolute block rounded-full bg-white;
+    width: var(--patternmode-region-pin-size, 10px);
+    height: var(--patternmode-region-pin-size, 10px);
+    box-shadow:
+      0 0 0 1px rgb(29 29 27 / 45%),
+      0 1px 4px rgb(29 29 27 / 30%);
+    transform: translate(-50%, -50%);
+    touch-action: none;
+    cursor: nwse-resize;
+  }
+
+  .patternmode-image-region__pin:is([data-corner="ne"], [data-corner="sw"]) {
+    cursor: nesw-resize;
+  }
+
+  .patternmode-image-region__pin::before {
+    @apply absolute top-1/2 left-1/2 size-6 content-[''];
+    transform: translate(-50%, -50%);
+  }
+
+  @media (pointer: coarse) {
+    .patternmode-image-region__pin::before {
+      @apply size-11;
+      transform: translate(-73%, -73%);
+    }
+    .patternmode-image-region__pin[data-corner="ne"]::before {
+      transform: translate(-27%, -73%);
+    }
+    .patternmode-image-region__pin[data-corner="sw"]::before {
+      transform: translate(-73%, -27%);
+    }
+    .patternmode-image-region__pin[data-corner="se"]::before {
+      transform: translate(-27%, -27%);
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .patternmode-image-region__pin:hover {
+      transform: translate(-50%, -50%) scale(1.15);
+    }
+  }
+
+  .patternmode-image-region__surface:focus-visible {
+    outline: none;
+  }
+
+  .patternmode-image-region:has(
+    .patternmode-image-region__surface:focus-visible:not([data-pointer-focus]):empty
+  ) {
+    outline: 2px solid var(--region-focus);
+    outline-offset: -2px;
+    box-shadow: inset 0 0 0 4px #fff;
+  }
+
+  .patternmode-image-region__surface:focus-visible:not([data-pointer-focus])
+    .patternmode-image-region__frame {
+    box-shadow:
+      0 0 0 2px white,
+      0 0 0 4px var(--region-focus),
+      0 0 0 6px white,
+      0 0 0 100vmax var(--region-shade);
+  }
+
+  .patternmode-image-region:has(input:focus-visible) .patternmode-image-region__frame::after {
+    @apply absolute block content-[''];
+    background: var(--region-focus);
+    box-shadow: 0 0 0 2px white;
+  }
+
+  .patternmode-image-region:has([data-edge="Left"]:focus-visible)
+    .patternmode-image-region__frame::after {
+    inset: 0 auto 0 -1px;
+    width: 2px;
+  }
+  .patternmode-image-region:has([data-edge="Top"]:focus-visible)
+    .patternmode-image-region__frame::after {
+    inset: -1px 0 auto;
+    height: 2px;
+  }
+  .patternmode-image-region:has([data-edge="Right"]:focus-visible)
+    .patternmode-image-region__frame::after {
+    inset: 0 -1px 0 auto;
+    width: 2px;
+  }
+  .patternmode-image-region:has([data-edge="Bottom"]:focus-visible)
+    .patternmode-image-region__frame::after {
+    inset: auto 0 -1px;
+    height: 2px;
+  }
+}

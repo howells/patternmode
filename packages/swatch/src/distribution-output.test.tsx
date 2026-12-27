@@ -39,7 +39,7 @@ const segments = (values: number[]): DistributionSegment[] =>
 describe("DistributionDisplay output", () => {
   afterEach(cleanup);
 
-  it("draws unrounded widths and rounded labels from the segment total", () => {
+  it("keeps exact widths while the labels add up to the whole", () => {
     const { container } = render(<DistributionDisplay segments={segments([1, 1, 1])} />);
 
     expect(segmentWidths(container)).toStrictEqual([
@@ -47,8 +47,8 @@ describe("DistributionDisplay output", () => {
       `${(1 / 3) * 100}%`,
       `${(1 / 3) * 100}%`,
     ]);
-    expect(legendText(container)).toStrictEqual(["s0 33%", "s1 33%", "s2 33%"]);
-    expect(screen.getByRole("figure")).toHaveAttribute("aria-label", "s0 33%, s1 33%, s2 33%");
+    expect(legendText(container)).toStrictEqual(["s0 33%", "s1 34%", "s2 33%"]);
+    expect(screen.getByRole("figure")).toHaveAttribute("aria-label", "s0 33%, s1 34%, s2 33%");
   });
 
   it("treats invalid and negative weights as zero", () => {

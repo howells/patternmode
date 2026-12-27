@@ -7,6 +7,8 @@ interface UseDebouncedDraftOptions<T> {
   equals?: (a: T, b: T) => boolean;
   normalize?: (value: T) => T;
   onCommit: (value: T) => void;
+  /** An input method is still composing the text. */
+  paused?: boolean;
   value: T;
 }
 
@@ -23,23 +25,30 @@ export const useDebouncedDraft = <T>({
   equals = defaultEquals,
   normalize = identity,
   onCommit,
+  paused = false,
   value,
 }: UseDebouncedDraftOptions<T>) => {
   const [draft, setDraft] = useState(value);
   const [given, setGiven] = useState(value);
-  const [committed, setCommitted] = useState(value);
+  const [pending, setPending] = useState<{ value: T }[]>([]);
+  const latest = pending.at(-1);
+  const committed = latest === undefined ? given : latest.value;
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const committedRef = useRef(value);
 
   if (!equals(given, value)) {
     setGiven(value);
-    const normalizedDraft = normalize(draft);
-
-    if (equals(value, normalizedDraft)) {
-      setCommitted(value);
+    // An older reply can arrive even after the latest one. While there
+    // is no edit in flight, the same value can be a deliberate Back.
+    const editing = !equals(given, committed) || !equals(normalize(draft), committed);
+    const echo = pending.some((entry) => equals(value, entry.value));
+    if (!echo || !editing) {
+      setPending([]);
+      if (!equals(value, normalize(draft))) {
+        setDraft(value);
+      }
     } else if (!equals(value, committed)) {
-      setDraft(value);
-      setCommitted(value);
+      setPending(pending.filter((entry) => !equals(value, entry.value)));
     }
   }
 
@@ -57,13 +66,15 @@ export const useDebouncedDraft = <T>({
 
     if (!equals(normalized, committedRef.current)) {
       committedRef.current = normalized;
-      setCommitted(normalized);
+      // Once the parent has caught up, start a fresh batch.
+      const batch = equals(given, committed) ? [] : pending;
+      setPending([...batch, { value: normalized }]);
       onCommit(normalized);
     }
   };
 
   const commitFromEffect = useEffectEvent(commit);
-  const isDirty = !equals(normalize(draft), committed);
+  const isDirty = !paused && !equals(normalize(draft), committed);
 
   useEffect(() => {
     if (!isDirty) {

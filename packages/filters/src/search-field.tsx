@@ -1,8 +1,7 @@
 "use client";
 
-import { cn } from "cn";
 import { Search } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
 import { useDebouncedDraft } from "./use-debounced-draft";
 import { usePageKey } from "./use-page-key";
@@ -40,6 +39,7 @@ export const SearchField = ({
   value,
 }: SearchFieldProps) => {
   const input = useRef<HTMLInputElement>(null);
+  const [composing, setComposing] = useState(false);
   const {
     draft: text,
     flush,
@@ -48,6 +48,7 @@ export const SearchField = ({
     delayMs,
     normalize: trimText,
     onCommit: onSearch,
+    paused: composing,
     value,
   });
 
@@ -61,15 +62,26 @@ export const SearchField = ({
   );
 
   return (
-    <label className={cn("patternmode-search-field", className)}>
+    <label className={`patternmode-search-field ${className ?? ""}`.trimEnd()}>
       <Search aria-hidden="true" className="patternmode-search-field__icon" />
       <span className="patternmode-filters-sr-only">{label}</span>
       <input
+        aria-keyshortcuts={shortcut ? "/" : undefined}
         className="patternmode-search-field__input"
+        enterKeyHint="search"
         onChange={(event) => {
           setText(event.target.value);
         }}
+        onCompositionEnd={() => {
+          setComposing(false);
+        }}
+        onCompositionStart={() => {
+          setComposing(true);
+        }}
         onKeyDown={(event) => {
+          if (composing || event.nativeEvent.isComposing) {
+            return;
+          }
           if (event.key === "Enter") {
             flush();
           }

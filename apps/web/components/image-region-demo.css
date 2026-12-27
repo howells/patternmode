@@ -1,0 +1,29 @@
+@reference "../app/globals.css";
+
+.image-region-demo {
+  @apply w-full max-w-150;
+}
+
+.image-region-demo[data-small] {
+  @apply max-w-52;
+}
+
+.image-region-photo {
+  @apply relative flex rounded-lg;
+}
+
+.image-region-readout {
+  @apply type-body mt-3 flex items-baseline justify-between gap-2;
+}
+
+.image-region-readout > :last-child {
+  @apply text-muted-foreground font-mono text-xs tabular-nums;
+}
+
+.image-region-point {
+  @apply pointer-events-none absolute size-3.5 -translate-1/2 rounded-full border-2 border-white;
+  box-shadow:
+    0 0 0 1px rgb(29 29 27 / 55%),
+    inset 0 0 0 1px rgb(29 29 27 / 55%),
+    0 1px 4px rgb(29 29 27 / 30%);
+}

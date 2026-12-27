@@ -1,6 +1,6 @@
 # @patternmode/thumbnail
 
-A framed image — an inset hairline and an optional slight lift.
+Frame a photograph with Thumbnail. To pick an area or a point, add ImageRegion over the photograph.
 
 A photograph with an edge drawn _inside_ it reads as a window onto the image.
 The same photograph inside an outer border reads as a form field containing one.
@@ -26,7 +26,43 @@ The published `styles.css` is compiled and needs no Tailwind. For a Tailwind CSS
 npx shadcn add https://patternmode.com/r/thumbnail.json
 ```
 
-## What it already handles
+## Choose an area or point
+
+Keep the photo in a positioned frame. The overlay fills the frame. It draws the temporary selection itself and calls `onCommit` once for a changed area. Handle sampling and point markers in the app.
+
+```tsx
+"use client";
+
+import { ImageRegion, type ImagePoint, type ImageRegionValue } from "@patternmode/thumbnail";
+import "@patternmode/thumbnail/styles.css";
+import { useState } from "react";
+
+export function Picker({ src, sample }: { src: string; sample: (point: ImagePoint) => void }) {
+  const [area, setArea] = useState<ImageRegionValue | null>(null);
+
+  return (
+    <div style={{ position: "relative" }}>
+      <img src={src} alt="" style={{ display: "block", width: "100%" }} />
+      <ImageRegion
+        label="Choose an area or sample a point"
+        value={area}
+        onCommit={setArea}
+        onPoint={sample}
+      />
+    </div>
+  );
+}
+```
+
+- `{ x, y, w, h }` describes the area in fractions of the original image. The origin is the top left. A point is `{ x, y }`. For a centred cover crop, set `fit="cover"` and `aspect={naturalWidth / naturalHeight}`.
+- Drag outside an area to draw, inside to move, or from a corner to resize. A new area must span at least 3% along each axis. A tap travels less than six CSS pixels.
+- Set `drawOnTouch={false}` to scroll over the photo between edits. Taps and corner drags remain available.
+- With `onPoint`, Enter picks the middle and an arrow starts an area. Otherwise Enter creates an area. Arrows move the area by 1%, or 10% with Shift. Tab to adjust an edge. Delete clears the area. Escape cancels an edit.
+- `onCommit(area, action)` reports `draw`, `move`, `resize` or `clear`. Only `clear` returns a null area. An interrupted or unchanged edit never commits.
+- Use `setRegionEdge(area, "Left", 0.25)` to edit an edge with a separate control. The other edges stay fixed and the same 3% minimum applies to each side. The four edge names are `Left`, `Top`, `Right` and `Bottom`.
+- Use `onChange(area, action)` to preview an edit, for example to move markers with the area. Cancellation sends the starting area back.
+
+## Thumbnail
 
 So you don't rebuild something that is one import away:
 

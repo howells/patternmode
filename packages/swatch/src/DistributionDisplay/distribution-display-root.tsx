@@ -1,5 +1,6 @@
 import { deriveDistribution, joinClassNames } from "@patternmode/system";
 import type { HTMLAttributes } from "react";
+import { wholeShares } from "../Distribution/distribution-math";
 import type { DistributionSegment } from "../Distribution/distribution-math";
 import {
   DistributionSegmentLegend,
@@ -50,12 +51,15 @@ interface DistributionSummaryLegendProps {
  * toward the total.
  */
 const getDistributionDisplayShares = (segments: DistributionSegment[], emptyValue: number) => {
-  const { percentages } = deriveDistribution([
+  const { edges, percentages } = deriveDistribution([
     ...segments.map((segment) => segment.value),
     emptyValue,
   ]);
+  const labels = wholeShares(edges);
   return {
+    emptyLabelShare: labels[segments.length] ?? 0,
     emptyPercentage: percentages[segments.length] ?? 0,
+    labels,
     percentages: percentages.slice(0, segments.length),
   };
 };
@@ -68,10 +72,10 @@ const getDistributionDisplayAccessibleLabel = (
   emptyPercentage: number,
 ): string => {
   const segmentLabels = segments.map(
-    (segment, index) => `${segment.label ?? segment.id} ${Math.round(percentages[index] ?? 0)}%`,
+    (segment, index) => `${segment.label ?? segment.id} ${percentages[index] ?? 0}%`,
   );
   if (emptyValue > 0) {
-    segmentLabels.push(`${emptyLabel} ${Math.round(emptyPercentage)}%`);
+    segmentLabels.push(`${emptyLabel} ${emptyPercentage}%`);
   }
 
   return segmentLabels.join(", ");
@@ -80,24 +84,20 @@ const getDistributionDisplayAccessibleLabel = (
 const DistributionSummaryLegend = ({
   assignedLabel,
   emptyLabel,
-  emptyPercentage: unroundedEmptyPercentage,
+  emptyPercentage,
   emptyValue,
-}: DistributionSummaryLegendProps) => {
-  const emptyPercentage = Math.round(unroundedEmptyPercentage);
-
-  return (
-    <div className="patternmode-distribution-bar__legend">
+}: DistributionSummaryLegendProps) => (
+  <div className="patternmode-distribution-bar__legend">
+    <span>
+      {Math.max(0, 100 - emptyPercentage)}% {assignedLabel}
+    </span>
+    {emptyValue > 0 ? (
       <span>
-        {Math.max(0, 100 - emptyPercentage)}% {assignedLabel}
+        {emptyPercentage}% {emptyLabel}
       </span>
-      {emptyValue > 0 ? (
-        <span>
-          {emptyPercentage}% {emptyLabel}
-        </span>
-      ) : null}
-    </div>
-  );
-};
+    ) : null}
+  </div>
+);
 
 /**
  * A read-only proportional strip: one bordered track of contiguous weighted
@@ -132,16 +132,19 @@ export const DistributionDisplay = ({
   selectedSegmentId,
   ...props
 }: DistributionDisplayProps) => {
-  const { emptyPercentage, percentages } = getDistributionDisplayShares(segments, emptyValue);
+  const { emptyLabelShare, emptyPercentage, labels, percentages } = getDistributionDisplayShares(
+    segments,
+    emptyValue,
+  );
   const interactive = Boolean(onSegmentSelect);
   const accessibleLabel =
     ariaLabel ??
     getDistributionDisplayAccessibleLabel(
       segments,
-      percentages,
+      labels,
       emptyValue,
       emptyLabel,
-      emptyPercentage,
+      emptyLabelShare,
     );
 
   const content = (
@@ -150,6 +153,7 @@ export const DistributionDisplay = ({
         <DistributionSegments
           emptyPercentage={emptyPercentage}
           emptyValue={emptyValue}
+          labels={labels}
           onSegmentSelect={onSegmentSelect}
           percentages={percentages}
           segments={segments}
@@ -159,9 +163,9 @@ export const DistributionDisplay = ({
       {legend === "segments" ? (
         <DistributionSegmentLegend
           emptyLabel={emptyLabel}
-          emptyPercentage={emptyPercentage}
+          emptyPercentage={emptyLabelShare}
           emptyValue={emptyValue}
-          percentages={percentages}
+          percentages={labels}
           segments={segments}
         />
       ) : null}
@@ -169,7 +173,7 @@ export const DistributionDisplay = ({
         <DistributionSummaryLegend
           assignedLabel={assignedLabel}
           emptyLabel={emptyLabel}
-          emptyPercentage={emptyPercentage}
+          emptyPercentage={emptyLabelShare}
           emptyValue={emptyValue}
         />
       ) : null}

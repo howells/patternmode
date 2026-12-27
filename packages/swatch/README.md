@@ -3,10 +3,16 @@
 Color, gradient, image, and palette swatch primitives for React.
 
 ```tsx
-import { DistributionBar, Swatch } from "@patternmode/swatch";
+import { DistributionBar, type DistributionSegment, Swatch } from "@patternmode/swatch";
+import { useState } from "react";
 import "@patternmode/swatch/styles.css";
 
 export function Example() {
+  const [segments, setSegments] = useState<DistributionSegment[]>([
+    { id: "evergreen", color: "#315c4b", label: "Evergreen", value: 48 },
+    { id: "saffron", color: "#d9a441", label: "Saffron", value: 30 },
+    { id: "oxblood", color: "#9b3d32", label: "Oxblood", value: 22 },
+  ]);
   return (
     <>
       <Swatch
@@ -20,11 +26,8 @@ export function Example() {
       />
       <DistributionBar
         aria-label="Finish distribution"
-        segments={[
-          { id: "evergreen", color: "#315c4b", label: "Evergreen", value: 48 },
-          { id: "saffron", color: "#d9a441", label: "Saffron", value: 30 },
-          { id: "oxblood", color: "#9b3d32", label: "Oxblood", value: 22 },
-        ]}
+        onCommit={setSegments}
+        segments={segments}
       />
     </>
   );
@@ -146,6 +149,14 @@ percentages.
 
 For external segment controls, keep `segments` controlled and pass the next value
 to `onChange`. `updateDistributionSegment` does not change distribution values.
+
+## Edit a distribution
+
+`DistributionBar` previews movement on its own. Pass `onChange` to mirror live values elsewhere and `onCommit` to save a changed result on pointer release, key-up or blur. Escape and pointer cancellation restore the initial weights through `onChange` without saving.
+
+`minValue` sets the smallest share in weight units. `step` is the keyboard increment. To snap a dragged divider to intervals measured from the start of the track, set `dragStep`. Moving a divider preserves its neighbours’ combined weight.
+
+For a custom track, call `useDistributionBar({ weights, onChange, onCommit })`. Attach `trackRef` to the track, render the returned `weights` and spread `getHandleProps(index)` on each focusable divider. Supply its accessible name, role and range. The index identifies the segment to the left.
 
 ## Exports
 

@@ -512,8 +512,8 @@ describe(DistributionBar, () => {
     const handle = screen.getByRole("slider", {
       name: "Adjust Woody and Citrus distribution",
     });
-    expect(handle).toHaveAttribute("aria-valuemin", "0");
-    expect(handle).toHaveAttribute("aria-valuemax", "100");
+    expect(handle).toHaveAttribute("aria-valuemin", "4");
+    expect(handle).toHaveAttribute("aria-valuemax", "96");
     expect(handle).toHaveAttribute("aria-valuenow", "60");
     expect(handle).toHaveAttribute("aria-valuetext", "Woody 60%, Citrus 40%");
     expect(handle).toHaveAttribute("aria-orientation", "horizontal");

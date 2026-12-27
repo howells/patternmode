@@ -68,6 +68,14 @@ const checkSchedule = async (page: Page) => {
 
 const checkFilters = async (page: Page) => {
   await openDemo(page, "filters");
+  const search = page.getByRole("searchbox", { name: "Search items" }).first();
+  await page.keyboard.press("/");
+  assert.ok(await search.evaluate((el) => document.activeElement === el));
+  await search.fill("oak");
+  await search.press("Enter");
+  assert.equal(await search.inputValue(), "oak");
+  await search.fill("");
+  await search.press("Enter");
   await page.getByRole("button", { exact: true, name: "Filter" }).tap();
   await page.getByRole("option", { name: "Item Text" }).tap();
   const editor = page.getByRole("dialog", { name: "Edit Item filter" });
@@ -75,6 +83,95 @@ const checkFilters = async (page: Page) => {
   await page.getByRole("heading", { level: 1 }).tap();
   await editor.waitFor({ state: "hidden" });
   await page.getByRole("group", { name: "Item filter" }).getByText("oak").waitFor();
+};
+
+const checkImageRegion = async (page: Page) => {
+  await openDemo(page, "imageregion");
+  const demo = page.locator(".image-region-demo").first();
+  const image = demo.getByRole("button");
+  const result = demo.locator(".image-region-readout");
+  const original = await result.textContent();
+  await image.scrollIntoViewIfNeeded();
+  const box = await image.boundingBox();
+  assert.ok(box);
+  assert.equal(await demo.getByRole("slider").count(), 4);
+  const cancelGesture = async (gesture: string, x: number, y: number) => {
+    await page.mouse.move(box.x + box.width * x, box.y + box.height * y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.67, box.y + box.height * 0.75, { steps: 3 });
+    await demo.locator(`[data-editing="${gesture}"]`).waitFor();
+    assert.equal(await result.textContent(), original);
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+    assert.equal(await demo.locator("[data-editing]").count(), 0);
+    assert.equal(await result.textContent(), original);
+  };
+  await cancelGesture("draw", 0.09, 0.12);
+  await cancelGesture("move", 0.55, 0.36);
+  await cancelGesture("resize", 0.313, 0.193);
+  await page.mouse.move(box.x + 14, box.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 134, box.y + 22);
+  await page.mouse.up();
+  assert.equal(await result.textContent(), original, "A thin drag became a point");
+  await image.tap({ position: { x: 60, y: 82 } });
+  await result.getByText("Point").waitFor();
+  await image.press("Enter");
+  await result.getByText("632, 424").waitFor();
+  await image.press("ArrowRight");
+  await result.getByText("316, 212 · 632 × 424").waitFor();
+  await image.press("Shift+ArrowRight");
+  await result.getByText("442, 212 · 632 × 424").waitFor();
+  const edge = demo.getByRole("slider", { name: "Left edge" });
+  await edge.press("Home");
+  await result.getByText("0, 212 · 1074 × 424").waitFor();
+  await edge.press("Delete");
+  await result.getByText("Whole photo").waitFor();
+  assert.ok(await image.evaluate((el) => document.activeElement === el));
+  await page.keyboard.press("ArrowLeft");
+  await result.getByText("316, 212 · 632 × 424").waitFor();
+};
+
+const checkDivider = async (page: Page) => {
+  await openDemo(page, "swatch");
+  const divider = page
+    .getByRole("slider", { name: "Adjust Evergreen and Saffron distribution" })
+    .first();
+  const start = await divider.getAttribute("aria-valuenow");
+  assert.notEqual(start, null);
+  await divider.scrollIntoViewIfNeeded();
+  const box = await divider.boundingBox();
+  assert.ok(box);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 30, box.y + box.height / 2, { steps: 3 });
+  assert.notEqual(await divider.getAttribute("aria-valuenow"), start);
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  assert.equal(await divider.getAttribute("aria-valuenow"), start);
+  await divider.press("ArrowRight");
+  const moved = await divider.getAttribute("aria-valuenow");
+  assert.ok(Number(moved) > Number(start));
+  await page.keyboard.down("ArrowLeft");
+  await page.keyboard.press("Escape");
+  await page.keyboard.up("ArrowLeft");
+  assert.equal(await divider.getAttribute("aria-valuenow"), moved);
+
+  // Shrink the middle colour. Each pin must still own its centre.
+  await divider.press("End");
+  const handles = page.locator(".patternmode-distribution-bar__track").first().getByRole("slider");
+  assert.equal(await handles.count(), 2);
+  assert.ok(
+    await handles.evaluateAll((nodes) =>
+      nodes.every((node) => {
+        const rect = node.getBoundingClientRect();
+        return (
+          document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === node
+        );
+      }),
+    ),
+    "A neighbouring handle covered the divider",
+  );
 };
 
 const checkSheet = async (page: Page) => {
@@ -364,6 +461,8 @@ const checkDemos = async (engine: BrowserType) => {
     });
     await checkSchedule(page);
     await checkFilters(page);
+    await checkImageRegion(page);
+    await checkDivider(page);
     await checkSheet(page);
     await checkTags(page);
     await checkRename(page);

@@ -49,6 +49,28 @@ describe("DistributionBar math", () => {
     expect(getDistributionTotal(next)).toBe(100);
   });
 
+  it("preserves the whole weight when the remaining segments were empty", () => {
+    const segments = [100, 0, 0, 0].map((value, index) => ({
+      color: "#315c4b",
+      id: String(index),
+      value,
+    }));
+    const next = removeDistributionSegment(segments, "0");
+    expect(next.map((segment) => segment.value)).toStrictEqual([33.3, 33.4, 33.3]);
+    expect(getDistributionTotal(next)).toBeCloseTo(100, 10);
+  });
+
+  it("never rounds a small last share below zero", () => {
+    const segments = [0.2, 0.1, 0.1, 0.1, 0.1, 0].map((value, index) => ({
+      color: "#315c4b",
+      id: String(index),
+      value,
+    }));
+    const next = removeDistributionSegment(segments, "0");
+    expect(next.every(({ value }) => value >= 0)).toBe(true);
+    expect(getDistributionTotal(next)).toBeCloseTo(0.6, 10);
+  });
+
   it("updates a segment without changing the distribution values", () => {
     const segments = [
       { color: "#315c4b", id: "a", label: "Evergreen", value: 48 },

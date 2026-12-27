@@ -26,6 +26,10 @@ const roundValue = (value: number): number => Number(value.toFixed(1));
 export const deriveSegmentDistribution = (segments: DistributionSegment[]) =>
   deriveDistribution(segments.map((segment) => segment.value));
 
+/** Round each boundary once so the legend adds to 100, including any unassigned share. */
+export const wholeShares = (edges: number[]) =>
+  edges.slice(1).map((end, index) => Math.round(end) - Math.round(edges[index] ?? 0));
+
 /** Sums sanitized segment weights, treating invalid or negative values as 0. */
 export const getDistributionTotal = (segments: DistributionSegment[]): number =>
   deriveSegmentDistribution(segments).total;
@@ -42,44 +46,49 @@ export const getDistributionBoundaryPercent = (
   return roundValue(edges[Math.min(boundaryIndex + 1, segments.length)] ?? 0);
 };
 
-/**
- * Moves the boundary between two adjacent segments while preserving their sum.
- *
- * `deltaValue` is applied to the left segment and subtracted from the right
- * segment. `minValue` prevents either side of the pair from collapsing below a
- * caller-defined minimum.
- */
+/** Work in tenths. Round one side only, leaving the exact balance on the other. */
+export const moveWeights = (
+  weights: readonly number[],
+  index: number,
+  delta: number,
+  minimum: number,
+): number[] => {
+  const result = [...weights];
+  const left = weights[index];
+  const right = weights[index + 1];
+  if (left === undefined || right === undefined || delta === 0) {
+    return result;
+  }
+  const total = sanitizeWeight(left) * 10 + sanitizeWeight(right) * 10;
+  const floor = clamp(minimum * 10, 0, total / 2);
+  const next = clamp(Math.round((sanitizeWeight(left) + delta) * 10), floor, total - floor);
+  result[index] = next / 10;
+  result[index + 1] = (total - next) / 10;
+  return result;
+};
+
+export const withWeights = (segments: DistributionSegment[], weights: readonly number[]) =>
+  segments.map((segment, index) => {
+    const value = weights[index];
+    return value === undefined || value === segment.value ? segment : { ...segment, value };
+  });
+
+/** Transfer weight between neighbours without changing the sum or crossing the minimum. */
 export const moveDistributionBoundary = (
   segments: DistributionSegment[],
   boundaryIndex: number,
   deltaValue: number,
   minValue: number,
-): DistributionSegment[] => {
-  const left = segments[boundaryIndex];
-  const right = segments[boundaryIndex + 1];
-  if (!(left && right)) {
-    return segments;
-  }
-
-  const pairTotal = sanitizeWeight(left.value) + sanitizeWeight(right.value);
-  const clampedMin = Math.max(0, Math.min(minValue, pairTotal / 2));
-  const nextLeft = clamp(
-    sanitizeWeight(left.value) + deltaValue,
-    clampedMin,
-    pairTotal - clampedMin,
+): DistributionSegment[] =>
+  withWeights(
+    segments,
+    moveWeights(
+      segments.map(({ value }) => value),
+      boundaryIndex,
+      deltaValue,
+      minValue,
+    ),
   );
-  const nextRight = pairTotal - nextLeft;
-
-  return segments.map((segment, index) => {
-    if (index === boundaryIndex) {
-      return { ...segment, value: roundValue(nextLeft) };
-    }
-    if (index === boundaryIndex + 1) {
-      return { ...segment, value: roundValue(nextRight) };
-    }
-    return segment;
-  });
-};
 
 /** Removes a segment and redistributes its weight proportionally to the rest. */
 export const removeDistributionSegment = (
@@ -96,29 +105,19 @@ export const removeDistributionSegment = (
   }
 
   const remaining = segments.filter((segment) => segment.id !== segmentId);
-  const removedValue = sanitizeWeight(removed.value);
+  const total = getDistributionTotal(segments);
   const remainingTotal = getDistributionTotal(remaining);
-  if (remainingTotal <= 0) {
-    const equalValue = removedValue / remaining.length;
-    return remaining.map((segment) => ({
-      ...segment,
-      value: roundValue(equalValue),
-    }));
-  }
-
-  let assignedValue = 0;
-  const originalTotal = getDistributionTotal(segments);
+  // Round cumulative boundaries, including equal shares when all the
+  // remaining weights are zero. No last segment has to absorb a deficit.
+  let running = 0;
+  let assigned = 0;
   return remaining.map((segment, index) => {
-    if (index === remaining.length - 1) {
-      return { ...segment, value: roundValue(originalTotal - assignedValue) };
-    }
-
-    const nextValue = roundValue(
-      sanitizeWeight(segment.value) +
-        (removedValue * sanitizeWeight(segment.value)) / remainingTotal,
-    );
-    assignedValue += nextValue;
-    return { ...segment, value: nextValue };
+    running += sanitizeWeight(segment.value);
+    const share = remainingTotal > 0 ? running / remainingTotal : (index + 1) / remaining.length;
+    const end = Math.round(share * total * 10);
+    const value = (end - assigned) / 10;
+    assigned = end;
+    return { ...segment, value };
   });
 };
 

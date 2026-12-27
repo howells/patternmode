@@ -16,6 +16,15 @@ _Avoid_: Gallery, Collection, Asset
 The compact element that opens a Media Transition, and the opened content it becomes. Closing returns focus to the Thumbnail.
 _Avoid_: Preview, Lightbox
 
+**ImageRegion**:
+A control for choosing a point or rectangular area on a photograph. Positions are fractions of the original image, even in a cropped view.
+
+**DistributionBar**:
+An editor for trading weight between adjacent parts of a palette. A preview shows an adjustment in progress. A commit applies it once.
+
+**SearchField**:
+The input that sends a list search after a pause or on Enter. Its draft is the text currently being edited.
+
 **Deck**:
 An ordered set of Cards where one active Card advances by gesture, keyboard or controlled state. A Finite Deck advances until no Cards remain.
 _Avoid_: CardStack as the documentation term

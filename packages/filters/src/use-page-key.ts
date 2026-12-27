@@ -3,9 +3,11 @@
 import type { RefObject } from "react";
 import { useEffect, useEffectEvent } from "react";
 
-const isTyping = (target: EventTarget | null): boolean =>
-  target instanceof HTMLElement &&
-  (target.isContentEditable || target.closest("input,textarea,select,[role='combobox']") !== null);
+const ownsKeyboard = (target: EventTarget | null): boolean =>
+  target instanceof Element &&
+  ((target instanceof HTMLElement && target.isContentEditable) ||
+    target.closest("input,textarea,select,[role='combobox'],[role='menu'],[role='listbox']") !==
+      null);
 
 export type ShortcutScope = HTMLElement | RefObject<HTMLElement | null> | null | undefined;
 
@@ -96,12 +98,17 @@ const onDocumentKeyDown = (event: KeyboardEvent) => {
     event.metaKey ||
     event.ctrlKey ||
     event.altKey ||
-    isTyping(event.target)
+    ownsKeyboard(event.target)
   ) {
     return;
   }
 
-  const winner = pickWinner(event.key.toLowerCase(), findOpenModal());
+  // A panel nested inside the page (or another dialog) owns its shortcuts.
+  const dialog =
+    event.target instanceof Element
+      ? event.target.closest("[role='dialog'],[role='alertdialog'],dialog[open]")
+      : null;
+  const winner = pickWinner(event.key.toLowerCase(), dialog ?? findOpenModal());
 
   if (winner !== null) {
     event.preventDefault();
@@ -125,7 +132,7 @@ const syncDocumentListeners = () => {
 };
 
 /**
- * Runs `onPress` when `key` is pressed on the page, unless a field has focus,
+ * Runs `onPress` when `key` is pressed on the page, unless a field, menu or listbox has focus,
  * a modifier is held, IME composition is active, the event was already handled,
  * or a modal dialog is open outside `scopeRef`. When multiple instances register
  * the same key, only the focused or most recently interacted scope fires.

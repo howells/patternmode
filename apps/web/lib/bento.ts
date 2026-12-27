@@ -16,14 +16,15 @@ export const ALL_TILES: readonly BentoTile[] = [
   { size: "small", slug: "swatch" },
   { size: "small", slug: "status" },
   { size: "small", slug: "scrollframe" },
-  { size: "small", slug: "thumbnail" },
+  { size: "small", slug: "imageregion" },
   { size: "small", slug: "verge" },
+  { size: "small", slug: "thumbnail" },
   { size: "small", slug: "deck" },
   { size: "small", slug: "parquet" },
   { size: "small", slug: "halo" },
   { size: "small", slug: "channel" },
   { size: "small", slug: "aperto" },
-  { size: "wide", slug: "briolette" },
+  { size: "small", slug: "briolette" },
   { size: "wide", slug: "tags" },
 ];
 

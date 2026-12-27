@@ -107,9 +107,21 @@ const swatchApi: ApiSection[] = [
         type: "Array<{ id: string; color: string; label?: string; value: number }>",
       },
       {
-        description: "Called with the next segment values after drag or keyboard adjustment.",
+        description: "Previews each change. Cancelling a drag restores the starting values.",
         name: "onChange",
         type: "(segments) => void",
+      },
+      {
+        description:
+          "Receives the finished values once on release, key-up or blur. Skips cancelled and unchanged edits.",
+        name: "onCommit",
+        type: "(segments) => void",
+      },
+      {
+        description:
+          "Snap a dragged boundary to this interval in weight units, measured from the start of the bar.",
+        name: "dragStep",
+        type: "number",
       },
       {
         defaultValue: "4",
@@ -196,7 +208,7 @@ import {
 import "@patternmode/swatch/styles.css";
 import { useState } from "react";
 
-export function PalettePreview() {
+export function PalettePreview({ apply }: { apply: (palette: DistributionSegment[]) => void }) {
   const [segments, setSegments] = useState<DistributionSegment[]>([
     { id: "evergreen", color: "#315c4b", label: "Evergreen", value: 48 },
     { id: "saffron", color: "#d9a441", label: "Saffron", value: 30 },
@@ -217,6 +229,7 @@ export function PalettePreview() {
       <DistributionBar
         aria-label="Finish distribution"
         onChange={setSegments}
+        onCommit={apply}
         segments={segments}
       />
       <DistributionDisplay
@@ -237,7 +250,7 @@ export default function SwatchPage() {
   return (
     <PackageDocs
       api={swatchApi}
-      caption="Circle, pill with two stops, square, selected, unavailable, block. Below, the distribution bar."
+      caption="Pick a swatch above. Below, drag a divider to trade share between two neighbours."
       demo={<SwatchDemo />}
       example={swatchExample}
       installLead="Import the styles once. Swatch and DistributionBar come from the same package."

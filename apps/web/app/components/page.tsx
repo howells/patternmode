@@ -9,7 +9,7 @@ import "./components.css";
 
 export const metadata: Metadata = {
   description:
-    "Every Patternmode package: Stacksheet, DataGrid, Filters and twelve more, each one React package doing one job.",
+    "The Patternmode catalogue, with working examples of Stacksheet, DataGrid, Filters, ImageRegion and the other React components.",
   title: "Components | Patternmode",
 };
 
@@ -33,7 +33,7 @@ export default function ComponentsPage() {
               Small React packages, each doing one job and taking its look from your shadcn theme.
             </p>
           </div>
-          <p className="components-count">{catalogue.length} packages</p>
+          <p className="components-count">{catalogue.length} components</p>
         </header>
         <CatalogueBento tiles={ALL_TILES} />
         <SiteFooter />

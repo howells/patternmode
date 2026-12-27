@@ -134,6 +134,30 @@ export const catalogue: CatalogueEntry[] = [
   },
   {
     access: {
+      intro:
+        "Finished areas are announced. Moving and resizing leave the original photo unchanged.",
+      rows: [
+        { description: "Starts an area or chooses the point at its centre.", name: "Enter" },
+        { description: "Move the area 1%. Hold Shift for 10%.", name: "Arrow keys" },
+        { description: "Steps through the four edges. Each is a slider.", name: "Tab" },
+        { description: "Cancels the edit and restores the last area.", name: "Escape" },
+        { description: "Clears the area.", name: "Delete" },
+      ],
+      title: "Keyboard and accessibility",
+    },
+    description:
+      "A photo area and point selector with touch, mouse and keyboard controls. Positions refer to the original image.",
+    lead: "Select an area or a point on a photo. You get its coordinates in the original image.",
+    name: "ImageRegion",
+    packageName: "@patternmode/thumbnail",
+    related: ["thumbnail", "aperto", "swatch"],
+    relatedLine: "Choose an area or a point on a photo.",
+    slug: "imageregion",
+    summary:
+      "Drag out an area or tap a point on any photo. Adjust it by hand or keyboard. A cancelled drag puts back what was there.",
+  },
+  {
+    access: {
       intro: "Decide the alt text from the row around the image.",
       rows: [
         {
@@ -156,7 +180,7 @@ export const catalogue: CatalogueEntry[] = [
     lead: "A framed image. The edge is drawn inside the picture, so it reads as a window onto the image rather than a field holding one.",
     name: "Thumbnail",
     packageName: "@patternmode/thumbnail",
-    related: ["aperto", "verge", "swatch"],
+    related: ["aperto", "imageregion", "swatch"],
     relatedLine: "A framed image with an inset edge.",
     slug: "thumbnail",
     summary: "An inset hairline, so an image reads as a window rather than a form field.",
@@ -446,7 +470,7 @@ export const catalogue: CatalogueEntry[] = [
   },
   {
     access: {
-      intro: "The / and F shortcuts pause while you type or work in another dialog.",
+      intro: "The / and F shortcuts pause while you type or use a menu, listbox or another dialog.",
       rows: [
         { description: "Moves focus to search.", name: "/" },
         { description: "Opens AddFilter to pick a field and start a rule.", name: "F" },
@@ -456,9 +480,10 @@ export const catalogue: CatalogueEntry[] = [
         },
         {
           description:
-            "Enter applies the search or selects the highlighted option. Escape leaves search or closes the picker.",
-          name: "Enter, Escape",
+            "Searches now, without waiting for the pause, or selects the highlighted option.",
+          name: "Enter",
         },
+        { description: "Leaves search or closes the picker.", name: "Escape" },
       ],
       title: "Keyboard and accessibility",
     },

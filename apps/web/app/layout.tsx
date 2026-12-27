@@ -9,7 +9,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  description: "Interface components by Daniel Howells, one React package each.",
+  description: "React interface components by Daniel Howells.",
   icons: [{ rel: "icon", url: "/favicon.svg" }],
   metadataBase: new URL(SITE_URL),
   openGraph: { siteName: "Patternmode", type: "website" },

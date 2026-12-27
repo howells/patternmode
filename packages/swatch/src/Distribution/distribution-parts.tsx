@@ -16,7 +16,7 @@ type DistributionSegmentStyle = CSSProperties &
   Partial<Record<`--${string}`, number | string | undefined>>;
 
 /**
- * Each segment's unrounded share (0–100), index-aligned with `segments`, and
+ * Each segment's share (0–100), index-aligned with `segments`, and
  * the unassigned remainder's share. Both come from one `deriveDistribution`
  * call over the segment weights followed by the empty weight; an all-zero
  * distribution draws and labels every share as 0%.
@@ -28,6 +28,7 @@ interface DistributionShares {
 
 interface DistributionSegmentsProps extends DistributionShares {
   emptyValue?: number;
+  labels?: number[];
   onSegmentSelect?: (segment: DistributionSegment) => void;
   segments: DistributionSegment[];
   selectedSegmentId?: string;
@@ -43,6 +44,7 @@ interface DistributionSegmentLegendProps extends DistributionShares {
 export const DistributionSegments = ({
   emptyPercentage = 0,
   emptyValue = 0,
+  labels,
   onSegmentSelect,
   percentages,
   segments,
@@ -60,7 +62,7 @@ export const DistributionSegments = ({
       if (onSegmentSelect) {
         return (
           <button
-            aria-label={`${segment.label ?? segment.id} ${Math.round(percentage)}%`}
+            aria-label={`${segment.label ?? segment.id} ${labels?.[index] ?? 0}%`}
             aria-pressed={isSelected}
             className="patternmode-distribution-bar__segment"
             data-selected={isSelected ? "true" : undefined}
@@ -116,7 +118,7 @@ export const DistributionSegmentLegend = ({
             className="patternmode-distribution-bar__swatch"
             style={segmentStyle}
           />
-          {segment.label ?? segment.id} {Math.round(percentages[index] ?? 0)}%
+          {segment.label ?? segment.id} {percentages[index] ?? 0}%
         </span>
       );
     })}
@@ -126,7 +128,7 @@ export const DistributionSegmentLegend = ({
           aria-hidden="true"
           className="patternmode-distribution-bar__swatch patternmode-distribution-bar__swatch--empty"
         />
-        {emptyLabel} {Math.round(emptyPercentage)}%
+        {emptyLabel} {emptyPercentage}%
       </span>
     ) : null}
   </div>

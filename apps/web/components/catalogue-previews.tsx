@@ -1,5 +1,7 @@
 import Image from "next/image";
 
+import { ImageRegionPreview } from "./image-region-preview";
+
 /*
  * Drawings of each component for the Home catalogue, taken from the accepted
  * Paper tiles. They are pictures, not demos: every one is aria-hidden and the
@@ -484,7 +486,7 @@ const SELECTED_FACET = "38.3,86.6 65.2,113.7 72.3,73.1";
 
 const BriolettePreview = () => (
   <div className="preview-stage flex flex-col items-center justify-center gap-4">
-    <svg height="148" viewBox="0 0 148 148" width="148">
+    <svg className="@max-[264px]:size-27" height="148" viewBox="0 0 148 148" width="148">
       {FACETS.map(([points, fill]) => (
         <polygon
           fill={fill}
@@ -614,6 +616,7 @@ const DRAWINGS = {
   deck: DeckPreview,
   filters: FiltersPreview,
   halo: HaloPreview,
+  imageregion: ImageRegionPreview,
   parquet: ParquetPreview,
   scrollframe: ScrollFramePreview,
   stacksheet: StacksheetPreview,

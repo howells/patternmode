@@ -7,7 +7,12 @@ export {
   removeDistributionSegment,
   updateDistributionSegment,
 } from "./Distribution";
-export { DistributionBar, type DistributionBarProps } from "./DistributionBar";
+export {
+  DistributionBar,
+  type DistributionBarProps,
+  useDistributionBar,
+  type UseDistributionBarOptions,
+} from "./DistributionBar";
 export { DistributionDisplay, type DistributionDisplayProps } from "./DistributionDisplay";
 export {
   getSwatchAtmosphereBackground,

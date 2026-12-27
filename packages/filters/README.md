@@ -20,6 +20,23 @@ import {
 } from "@patternmode/filters";
 ```
 
+## Search a list
+
+```tsx
+<SearchField
+  label="Search sources"
+  placeholder="Search sources"
+  value={query}
+  onSearch={setQuery}
+/>
+```
+
+Pass the current search as `value`. The field trims and sends a changed query after a 250 ms pause or on Enter. Set `delayMs` to change the delay. Text composition can finish without submitting a partial word.
+
+The draft survives a delayed response to a previous submission. After the latest query returns, the field accepts navigation changes such as Back. Discard out-of-order network results in the caller.
+
+The slash shortcut respects other inputs, menus and dialogs. Set `shortcut={false}` to turn it off or give each list a `scopeRef` to route the shortcut to the active list.
+
 ## Supported rule kinds
 
 - **Text:** `contains`, `not_contains`, `is`, `is_not`, `empty`, `set`

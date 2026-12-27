@@ -195,10 +195,7 @@
 
   .patternmode-distribution-bar__track {
     @apply relative h-[var(--patternmode-distribution-height,40px)] w-full;
-  }
-
-  .patternmode-distribution-bar .patternmode-distribution-bar__track {
-    @apply touch-none;
+    container-type: inline-size;
   }
 
   .patternmode-distribution-bar__segments {
@@ -268,6 +265,7 @@
     @apply absolute top-[calc(50%-1.375rem)] z-1 inline-flex size-11 cursor-ew-resize items-center justify-center rounded-[999px] p-0 touch-none;
     background: transparent;
     border: 0;
+    pointer-events: none;
     /* Travel with the segment edge it sits on: segment widths ease, so a
        handle that jumps detaches from its boundary on every key press. */
     @apply transition-[left] duration-[480ms] ease-[cubic-bezier(0.2,0,0,1)];
@@ -278,13 +276,23 @@
     transition: none;
   }
 
+  .patternmode-distribution-bar__handle::after {
+    content: "";
+    position: absolute;
+    inset: 0 var(--hit-right) 0 var(--hit-left);
+    pointer-events: auto;
+    touch-action: none;
+  }
+
   .patternmode-distribution-bar__handle::before {
-    @apply size-[0.62rem] rounded-[999px] content-[''];
-    @apply transition-[box-shadow,transform] duration-[120ms] ease-[ease];
-    background: var(--card, #fff);
+    @apply transition-[box-shadow,transform] duration-[120ms] ease-[ease] content-[''];
+    width: var(--patternmode-distribution-pin-width, 0.625rem);
+    height: var(--patternmode-distribution-pin-height, 0.625rem);
+    border-radius: var(--patternmode-distribution-pin-radius, 999px);
+    background: var(--patternmode-distribution-pin-color, #fff);
     box-shadow:
-      0 1px 4px rgb(17 24 39 / 18%),
-      0 0 0 1px rgb(17 24 39 / 20%);
+      0 0 0 1px rgb(29 29 27 / 45%),
+      0 1px 4px rgb(29 29 27 / 30%);
   }
 
   /* The ring hugs the pin between two card-coloured bands, so it reads on any
@@ -294,7 +302,7 @@
     @apply outline-2 outline-solid outline-transparent;
   }
 
-  .patternmode-distribution-bar__handle:focus-visible::before {
+  .patternmode-distribution-bar__handle:focus-visible:not([data-pointer-focus])::before {
     box-shadow:
       0 0 0 2px var(--card, #fff),
       0 0 0 4px var(--ring, #315c4b),
@@ -323,7 +331,7 @@
   }
 
   .patternmode-distribution-bar__legend > span {
-    @apply inline-flex items-center gap-[6px] text-[0.68rem] font-medium text-[color:var(--muted-foreground,#595853)];
+    @apply inline-flex items-center gap-[6px] text-xs font-medium tabular-nums text-[color:var(--muted-foreground,#595853)];
   }
 
   .patternmode-distribution-bar__swatch {

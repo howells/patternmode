@@ -26,4 +26,6 @@ export {
   type SwatchSharedProps,
   type SwatchTexture,
   updateDistributionSegment,
+  useDistributionBar,
+  type UseDistributionBarOptions,
 } from "./swatch";

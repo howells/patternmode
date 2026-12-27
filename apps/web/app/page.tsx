@@ -207,8 +207,8 @@ const ComponentsSection = () => (
         Components
       </h2>
       <p className="section-lead">
-        Each package is one behaviour, named for what it does. They read your shadcn tokens, so they
-        take on whatever theme the app already has. MIT licensed.
+        Each component is named for what it does. Components read your shadcn tokens and take on the
+        theme your app already has. MIT licensed.
       </p>
     </div>
     <div className="components-flagships">
