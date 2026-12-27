@@ -1,5 +1,14 @@
 # @patternmode/datagrid
 
+## 0.1.3
+
+### Patch Changes
+
+- 0c7497d: Keep column choices and small page sizes from a shared URL. Leave the page and query alone when a filter stays the same. Fix Shift selection, selected cells and narrow selection, sorting and column controls. Align resize handles with their columns on phones and make resize and reorder targets easier to hit.
+- Updated dependencies [53f1d90]
+- Updated dependencies [0c7497d]
+  - @patternmode/filters@0.1.2
+
 ## 0.1.2
 
 ### Patch Changes

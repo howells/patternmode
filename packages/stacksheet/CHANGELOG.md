@@ -1,5 +1,11 @@
 # @patternmode/stacksheet
 
+## 4.1.2
+
+### Patch Changes
+
+- 0c7497d: Send Escape and browser close requests to the front stack. Keep the stack behind a locked sheet open. Stop a drag rebound when a reduced-motion close begins. Keep the bottom drag handle clear of Back and Close.
+
 ## 4.1.1
 
 ### Patch Changes

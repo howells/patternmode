@@ -1,5 +1,11 @@
 # @patternmode/tags
 
+## 3.1.1
+
+### Patch Changes
+
+- 0c7497d: Keep the tag menu on screen when creating a long label. Give labels enough line height to show the bottoms of letters when text is clipped to fit. Include the visible selection or placeholder in the tag selector’s accessible name.
+
 ## 3.1.0
 
 ### Minor Changes
