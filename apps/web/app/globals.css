@@ -156,10 +156,13 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
-button,
-a,
-[role="button"] {
-  touch-action: manipulation;
+/* Drag surfaces set their own touch action in the components layer. */
+@layer base {
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+  }
 }
 
 button,

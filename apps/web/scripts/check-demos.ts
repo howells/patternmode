@@ -34,6 +34,7 @@ const checkSchedule = async (page: Page) => {
   // On phones a pinned header scrolls with its column. Its handle must
   // stay anchored to that cell, even if the table itself is much wider.
   const itemResize = grid.getByRole("button", { name: "Resize Item column" });
+  assert.equal(await itemResize.evaluate((el) => getComputedStyle(el).touchAction), "none");
   const handle = await itemResize.evaluate((button) => {
     const cell = button.closest("th");
     const bounds = button.getBoundingClientRect();
@@ -89,6 +90,8 @@ const checkImageRegion = async (page: Page) => {
   await openDemo(page, "imageregion");
   const demo = page.locator(".image-region-demo").first();
   const image = demo.getByRole("button");
+  // A mouse drag still works if a site-wide button rule gives touch drags to the page.
+  assert.equal(await image.evaluate((el) => getComputedStyle(el).touchAction), "pinch-zoom");
   const result = demo.locator(".image-region-readout");
   const original = await result.textContent();
   await image.scrollIntoViewIfNeeded();
@@ -137,6 +140,7 @@ const checkDivider = async (page: Page) => {
   const divider = page
     .getByRole("slider", { name: "Adjust Evergreen and Saffron distribution" })
     .first();
+  assert.equal(await divider.evaluate((el) => getComputedStyle(el).touchAction), "none");
   const start = await divider.getAttribute("aria-valuenow");
   assert.notEqual(start, null);
   await divider.scrollIntoViewIfNeeded();
