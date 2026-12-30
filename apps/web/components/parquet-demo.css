@@ -49,16 +49,31 @@
   @apply border-b border-border last:border-b-0;
 }
 
+/* Rows to pick from: muted until chosen, so the lead colour stands out. */
 .parquet-demo-row {
-  @apply type-body flex h-9 w-full cursor-pointer items-center gap-2.5 border-0 bg-transparent p-0 text-left text-foreground;
+  @apply type-body flex h-9 w-full cursor-pointer touch-manipulation items-center gap-2.5 border-0 bg-transparent p-0 text-left text-muted-foreground transition-colors duration-[140ms] [-webkit-tap-highlight-color:transparent] active:text-foreground;
+}
+
+.parquet-demo-row[aria-pressed="true"] {
+  @apply text-foreground;
 }
 
 .parquet-demo-row:focus-visible {
   @apply rounded-sm outline-2 outline-offset-2 outline-ring;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .parquet-demo-row:hover {
+    color: var(--foreground);
+  }
+}
+
 .parquet-demo-dot {
-  @apply size-2.5 shrink-0 rounded-full;
+  @apply size-2.5 shrink-0 rounded-full transition-shadow duration-[140ms];
+}
+
+.parquet-demo-row[aria-pressed="true"] .parquet-demo-dot {
+  @apply shadow-[0_0_0_2px_var(--background),0_0_0_3.5px_var(--foreground)];
 }
 
 .parquet-demo-row-name {
@@ -66,7 +81,7 @@
 }
 
 .parquet-demo-row-percent {
-  @apply type-row type-mono text-muted-foreground;
+  @apply type-row type-mono;
 }
 
 /* Variant specimens. */
