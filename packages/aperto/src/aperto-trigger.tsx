@@ -38,6 +38,7 @@ const ApertoTrigger = ({
     ctx.variants,
     ctx.reduceMotion,
   );
+
   const layoutId =
     sharedLayoutId === false ? undefined : (sharedLayoutId ?? `${ctx.layoutId}-shared`);
 

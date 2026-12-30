@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+
 import { ChannelSlider } from "./index";
 
 describe("ChannelSlider server output", () => {
@@ -12,6 +13,7 @@ describe("ChannelSlider server output", () => {
         defaultValue={30}
       />,
     );
+
     expect(html).toContain("--patternmode-channel-size:3rem");
     expect(html).toContain("--patternmode-channel-background:linear-gradient(white, black)");
     expect(html).toContain('aria-label="Lightness"');
@@ -26,6 +28,7 @@ describe("ChannelSlider server output", () => {
         defaultValue={[15, 80] as const}
       />,
     );
+
     expect(html).toContain('aria-label="Minimum lightness"');
     expect(html).toContain('aria-label="Maximum lightness"');
     expect(html).toContain('value="15"');

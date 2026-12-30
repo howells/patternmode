@@ -20,6 +20,7 @@ describe(sanitizeWeight, () => {
 describe(deriveDistribution, () => {
   it("derives sanitized weights, total, and unrounded percentages", () => {
     const { sanitized, total, percentages } = deriveDistribution([1, 3]);
+
     expect(sanitized).toStrictEqual([1, 3]);
     expect(total).toBe(4);
     expect(percentages).toStrictEqual([25, 75]);
@@ -27,11 +28,13 @@ describe(deriveDistribution, () => {
 
   it("leaves percentages unrounded", () => {
     const { percentages } = deriveDistribution([1, 1, 1]);
+
     expect(percentages[0]).toBeCloseTo(33.333, 3);
   });
 
   it("sanitizes invalid weights without dropping them (drop is caller policy)", () => {
     const { sanitized, total, percentages } = deriveDistribution([2, -1, Number.NaN, 2]);
+
     expect(sanitized).toStrictEqual([2, 0, 0, 2]);
     expect(total).toBe(4);
     expect(percentages).toStrictEqual([50, 0, 0, 50]);
@@ -58,7 +61,9 @@ describe(deriveDistribution, () => {
   it("derives cumulative edges from the running weight, ending exactly at 100", () => {
     expect(deriveDistribution([1, 3]).edges).toStrictEqual([0, 25, 100]);
     expect(deriveDistribution([2, -1, 2]).edges).toStrictEqual([0, 50, 50, 100]);
+
     const { edges } = deriveDistribution([1, 1, 1]);
+
     expect(edges[1]).toBe((1 / 3) * 100);
     expect(edges[2]).toBe((2 / 3) * 100);
     expect(edges[3]).toBe(100);

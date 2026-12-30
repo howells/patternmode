@@ -1,5 +1,7 @@
 export { ScrollFrame } from "./ScrollFrame/scroll-frame";
+
 export { useScrollFrame } from "./ScrollFrame/scroll-frame-context";
+
 export {
   SCROLL_FRAME_AXES,
   SCROLL_FRAME_CONTROL_VISIBILITY,

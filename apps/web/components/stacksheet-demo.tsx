@@ -4,6 +4,7 @@ import { createStacksheet, Sheet } from "@patternmode/stacksheet";
 import { useEffect, useState } from "react";
 
 import { SheetStage } from "@/components/sheet-stage";
+
 import "@patternmode/stacksheet/styles.css";
 import "./stacksheet-demo.css";
 
@@ -33,14 +34,21 @@ const { StacksheetProvider, store, useSheet, useStacksheetState } = createStacks
   modal: false,
   side: "right",
   spring: "subtle",
-  stacking: { offsetStep: 28, opacityStep: 0.15, radius: 12, scaleStep: 0.047 },
+  stacking: {
+    offsetStep: 28,
+    opacityStep: 0.15,
+    radius: 12,
+    scaleStep: 0.047,
+  },
   width: 420,
 });
 
 // Every sheet takes its own id, so the same colour can sit in the stack twice.
 let sheetCount = 0;
+
 const nextId = (kind: string) => {
   sheetCount += 1;
+
   return `${kind}-${sheetCount}`;
 };
 
@@ -78,6 +86,7 @@ const Header = ({ title }: { title: string }) => (
 
 const PaletteSheet = () => {
   const { push } = useSheet();
+
   return (
     <>
       <Header title="Palette" />
@@ -107,9 +116,11 @@ const PaletteSheet = () => {
 const ColourSheet = ({ index }: { index: number }) => {
   const { push, replace } = useSheet();
   const swatch = SWATCHES[index];
+
   if (swatch === undefined) {
     throw new Error(`No swatch ${index}`);
   }
+
   const next = (index + 1) % SWATCHES.length;
 
   return (

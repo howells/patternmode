@@ -2,6 +2,7 @@ import { createContext, use } from "react";
 import type { StoreApi } from "zustand";
 import { useStore } from "zustand";
 import { useShallow } from "zustand/react/shallow";
+
 import { resolveConfig } from "./config";
 import { SheetRenderer } from "./renderer";
 import { SheetPortal } from "./sheet-portal";
@@ -18,6 +19,7 @@ import type {
 } from "./types";
 
 type StoreState<TMap extends object> = StacksheetStoreState<TMap> & SheetActions<TMap>;
+
 /**
  * Create an isolated sheet stack instance with typed store, hooks, and provider.
  *
@@ -55,22 +57,28 @@ export const createStacksheet = <TMap extends object>(
   const { store, ...dismissal } = createSheetStore<TMap>(resolved);
   // Like the store, one per instance: the Panels' shared depth and overlay motion.
   const stackMotion = createStackMotion();
+
   // Context for the store — allows multiple instances
   const StoreContext = createContext<{
     store: StoreApi<StoreState<TMap>>;
     config: ResolvedConfig;
   } | null>(null);
+
   const useStoreContext = () => {
     const ctx = use(StoreContext);
+
     if (!ctx) {
       throw new Error("useSheet/useStacksheetState must be used within <StacksheetProvider>");
     }
+
     return ctx;
   };
+
   // ── Provider ────────────────────────────────
   // Built once per instance and frozen, so every render hands consumers the same object.
   const providerValue = Object.freeze({ config: resolved, store });
   const initialState = store.getState();
+
   const stableActions: SheetActions<TMap> = Object.freeze({
     close: initialState.close,
     navigate: initialState.navigate,
@@ -82,6 +90,7 @@ export const createStacksheet = <TMap extends object>(
     setData: initialState.setData,
     swap: initialState.swap,
   });
+
   const StacksheetProvider = ({
     children,
     container,
@@ -101,13 +110,17 @@ export const createStacksheet = <TMap extends object>(
       </SheetPortal>
     </StoreContext.Provider>
   );
+
   // ── Hooks ───────────────────────────────────
   const useSheet = (): SheetActions<TMap> => {
     useStoreContext();
+
     return stableActions;
   };
+
   const useStacksheetState = (): StacksheetSnapshot<TMap> => {
     const { store: s } = useStoreContext();
+
     return useStore(
       s,
       useShallow((state) => ({
@@ -116,5 +129,6 @@ export const createStacksheet = <TMap extends object>(
       })),
     );
   };
+
   return { StacksheetProvider, store, useSheet, useStacksheetState };
 };

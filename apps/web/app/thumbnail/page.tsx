@@ -1,15 +1,17 @@
-import type { ApiSection } from "@/components/docs-blocks";
 import { Thumbnail } from "@patternmode/thumbnail";
 
+import type { ApiSection } from "@/components/docs-blocks";
 import { PackageDocs } from "@/components/package-docs";
 import { VariantCell, VariantsBlock } from "@/components/variant-cells";
 import { componentMetadata } from "@/lib/catalogue";
+
 import "@patternmode/thumbnail/styles.css";
 import "./thumbnail.css";
 
 export const metadata = componentMetadata("thumbnail");
 
 const image = "/media/light-study.jpg";
+
 const imageDescription = "Sunlight crossing the floor of a room with textured earth walls";
 
 const thumbnailApi: ApiSection[] = [

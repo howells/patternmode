@@ -4,6 +4,7 @@
 
 ```tsx
 import { ChannelSlider } from "@patternmode/channel";
+
 import "@patternmode/channel/styles.css";
 
 <ChannelSlider

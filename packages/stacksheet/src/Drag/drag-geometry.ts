@@ -22,10 +22,13 @@ export const isDragExempt = (el: Element): boolean => {
   if (el.closest(DRAG_EXEMPT_SELECTOR) !== null) {
     return true;
   }
+
   if (el instanceof HTMLElement && el.isContentEditable) {
     return true;
   }
+
   const input = el.closest("input");
+
   return input !== null && !PRESSABLE_INPUT_TYPES.has(input.type);
 };
 
@@ -35,22 +38,27 @@ export const isDragExempt = (el: Element): boolean => {
  */
 export const findScrollableAncestor = (el: Element, axis: DragAxis): Element | null => {
   let current: Element | null = el;
+
   while (current) {
     if (current instanceof HTMLElement) {
       const style = getComputedStyle(current);
       const overflow = axis === "y" ? style.overflowY : style.overflowX;
+
       if (overflow === "auto" || overflow === "scroll") {
         const scrollable =
           axis === "y"
             ? current.scrollHeight > current.clientHeight
             : current.scrollWidth > current.clientWidth;
+
         if (scrollable) {
           return current;
         }
       }
     }
+
     current = current.parentElement;
   }
+
   return null;
 };
 
@@ -65,6 +73,7 @@ export const isAtScrollEdge = (el: Element, axis: DragAxis, sign: DragSign): boo
     // Dismiss up (sign=-1): at edge when scrolled to bottom
     return sign === 1 ? el.scrollTop <= 0 : el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
   }
+
   return sign === 1 ? el.scrollLeft <= 0 : el.scrollLeft + el.clientWidth >= el.scrollWidth - 1;
 };
 
@@ -85,14 +94,13 @@ export const getDismissAxis = (side: Side): DismissAxis => {
     case "right": {
       return { axis: "x", sign: 1 };
     }
+
     case "left": {
       return { axis: "x", sign: -1 };
     }
+
     case "bottom": {
       return { axis: "y", sign: 1 };
-    }
-    default: {
-      return { axis: "x", sign: 1 };
     }
   }
 };
@@ -100,6 +108,7 @@ export const getDismissAxis = (side: Side): DismissAxis => {
 const getAngleFromAxis = (dx: number, dy: number, axis: DragAxis): number => {
   const along = Math.abs(axis === "x" ? dx : dy);
   const across = Math.abs(axis === "x" ? dy : dx);
+
   return along === 0 ? 90 : (Math.atan(across / along) * 180) / Math.PI;
 };
 
@@ -136,19 +145,25 @@ export interface GestureContext {
  */
 export const commitGesture = (dx: number, dy: number, context: GestureContext): "drag" | "none" => {
   const { axis, expandable, openward, scrollEl, sign } = context;
+
   if (getAngleFromAxis(dx, dy, axis) > MAX_ANGLE_DEG) {
     return "none";
   }
+
   const towardDismiss = (axis === "x" ? dx : dy) * sign >= 0;
+
   if (towardDismiss) {
     return scrollEl === null || isAtScrollEdge(scrollEl, axis, sign) ? "drag" : "none";
   }
+
   if (!openward) {
     return "none";
   }
+
   if (scrollEl === null) {
     return "drag";
   }
+
   return expandable && isAtScrollEdge(scrollEl, axis, sign) ? "drag" : "none";
 };
 
@@ -156,6 +171,7 @@ export const getPanelDimension = (panel: HTMLElement | null, axis: DragAxis): nu
   if (!panel) {
     return 300;
   }
+
   return axis === "x" ? panel.offsetWidth : panel.offsetHeight;
 };
 
@@ -170,8 +186,10 @@ export const rubberBand = (overshoot: number, size: number, c = RUBBER_BAND_CONS
 /** Inverse of `rubberBand`: the finger distance that produces a given visible overshoot. */
 export const unRubberBand = (visible: number, size: number, c = RUBBER_BAND_CONSTANT): number => {
   const capped = Math.min(Math.abs(visible), size * 0.99);
+
   if (size <= 0 || capped === 0) {
     return 0;
   }
+
   return Math.sign(visible) * ((capped * size) / (c * (size - capped)));
 };

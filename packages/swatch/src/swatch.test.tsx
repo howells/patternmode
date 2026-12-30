@@ -25,6 +25,7 @@ const ControlledDistributionBar = () => {
     { color: "#315c4b", id: "woody", label: "Woody", value: 60 },
     { color: "#d9a441", id: "citrus", label: "Citrus", value: 40 },
   ]);
+
   return (
     <DistributionBar aria-label="Scent distribution" onChange={setSegments} segments={segments} />
   );
@@ -39,6 +40,7 @@ describe(Swatch, () => {
     render(<Swatch aria-label="Olive" color="#315c4b" />);
 
     const swatch = screen.getByLabelText("Olive");
+
     expect(swatch).toHaveClass("patternmode-swatch");
     expect(swatch.dataset).toMatchObject({
       size: "base",
@@ -97,6 +99,7 @@ describe(Swatch, () => {
     );
 
     const swatch = screen.getByRole("group", { name: "Selected" });
+
     expect(swatch).toHaveAttribute("data-selected", "true");
     expect(swatch).toHaveAttribute("data-tone", "light");
     expect(screen.getByTestId("check-icon")).toBeInTheDocument();
@@ -114,6 +117,7 @@ describe(Swatch, () => {
     );
 
     const media = screen.getByLabelText("Sample media").parentElement;
+
     expect(media).toHaveStyle({
       height: "100%",
       objectFit: "contain",
@@ -141,7 +145,9 @@ describe(Swatch, () => {
 
   it("renders a block swatch that fills its container", () => {
     expect(SWATCH_VARIANTS).toContain("block");
+
     render(<Swatch aria-label="Band" color="#315c4b" variant="block" />);
+
     expect(screen.getByLabelText("Band")).toHaveAttribute("data-variant", "block");
   });
 
@@ -158,6 +164,7 @@ describe(Swatch, () => {
       density: 1,
       gravity: 1,
     });
+
     // density 1 → tight reach (50%); gravity 1 with a -1 pool sign → 42 - 8.
     expect(background).toBe("radial-gradient(ellipse at 30% 34%, #315c4bcc 0%, transparent 50%)");
   });
@@ -173,6 +180,7 @@ describe(Swatch, () => {
 
     const swatch = screen.getByLabelText("Atmosphere");
     const fill = swatch.style.getPropertyValue("--patternmode-swatch-fill");
+
     expect(fill).toContain("radial-gradient(ellipse at 30% 42%, #315c4bcc");
     expect(swatch).not.toHaveAttribute("density");
     expect(swatch).not.toHaveAttribute("gravity");
@@ -180,13 +188,16 @@ describe(Swatch, () => {
 
   it("omits the scrim for a flat swatch so the fill reads as the exact color", () => {
     const { container } = render(<Swatch aria-label="Cell" color="#315c4b" flat variant="block" />);
+
     const swatch = screen.getByLabelText("Cell");
+
     expect(swatch).toHaveAttribute("data-flat", "true");
     expect(container.querySelector(".patternmode-swatch__scrim")).toBeNull();
   });
 
   it("renders a figure wrapper by default", () => {
     const { container } = render(<Swatch aria-label="Plain" color="#315c4b" />);
+
     expect(container.querySelector("figure.patternmode-swatch")).not.toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
   });
@@ -203,9 +214,14 @@ describe(Swatch, () => {
     );
 
     const cell = screen.getByTestId("cell");
+
     expect(cell.tagName).toBe("BUTTON");
     expect(cell).toHaveClass("patternmode-swatch");
-    expect(cell.dataset).toMatchObject({ size: "lg", slot: "swatch", variant: "block" });
+    expect(cell.dataset).toMatchObject({
+      size: "lg",
+      slot: "swatch",
+      variant: "block",
+    });
     expect(cell).toHaveStyle({
       "--patternmode-swatch-fill": "#315c4b",
       "--patternmode-swatch-size": "2.5rem",
@@ -224,6 +240,7 @@ describe(Swatch, () => {
     );
 
     const cell = screen.getByTestId("cell");
+
     expect(cell.querySelector(".patternmode-swatch__fill")).not.toBeNull();
     expect(cell.querySelector(".patternmode-swatch__scrim")).not.toBeNull();
     expect(screen.queryByRole("figure")).toBeNull();
@@ -240,6 +257,7 @@ describe(Swatch, () => {
     );
 
     const cell = screen.getByRole("button", { name: "Cell" });
+
     expect(cell).toHaveClass("patternmode-swatch");
     expect(cell).toHaveClass("swatch-extra");
     expect(cell).toHaveClass("cell-button");
@@ -256,6 +274,7 @@ describe(Swatch, () => {
     );
 
     const cell = screen.getByRole("button", { name: "Cell" });
+
     expect(cell).toHaveAttribute("data-flat", "true");
     expect(cell.querySelector(".patternmode-swatch__scrim")).toBeNull();
   });
@@ -273,16 +292,19 @@ describe(Swatch, () => {
     );
 
     await user.click(screen.getByRole("button", { name: "Cell" }));
+
     expect(onClick).toHaveBeenCalledOnce();
   });
 
   it("applies light tone metadata for non-hex color formats", () => {
     render(<Swatch aria-label="Paper" color="white" />);
+
     expect(screen.getByLabelText("Paper")).toHaveAttribute("data-tone", "light");
   });
 
   it("reads alpha hex colors by their channels", () => {
     render(<Swatch aria-label="Veil" color="#ffffff80" />);
+
     expect(screen.getByLabelText("Veil")).toHaveAttribute("data-tone", "light");
   });
 
@@ -295,6 +317,7 @@ describe(Swatch, () => {
         <Swatch aria-label="Token light" color="var(--paper)" isLight />
       </>,
     );
+
     expect(screen.getByLabelText("Token")).toHaveAttribute("data-tone", "dark");
     expect(screen.getByLabelText("Mix")).toHaveAttribute("data-tone", "dark");
     expect(screen.getByLabelText("Gold")).toHaveAttribute("data-tone", "dark");
@@ -306,6 +329,7 @@ describe(Swatch, () => {
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the test passes a role to prove it reaches the wrapper.
       <Swatch aria-label="Preview" color="#315c4b" role="img" />,
     );
+
     expect(screen.getByRole("img", { name: "Preview" })).toHaveClass("patternmode-swatch");
 
     render(
@@ -317,6 +341,7 @@ describe(Swatch, () => {
         role="listitem"
       />,
     );
+
     expect(screen.getByRole("listitem", { name: "Removable" })).toHaveClass("patternmode-swatch");
   });
 
@@ -328,7 +353,9 @@ describe(Swatch, () => {
     );
 
     expect(screen.getByTestId("cell-label")).toHaveTextContent("A1");
+
     const cell = screen.getByRole("button");
+
     expect(cell.querySelector(".patternmode-swatch__fill")).not.toBeNull();
   });
 
@@ -344,17 +371,23 @@ describe(Swatch, () => {
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining("render` element has its own children"),
     );
+
     warn.mockRestore();
   });
 
   it("throws when onRemove is combined with render", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const props = { onRemove: () => {}, render: <button aria-label="Cell" type="button" /> };
+
+    const props = {
+      onRemove: () => {},
+      render: <button aria-label="Cell" type="button" />,
+    };
 
     expect(() => {
       // @ts-expect-error -- the types reject onRemove together with render.
       render(<Swatch color="#315c4b" {...props} />);
     }).toThrow("cannot be combined with `render`");
+
     error.mockRestore();
   });
 });
@@ -403,12 +436,16 @@ describe(DistributionBar, () => {
     );
 
     const evergreen = screen.getByRole("button", { name: "Evergreen 60%" });
+
     expect(evergreen).toHaveAttribute("aria-pressed", "true");
     expect(evergreen).toHaveAttribute("data-selected", "true");
 
     const saffron = screen.getByRole("button", { name: "Saffron 40%" });
+
     expect(saffron).toHaveAttribute("aria-pressed", "false");
+
     await user.click(saffron);
+
     expect(onSegmentSelect).toHaveBeenCalledWith(expect.objectContaining({ id: "saffron" }));
   });
 
@@ -479,12 +516,15 @@ describe(DistributionBar, () => {
 
     const group = screen.getByRole("group", { name: "Finish distribution" });
     const track = group.querySelector(".patternmode-distribution-bar__track");
+
     const handle = screen.getByRole("slider", {
       name: "Adjust Evergreen and Saffron distribution",
     });
+
     if (!track) {
       throw new Error("Distribution bar track was not rendered");
     }
+
     track.getBoundingClientRect = () => new DOMRect(0, 0, 100, 0);
 
     fireEvent.pointerDown(handle, { button: 0, clientX: 0, pointerId: 1 });
@@ -512,6 +552,7 @@ describe(DistributionBar, () => {
     const handle = screen.getByRole("slider", {
       name: "Adjust Woody and Citrus distribution",
     });
+
     expect(handle).toHaveAttribute("aria-valuemin", "4");
     expect(handle).toHaveAttribute("aria-valuemax", "96");
     expect(handle).toHaveAttribute("aria-valuenow", "60");
@@ -528,13 +569,16 @@ describe(DistributionBar, () => {
     });
 
     await user.keyboard("{Tab}");
+
     expect(handle).toHaveFocus();
 
     await user.keyboard("{ArrowRight}");
+
     expect(handle).toHaveAttribute("aria-valuenow", "61");
     expect(handle).toHaveAttribute("aria-valuetext", "Woody 61%, Citrus 39%");
 
     await user.keyboard("{ArrowLeft}{ArrowLeft}");
+
     expect(handle).toHaveAttribute("aria-valuenow", "59");
     expect(handle).toHaveAttribute("aria-valuetext", "Woody 59%, Citrus 41%");
   });
@@ -546,15 +590,23 @@ describe(DistributionBar, () => {
     const handle = screen.getByRole("slider", {
       name: "Adjust Woody and Citrus distribution",
     });
+
     await user.keyboard("{Tab}");
 
     await user.keyboard("{ArrowUp}");
+
     expect(handle).toHaveAttribute("aria-valuenow", "61");
+
     await user.keyboard("{ArrowDown}{ArrowDown}");
+
     expect(handle).toHaveAttribute("aria-valuenow", "59");
+
     await user.keyboard("{PageUp}");
+
     expect(handle).toHaveAttribute("aria-valuenow", "69");
+
     await user.keyboard("{PageDown}{PageDown}");
+
     expect(handle).toHaveAttribute("aria-valuenow", "49");
   });
 
@@ -565,12 +617,16 @@ describe(DistributionBar, () => {
     const handle = screen.getByRole("slider", {
       name: "Adjust Woody and Citrus distribution",
     });
+
     await user.keyboard("{Tab}");
 
     // Unhandled, Home and End scroll the page instead of moving the boundary.
     await user.keyboard("{End}");
+
     expect(handle).toHaveAttribute("aria-valuenow", "96");
+
     await user.keyboard("{Home}");
+
     expect(handle).toHaveAttribute("aria-valuenow", "4");
   });
 
@@ -587,15 +643,19 @@ describe(DistributionBar, () => {
     );
 
     const group = screen.getByRole("group", { name: "Finish distribution" });
+
     const handle = screen.getByRole("slider", {
       name: "Adjust Evergreen and Saffron distribution",
     });
+
     expect(group).not.toHaveAttribute("data-dragging");
 
     fireEvent.pointerDown(handle, { button: 0, clientX: 0, pointerId: 1 });
+
     expect(group).toHaveAttribute("data-dragging", "true");
 
     fireEvent.pointerUp(handle, { clientX: 0, pointerId: 1 });
+
     expect(group).not.toHaveAttribute("data-dragging");
   });
 
@@ -612,13 +672,17 @@ describe(DistributionBar, () => {
     );
 
     const group = screen.getByRole("group", { name: "Finish distribution" });
+
     const handle = screen.getByRole("slider", {
       name: "Adjust Evergreen and Saffron distribution",
     });
 
     fireEvent.keyDown(handle, { key: "ArrowRight" });
+
     expect(group).toHaveAttribute("data-key-adjusting", "true");
+
     fireEvent.pointerDown(handle, { button: 0, clientX: 0, pointerId: 1 });
+
     expect(group).not.toHaveAttribute("data-key-adjusting");
   });
 

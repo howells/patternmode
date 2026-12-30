@@ -1,4 +1,5 @@
 "use client";
+
 "use no memo";
 
 import { ToolbarControl } from "@patternmode/filters";
@@ -101,9 +102,11 @@ const DataRow = <TData extends RowData>({
 }) => {
   const opens = href !== undefined && href !== null && href !== "";
   const cells = row.getVisibleCells();
+
   const linkCellIndex = opens
     ? cells.findIndex((cell) => cell.column.id !== SELECTION_COLUMN_ID)
     : -1;
+
   const selected = row.getIsSelected();
 
   return (
@@ -128,6 +131,7 @@ const DataRow = <TData extends RowData>({
 
               if (onNavigate !== undefined) {
                 onNavigate(href);
+
                 return;
               }
 
@@ -143,6 +147,7 @@ const DataRow = <TData extends RowData>({
     >
       {cells.map((cell, cellIndex) => {
         const content = flexRender(cell.column.columnDef.cell, cell.getContext());
+
         const isLinkCell = opens && cellIndex === linkCellIndex;
 
         return (
@@ -295,6 +300,7 @@ const VirtualizedRows = <TData extends RowData>({
 
   const items = virtualizer.getVirtualItems();
   const topPadding = items.length > 0 ? (items[0]?.start ?? 0) : 0;
+
   const bottomPadding =
     items.length > 0 ? Math.max(0, virtualizer.getTotalSize() - (items.at(-1)?.end ?? 0)) : 0;
 

@@ -2,13 +2,13 @@
 
 /* Code keeps its lines whole and scrolls sideways rather than wrapping. */
 .code-block {
-  @apply m-0 overflow-x-auto rounded-[12px] bg-muted px-5 py-4 type-row type-mono leading-[21px] whitespace-pre text-foreground;
+  @apply bg-muted type-row type-mono text-foreground m-0 overflow-x-auto rounded-[12px] px-5 py-4 leading-[21px] whitespace-pre;
   scrollbar-color: var(--border) transparent;
   scrollbar-width: thin;
 }
 
 .code-block:focus-visible {
-  @apply outline-2 outline-offset-2 outline-solid outline-ring;
+  @apply outline-ring outline-2 outline-offset-2 outline-solid;
 }
 
 .code-block code {
@@ -26,11 +26,11 @@
 }
 
 .api-section-header h3 {
-  @apply m-0 type-strong type-mono;
+  @apply type-strong type-mono m-0;
 }
 
 .api-section-header p {
-  @apply m-0 type-body text-muted-foreground;
+  @apply type-body text-muted-foreground m-0;
 }
 
 .prop-list {
@@ -48,7 +48,7 @@
 }
 
 .prop-row dt {
-  @apply flex items-baseline gap-2 type-row type-mono text-foreground;
+  @apply type-row type-mono text-foreground flex items-baseline gap-2;
   grid-column: 1;
 }
 

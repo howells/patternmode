@@ -10,8 +10,10 @@ const subscribeToReducedMotion = (onChange: () => void) => {
       // No media query to follow without a DOM `matchMedia`.
     };
   }
+
   const mql = window.matchMedia(REDUCED_MOTION_QUERY);
   mql.addEventListener("change", onChange);
+
   return () => {
     mql.removeEventListener("change", onChange);
   };

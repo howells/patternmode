@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { hasCssVars, isObject } from "./json-guards";
 
@@ -39,6 +39,7 @@ const root = path.resolve(import.meta.dirname, "../../..");
  */
 const themeDefinedNames = () => {
   const itemPath = path.join(root, "packages/theme/registry/theme/item.json");
+
   if (!existsSync(itemPath)) {
     throw new Error(
       `Theme registry item not found at ${path.relative(root, itemPath)}. This check derives its vocabulary from it and cannot run without it.`,
@@ -47,6 +48,7 @@ const themeDefinedNames = () => {
 
   /** @type {unknown} */
   const item = JSON.parse(readFileSync(itemPath, "utf-8"));
+
   if (!hasCssVars(item)) {
     throw new Error(
       `${path.relative(root, itemPath)} declares no \`cssVars\` object. This check has no vocabulary to check against.`,
@@ -55,10 +57,12 @@ const themeDefinedNames = () => {
 
   /** @type {Set<string>} */
   const names = new Set();
+
   for (const block of Object.values(item.cssVars)) {
     if (!isObject(block)) {
       continue;
     }
+
     for (const name of Object.keys(block)) {
       names.add(name);
     }
@@ -70,8 +74,10 @@ const themeDefinedNames = () => {
     path.join(root, "packages/theme/registry/theme/theme.css"),
     "utf-8",
   );
+
   for (const match of stylesheet.matchAll(/(?:^|[\s;{])--(?<name>[\w-]+)\s*:/gu)) {
     const name = match.groups?.name;
+
     if (name !== undefined && name !== "") {
       names.add(name);
     }
@@ -108,8 +114,8 @@ const CONSUMER_TUNABLE = new Set([
 ]);
 
 /**
- * @param {string} dir Directory to walk.
- * @param {RegExp} filePattern Filename pattern to collect.
+ * @param {string} dir - Directory to walk.
+ * @param {RegExp} filePattern - Filename pattern to collect.
  * @returns {string[]} Matching files.
  */
 const walk = (dir, filePattern) => {
@@ -124,10 +130,12 @@ const walk = (dir, filePattern) => {
   for (const entry of entries) {
     const filePath = path.join(dir, entry);
     const stats = statSync(filePath);
+
     if (stats.isDirectory()) {
       if (entry === "dist" || entry === "node_modules") {
         continue;
       }
+
       files.push(...walk(filePath, filePattern));
       continue;
     }
@@ -141,6 +149,7 @@ const walk = (dir, filePattern) => {
 };
 
 const packagesDir = path.join(root, "packages");
+
 const packageNames = readdirSync(packagesDir, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name);
@@ -150,12 +159,15 @@ const cssFilesByPackage = new Map();
 
 for (const packageName of packageNames) {
   const files = walk(path.join(packagesDir, packageName, "src"), /\.css$/u);
+
   if (packageName === "aperto") {
     const apertoStyles = path.join(packagesDir, "aperto", "styles.css");
+
     if (existsSync(apertoStyles)) {
       files.push(apertoStyles);
     }
   }
+
   // `theme` has no `src/` — its generator lives at repo root by design
   // (spec 002) and its CSS ships from the registry directory. Without this the
   // one file that injects base CSS into every consumer is the only one exempt
@@ -164,6 +176,7 @@ for (const packageName of packageNames) {
   if (packageName === "theme") {
     files.push(...walk(path.join(packagesDir, "theme", "registry"), /\.css$/u));
   }
+
   if (files.length > 0) {
     cssFilesByPackage.set(packageName, files);
   }
@@ -178,7 +191,7 @@ const inlineStyleKeyPattern = /"--(?<name>[a-zA-Z0-9-]+)"\s*\??:/gu;
  * src TS/TSX (component-local properties set via runtime inline styles,
  * e.g. deck's `--deck-perspective`).
  *
- * @param {string} packageName Package directory name.
+ * @param {string} packageName - Package directory name.
  * @returns {Set<string>} Names defined within the package.
  */
 const definedNamesForPackage = (packageName) => {
@@ -187,8 +200,10 @@ const definedNamesForPackage = (packageName) => {
 
   for (const file of cssFilesByPackage.get(packageName) ?? []) {
     const source = readFileSync(file, "utf-8");
+
     for (const match of source.matchAll(cssDeclarationPattern)) {
       const name = match.groups?.name;
+
       if (name !== undefined && name !== "") {
         names.add(name);
       }
@@ -197,8 +212,10 @@ const definedNamesForPackage = (packageName) => {
 
   for (const file of walk(path.join(packagesDir, packageName, "src"), /\.(?:ts|tsx)$/u)) {
     const source = readFileSync(file, "utf-8");
+
     for (const match of source.matchAll(inlineStyleKeyPattern)) {
       const name = match.groups?.name;
+
       if (name !== undefined && name !== "") {
         names.add(name);
       }
@@ -209,8 +226,8 @@ const definedNamesForPackage = (packageName) => {
 };
 
 /**
- * @param {string} name Custom property name (without the leading `--`).
- * @param {Set<string>} packageDefined Names the owning package defines itself.
+ * @param {string} name - Custom property name (without the leading `--`).
+ * @param {Set<string>} packageDefined - Names the owning package defines itself.
  * @returns {boolean} Whether the name is permitted.
  */
 const isAllowed = (name, packageDefined) =>
@@ -239,10 +256,13 @@ for (const [packageName, files] of cssFilesByPackage) {
 
     for (const match of source.matchAll(varPattern)) {
       const name = match.groups?.name;
+
       if (name === undefined || name === "") {
         continue;
       }
+
       occurrenceCount += 1;
+
       if (!isAllowed(name, packageDefined)) {
         const line = source.slice(0, match.index).split("\n").length;
         violations.push(`${path.relative(root, file)}:${line}  var(--${name})`);
@@ -251,10 +271,12 @@ for (const [packageName, files] of cssFilesByPackage) {
   }
 }
 
-it("references only custom properties the theme or the owning package defines", () => {
-  // A pass over nothing is not a pass: with no CSS scanned this would approve
-  // every name in the workspace.
-  expect(fileCount).toBeGreaterThan(0);
-  expect(occurrenceCount).toBeGreaterThan(0);
-  expect(violations).toEqual([]);
+describe("theme tokens", () => {
+  it("references only custom properties the theme or the owning package defines", () => {
+    // A pass over nothing is not a pass: with no CSS scanned this would approve
+    // every name in the workspace.
+    expect(fileCount).toBeGreaterThan(0);
+    expect(occurrenceCount).toBeGreaterThan(0);
+    expect(violations).toStrictEqual([]);
+  });
 });

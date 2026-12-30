@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { Thumbnail } from "./index";
@@ -72,6 +73,7 @@ describe(Thumbnail, () => {
 
   it("renders an image from src, with the alt it was given", () => {
     render(<Thumbnail alt="A green velvet chair" src="/thumb.jpg" />);
+
     expect(screen.getByRole("img", { name: "A green velvet chair" })).toHaveAttribute(
       "src",
       "/thumb.jpg",
@@ -80,6 +82,7 @@ describe(Thumbnail, () => {
 
   it("defaults alt to empty, so a row that already names the thing does not say it twice", () => {
     const { container } = render(<Thumbnail src="/thumb.jpg" />);
+
     expect(container.querySelector("img")).toHaveAttribute("alt", "");
   });
 
@@ -89,6 +92,7 @@ describe(Thumbnail, () => {
         <canvas aria-label="A rendered swatch" data-testid="own-media" />
       </Thumbnail>,
     );
+
     expect(screen.getByTestId("own-media")).toBeInTheDocument();
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
@@ -97,15 +101,18 @@ describe(Thumbnail, () => {
     // An empty frame is a legitimate state — a row whose subject has no
     // photograph — and it must not draw a broken image icon to say so.
     const { container } = render(<Thumbnail />);
+
     expect(container.querySelector("img")).toBeNull();
   });
 
   it("marks itself sized, and unsized when sizing is handed back", () => {
     const { container, rerender } = render(<Thumbnail src="/a.jpg" />);
     const frame = () => container.querySelector('[data-slot="thumbnail"]');
+
     expect(frame()).toHaveAttribute("data-sized", "true");
 
     rerender(<Thumbnail size={null} src="/a.jpg" />);
+
     expect(frame()).toHaveAttribute("data-sized", "false");
   });
 
@@ -116,7 +123,9 @@ describe(Thumbnail, () => {
      * keep the override path open.
      */
     const { container } = render(<Thumbnail fit="contain" radius={6} size={48} src="/a.jpg" />);
+
     const frame = container.querySelector<HTMLElement>('[data-slot="thumbnail"]');
+
     expect(frame?.style.getPropertyValue("--patternmode-thumbnail-size")).toBe("48px");
     expect(frame?.style.getPropertyValue("--patternmode-thumbnail-radius")).toBe("6px");
     expect(frame?.style.getPropertyValue("--patternmode-thumbnail-fit")).toBe("contain");
@@ -125,16 +134,20 @@ describe(Thumbnail, () => {
 
   it("writes no inline custom properties for props that were not passed", () => {
     const { container } = render(<Thumbnail src="/a.jpg" />);
+
     const frame = container.querySelector<HTMLElement>('[data-slot="thumbnail"]');
+
     expect(frame?.getAttribute("style")).toBeNull();
   });
 
   it("lifts only when asked", () => {
     const { container, rerender } = render(<Thumbnail src="/a.jpg" />);
     const frame = () => container.querySelector('[data-slot="thumbnail"]');
+
     expect(frame()).not.toHaveAttribute("data-raised");
 
     rerender(<Thumbnail raised src="/a.jpg" />);
+
     expect(frame()).toHaveAttribute("data-raised", "true");
   });
 });

@@ -116,7 +116,11 @@ describe("DataGrid URL state", () => {
     ];
 
     expect(
-      serializeGridState({ ...base, columnFilters: [], defaultColumnFilters: defaults }).filters,
+      serializeGridState({
+        ...base,
+        columnFilters: [],
+        defaultColumnFilters: defaults,
+      }).filters,
     ).toBe("none");
 
     expect(readGridSearchParams(new URLSearchParams("?q=oak&page=3&pageSize=50000"))).toStrictEqual(

@@ -47,19 +47,27 @@ export const Parquet = ({
     );
   }
 
-  // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization -- the library build does not run React Compiler; without useMemo the squarified packing reruns on every render.
+  // Recompute the layout only when its inputs change.
   const slots = useMemo<Slot[]>(() => {
     const layoutHeight = LAYOUT_WIDTH / aspectRatio;
     const values = colors.map((tile) => tile.value);
-    const rects = packSquarified(values, { gap, height: layoutHeight, width: LAYOUT_WIDTH });
+
+    const rects = packSquarified(values, {
+      gap,
+      height: layoutHeight,
+      width: LAYOUT_WIDTH,
+    });
+
     const { percentages } = deriveDistribution(values);
 
     return rects
       .map((rect): Slot | null => {
         const tile = colors[rect.index];
+
         if (tile === undefined) {
           return null;
         }
+
         return {
           area: rect.w * rect.h,
           color: tile.color,
@@ -96,7 +104,13 @@ export const Parquet = ({
               aria-hidden="true"
               className="patternmode-parquet__tile"
               key={key}
-              style={{ height: "0%", left: "0%", opacity: 0, top: "0%", width: "0%" }}
+              style={{
+                height: "0%",
+                left: "0%",
+                opacity: 0,
+                top: "0%",
+                width: "0%",
+              }}
             />
           );
         }
@@ -111,6 +125,7 @@ export const Parquet = ({
 
         let content = null;
         let labelProps = {};
+
         if (renderTile) {
           content = renderTile(slot.tile, meta);
         } else if (showLabels) {

@@ -23,15 +23,19 @@ import { readWorkspace, REPO_ROOT } from "./registry/workspace.mjs";
  */
 const readBaseUrl = () => {
   const raw = globalThis.process.env.REGISTRY_BASE_URL?.trim();
+
   if (raw === undefined || raw === "") {
     throw new Error(
       "REGISTRY_BASE_URL is required (e.g. http://localhost:3000 for a local build).",
     );
   }
+
   const baseUrl = raw.replace(/\/+$/u, "");
+
   if (!URL.canParse(baseUrl) || !["http:", "https:"].includes(new URL(baseUrl).protocol)) {
     throw new Error("REGISTRY_BASE_URL must be an absolute HTTP or HTTPS URL.");
   }
+
   return baseUrl;
 };
 
@@ -40,9 +44,11 @@ const readBaseUrl = () => {
  */
 const readOutputDir = () => {
   const [output] = globalThis.process.argv.slice(2);
+
   if (output === undefined) {
     throw new Error("usage: node scripts/build-registry.mjs <output-dir>");
   }
+
   return path.resolve(output);
 };
 
@@ -53,10 +59,12 @@ const stageRoot = mkdtempSync(path.join(tmpdir(), "patternmode-registry-"));
 
 try {
   const context = { baseUrl, stageRoot, workspace };
+
   const items = [
     ...buildHandAuthoredItems(baseUrl),
     ...workspace.registryPackages.map((pkg) => buildPackageItem(pkg, context)),
   ];
+
   const registryJson = path.join(stageRoot, "registry.json");
   writeFileSync(
     registryJson,

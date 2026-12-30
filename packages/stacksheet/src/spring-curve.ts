@@ -46,6 +46,7 @@ export interface Curve {
 
 const smoothstep = (x: number): number => {
   const c = Math.min(1, Math.max(0, x));
+
   return c * c * (3 - 2 * c);
 };
 
@@ -59,13 +60,17 @@ const settleTime = (
   within: (v: number) => boolean,
 ) => {
   let t = duration;
+
   while (t > 0 && within(value(Math.max(0, t - SCAN_MS)))) {
     t -= SCAN_MS;
   }
+
   t = Math.max(0, t);
+
   while (t > 0 && within(value(t - 1))) {
     t -= 1;
   }
+
   return t;
 };
 
@@ -84,14 +89,21 @@ const springPath = ({ from, spring: config, to, velocity }: CurveSpec): Path => 
     velocity,
     ...SPRING_REST,
   });
+
   let duration = 0;
+
   while (duration < MAX_DURATION_MS && !generator.next(duration).done) {
     duration += SCAN_MS;
   }
+
   while (duration > 0 && generator.next(duration - 1).done) {
     duration -= 1;
   }
-  return { duration, value: (t) => (t >= duration ? to : generator.next(t).value) };
+
+  return {
+    duration,
+    value: (t) => (t >= duration ? to : generator.next(t).value),
+  };
 };
 
 /**
@@ -101,19 +113,25 @@ const springPath = ({ from, spring: config, to, velocity }: CurveSpec): Path => 
  */
 const firmPath = (path: Path, from: number, to: number): Path => {
   const distance = Math.abs(to - from);
+
   const within = (share: number) => (v: number) => Math.abs(to - v) <= distance * (1 - share);
+
   const blendStart = settleTime(path.value, path.duration, within(FIRM_START));
   const blendEnd = settleTime(path.value, path.duration, within(FIRM_END));
+
   if (distance === 0 || blendEnd <= blendStart) {
     return path;
   }
+
   return {
     duration: blendEnd,
     value: (t) => {
       if (t >= blendEnd) {
         return to;
       }
+
       const weight = smoothstep((t - blendStart) / (blendEnd - blendStart));
+
       return to + (path.value(t) - to) * (1 - weight);
     },
   };
@@ -127,13 +145,17 @@ const cutAt = (path: Path, from: number, to: number, stopAt: number): number => 
   const direction = Math.sign(to - stopAt) || Math.sign(to - from) || 1;
   const passed = (t: number) => (path.value(t) - stopAt) * direction >= 0;
   let t = 0;
+
   while (t < path.duration && !passed(t)) {
     t += SCAN_MS;
   }
+
   t = Math.min(t, path.duration);
+
   while (t > 0 && passed(t - 1)) {
     t -= 1;
   }
+
   return passed(t) ? t : path.duration;
 };
 
@@ -146,8 +168,11 @@ export const createCurve = (spec: CurveSpec): Curve => {
   const { firm, from, stopAt, to } = spec;
   const plain = springPath(spec);
   const path = firm ? firmPath(plain, from, to) : plain;
+
   const duration = stopAt === undefined ? path.duration : cutAt(path, from, to, stopAt);
+
   const end = path.value(duration);
+
   return {
     duration,
     end,
@@ -156,11 +181,14 @@ export const createCurve = (spec: CurveSpec): Curve => {
       if (t <= 0) {
         return spec.velocity;
       }
+
       if (t >= duration) {
         return 0;
       }
+
       const before = Math.max(0, t - 0.5);
       const after = Math.min(duration, t + 0.5);
+
       return ((path.value(after) - path.value(before)) / (after - before)) * 1000;
     },
   };

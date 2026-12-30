@@ -32,6 +32,7 @@ export const VergeRoot = <TElement extends ElementType = "div">({
   ...props
 }: VergeRootProps<TElement>) => {
   const Tag = as ?? "div";
+
   return (
     <Tag
       className={joinClassNames("patternmode-verge-root", className)}
@@ -85,6 +86,7 @@ export const VergeSlot = <TElement extends ElementType = "div">({
   ...props
 }: VergeSlotProps<TElement>) => {
   const Tag = as ?? "div";
+
   const reservedStyle =
     slots === undefined
       ? style

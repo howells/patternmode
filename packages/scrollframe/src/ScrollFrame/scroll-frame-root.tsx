@@ -57,9 +57,11 @@ const resolveScrollDistance = (
   if (isScrollStepNumber(scrollStep)) {
     return scrollStep;
   }
+
   if (isScrollStepFunction(scrollStep) && context !== null) {
     return scrollStep(context, axis);
   }
+
   return getPageStep(node, axis);
 };
 
@@ -71,6 +73,7 @@ const getRootRole = (
   const hasRegionLabel =
     (ariaLabel !== undefined && ariaLabel !== "") ||
     (ariaLabelledBy !== undefined && ariaLabelledBy !== "");
+
   return role ?? (hasRegionLabel ? "region" : undefined);
 };
 
@@ -92,14 +95,21 @@ const getRootStyle = (
  */
 const observeViewport = (viewport: HTMLDivElement, measure: () => void): (() => void) => {
   measure();
+
   const content = viewport.querySelector(":scope > [data-slot='scrollframe-content']");
+
   const ResizeObserverCtor = globalThis.ResizeObserver;
+
   const resizeObserver = ResizeObserverCtor === undefined ? null : new ResizeObserverCtor(measure);
+
   resizeObserver?.observe(viewport);
+
   if (content !== null) {
     resizeObserver?.observe(content);
   }
+
   viewport.addEventListener("scroll", measure, { passive: true });
+
   return () => {
     resizeObserver?.disconnect();
     viewport.removeEventListener("scroll", measure);
@@ -108,14 +118,18 @@ const observeViewport = (viewport: HTMLDivElement, measure: () => void): (() => 
 
 const useMeasuredViewport = () => {
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
+
   const [edgeState, setEdgeState] = useState<ScrollFrameEdgeState>(DEFAULT_EDGE_STATE);
+
   const viewportRef = useRef<HTMLDivElement | null>(null);
 
   const measure = () => {
     const node = viewportRef.current;
+
     if (node === null) {
       return;
     }
+
     // Bail out when the metrics are unchanged. `readEdgeState` allocates a
     // fresh object every call, so a plain `setEdgeState(readEdgeState(node))`
     // always changes the reference and forces a render — and because the
@@ -126,15 +140,16 @@ const useMeasuredViewport = () => {
     const next = readEdgeState(node);
     setEdgeState((previous) => (edgeStateEqual(previous, next) ? previous : next));
   };
+
   const measureRef = useRef(measure);
   useLayoutEffect(() => {
     measureRef.current = measure;
   });
 
-  // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization -- the library build does not run React Compiler; a stable ref callback keeps the context value stable.
   const registerViewport = useCallback((node: HTMLDivElement | null) => {
     viewportRef.current = node;
     setViewport(node);
+
     if (node !== null) {
       queueMicrotask(() => {
         measureRef.current();
@@ -162,14 +177,16 @@ const useScrollByStep = (
   viewportRef: RefObject<HTMLDivElement | null>,
   contextRef: RefObject<ScrollFrameContextValue | null>,
 ) =>
-  // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization -- the library build does not run React Compiler; a stable function keeps the context value stable.
   useCallback(
     (direction: ScrollFrameEdge, axis = defaultControlAxis(axes)) => {
       const node = viewportRef.current;
+
       if (node === null) {
         return;
       }
+
       const rawStep = resolveScrollDistance(node, scrollStep, contextRef.current, axis);
+
       const distance = direction === "end" ? rawStep : -rawStep;
       node.scrollBy({
         [axis === "vertical" ? "top" : "left"]: distance,
@@ -200,13 +217,15 @@ export const ScrollFrameRoot = ({
   ...props
 }: ScrollFrameRootProps) => {
   const [isDragging, setIsDragging] = useState(false);
+
   const { edgeState, registerViewport, viewport, viewportRef } = useMeasuredViewport();
+
   const contextRef = useRef<ScrollFrameContextValue | null>(null);
-  // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization -- the library build does not run React Compiler; the resolved config is a dependency of the memoised context value.
+
   const resolvedDragScroll = useMemo(() => resolveDragScrollConfig(dragScroll), [dragScroll]);
+
   const scrollByStep = useScrollByStep(axes, scrollBehavior, scrollStep, viewportRef, contextRef);
 
-  // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization -- the library build does not run React Compiler; without useMemo every root render re-renders all context consumers.
   const context: ScrollFrameContextValue = useMemo(
     () => ({
       axes,
@@ -240,6 +259,7 @@ export const ScrollFrameRoot = ({
       viewport,
     ],
   );
+
   useLayoutEffect(() => {
     contextRef.current = context;
   }, [context]);

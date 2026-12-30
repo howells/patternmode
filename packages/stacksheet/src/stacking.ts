@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+
 import type { ResolvedConfig, Side, StackingConfig } from "./types";
 
 /**
@@ -7,6 +8,7 @@ import type { ResolvedConfig, Side, StackingConfig } from "./types";
  * in `buildPanelStyle` can't drift from the panel's base height.
  */
 export const BOTTOM_SHEET_HEIGHT = "85dvh";
+
 // ── Depth transforms ────────────────────────────
 export interface StackTransform {
   borderRadius: number;
@@ -14,6 +16,7 @@ export interface StackTransform {
   opacity: number;
   scale: number;
 }
+
 /**
  * Compute visual transforms for a panel at a given depth.
  * depth=0 is the top (foreground) panel.
@@ -27,9 +30,12 @@ export const getStackTransform = (depth: number, stacking: StackingConfig): Stac
   if (depth <= 0) {
     return { borderRadius: 0, offset: 0, opacity: 1, scale: 1 };
   }
+
   // Clamp visual depth so panels beyond threshold stay at the edge position
   const visualDepth = Math.min(depth, Math.max(0, stacking.renderThreshold - 1));
+
   const fadeOut = Math.min(1, Math.max(0, stacking.renderThreshold - depth));
+
   return {
     borderRadius: stacking.radius,
     offset: visualDepth * stacking.offsetStep,
@@ -37,6 +43,7 @@ export const getStackTransform = (depth: number, stacking: StackingConfig): Stac
     scale: Math.max(0.5, 1 - visualDepth * stacking.scaleStep),
   };
 };
+
 /** Corner radii for the animate target; side sheets set one radius, bottom sheets set the corners. */
 export interface AnimatedBorderRadius {
   borderBottomLeftRadius?: number;
@@ -58,6 +65,7 @@ export const getAnimatedBorderRadius = (
 ): AnimatedBorderRadius => {
   if (side === "bottom") {
     const radius = depth > 0 ? stacking.radius : 16;
+
     return {
       borderBottomLeftRadius: 0,
       borderBottomRightRadius: 0,
@@ -65,23 +73,29 @@ export const getAnimatedBorderRadius = (
       borderTopRightRadius: radius,
     };
   }
+
   // Left/right panels: stacked panels get uniform radius, top panel gets none
   if (depth > 0) {
     return { borderRadius: stacking.radius };
   }
+
   return { borderRadius: 0 };
 };
+
 // ── Transform origin ────────────────────────────
 /** Opposite-side origin so stacked panels recede away from the stack edge. */
 const getTransformOrigin = (side: Side): string => {
   if (side === "right") {
     return "left center";
   }
+
   if (side === "left") {
     return "right center";
   }
+
   return "center top";
 };
+
 // ── Panel positioning ───────────────────────────
 /**
  * Safe-area insets. They read as 0 unless the page sets
@@ -93,6 +107,7 @@ const SAFE_AREA = {
   right: "env(safe-area-inset-right, 0px)",
   top: "env(safe-area-inset-top, 0px)",
 } as const;
+
 /**
  * The bottom inset a bottom Sheet's content must clear. The panel runs to the
  * screen's edge and does not pad itself: scrolling content passes under the
@@ -103,8 +118,10 @@ const SAFE_AREA = {
 export const SAFE_BOTTOM = "--stacksheet-safe-bottom";
 export const SAFE_BOTTOM_PADDING = `var(${SAFE_BOTTOM}, 0px)`;
 const SAFE_BOTTOM_VALUE = { [SAFE_BOTTOM]: SAFE_AREA.bottom };
+
 /** Resting height of a bottom sheet in a contained stack: a share of its container. */
 const CONTAINED_BOTTOM_SHEET_HEIGHT = "85%";
+
 /**
  * Positioning styles for a panel, accounting for side, width, and depth.
  * `width` is the Sheet's own side Panel width; it defaults to the stack's.
@@ -124,7 +141,9 @@ export const getPanelStyles = (
   contained = false,
 ): CSSProperties => {
   const { maxWidth, zIndex } = config;
+
   const sheetHeight = contained ? CONTAINED_BOTTOM_SHEET_HEIGHT : BOTTOM_SHEET_HEIGHT;
+
   const base: CSSProperties = {
     // Inherited: nothing tapped inside a Sheet gets the browser's grey flash.
     // The Sheet's own controls give press feedback with `:active` instead.
@@ -139,6 +158,7 @@ export const getPanelStyles = (
     willChange: "transform",
     zIndex: zIndex + 10 + index,
   };
+
   if (side === "bottom") {
     const bottomSheet: CSSProperties = {
       ...base,
@@ -151,19 +171,24 @@ export const getPanelStyles = (
       maxHeight: sheetHeight,
       right: 0,
     };
+
     // The surface runs to the bottom edge; its content clears the home
     // indicator itself, so a background it paints reaches the edge too.
     return contained ? bottomSheet : { ...bottomSheet, ...SAFE_BOTTOM_VALUE };
   }
+
   // Left or right side panel
   // Full-height side panels clear the notch, the home indicator and, in
   // landscape, the sensor housing on their outer edge. All zero on desktop.
   const edge: CSSProperties = side === "right" ? { right: 0 } : { left: 0 };
+
   if (contained) {
     return { ...base, ...edge, bottom: 0, maxWidth, top: 0, width };
   }
+
   const safeEdge: CSSProperties =
     side === "right" ? { paddingRight: SAFE_AREA.right } : { paddingLeft: SAFE_AREA.left };
+
   return {
     ...base,
     ...edge,

@@ -1,4 +1,5 @@
 "use client";
+
 "use no memo";
 
 import type { FilterSpec } from "@patternmode/filters";
@@ -100,8 +101,11 @@ export const DataGridTable = <TData extends RowData>(
   const headerRowCount = props.table.getHeaderGroups().length;
   const fixed = hasFixedWidths(props.table, resizable);
   const leaves = getOrderedVisibleLeafColumns(props.table);
+
   const shouldVirtualize = isVirtualized(props.virtualize ?? "auto", rows.length);
+
   const frameClass = inline ? "patternmode-datagrid__inline-scroll" : "patternmode-datagrid__frame";
+
   const tableAttrs = buildTableAttributes({
     fetching,
     fixed,

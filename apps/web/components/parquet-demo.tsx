@@ -4,6 +4,7 @@ import { Parquet } from "@patternmode/parquet";
 import { useState } from "react";
 
 import { PALETTE } from "./parquet-palette";
+
 import "@patternmode/parquet/styles.css";
 import "./parquet-demo.css";
 
@@ -12,12 +13,17 @@ const WEIGHTS = PALETTE.map((tile) => tile.value).toSorted((a, b) => b - a);
 /** The palette with `lead` given the largest weight and the rest keeping their order. */
 const weighted = (lead: number) => {
   const order = [lead];
+
   for (const index of PALETTE.keys()) {
     if (index !== lead) {
       order.push(index);
     }
   }
-  return PALETTE.map((tile, index) => ({ ...tile, value: WEIGHTS[order.indexOf(index)] ?? 0 }));
+
+  return PALETTE.map((tile, index) => ({
+    ...tile,
+    value: WEIGHTS[order.indexOf(index)] ?? 0,
+  }));
 };
 
 export const ParquetDemo = () => {

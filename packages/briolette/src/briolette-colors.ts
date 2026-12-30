@@ -75,7 +75,9 @@ export const nextBrioletteDepth = (
   if (currentDepth === null || angleFromAnchor >= BRIOLETTE_TRAVEL_ANGLE) {
     return 1;
   }
+
   const cap = Math.max(1, Math.min(maxDepth, BRIOLETTE_MAX_DEPTH));
+
   return Math.min(currentDepth + 1, cap);
 };
 
@@ -90,6 +92,7 @@ const HALF_PI = Math.PI / 2;
 // rotation dominates so neighbors read as a related family rather than a fade.
 const HUE_WEIGHT = 1;
 const CHROMA_WEIGHT = 0.5;
+
 // Rim facets can travel up to a semicircle of hue.
 const MAX_HUE_TURN = Math.PI;
 
@@ -130,6 +133,7 @@ export const brioletteUniverseColor = (direction: BrioletteVec3): string => {
   const pole = direction.y;
   const equator = Math.sqrt(Math.max(0, 1 - pole * pole));
   let hue = Math.atan2(direction.z, direction.x) * RAD_TO_DEG;
+
   if (hue < 0) {
     hue += 360;
   }
@@ -157,16 +161,22 @@ export const brioletteNeighborhoodDelta = (depth: number): number =>
 /** Parses a hex color the Briolette helpers were handed, or throws: no color is invented. */
 const parseBrioletteHex = (hex: string): OklabColor => {
   const lab = hexToOklab(hex);
+
   if (lab === null) {
     throw new TypeError(`Expected a hex color such as "#7a9c8b"; received ${JSON.stringify(hex)}.`);
   }
+
   return lab;
 };
 
 const rotateChroma = (anchor: OklabColor, angle: number): Pick<OklabColor, "a" | "b"> => {
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
-  return { a: anchor.a * cos - anchor.b * sin, b: anchor.a * sin + anchor.b * cos };
+
+  return {
+    a: anchor.a * cos - anchor.b * sin,
+    b: anchor.a * sin + anchor.b * cos,
+  };
 };
 
 /**
@@ -197,7 +207,9 @@ export const brioletteNeighborColor = (
   // Geodesic angle 0..π from the anchor, normalized over the front hemisphere.
   const cosAngle = clamp(dot(direction, anchorDirection), -1, 1);
   const angle = Math.acos(cosAngle);
+
   const reach = (Math.min(angle, HALF_PI) / HALF_PI) ** BRIOLETTE_TAILOFF_EXPONENT;
+
   const spread = delta * reach;
 
   // Tangent bearing: which way this facet leans relative to the anchor.
@@ -206,17 +218,21 @@ export const brioletteNeighborColor = (
     y: direction.y - anchorDirection.y * cosAngle,
     z: direction.z - anchorDirection.z * cosAngle,
   };
+
   const tangentLength = Math.hypot(tangent.x, tangent.y, tangent.z) || 1;
   const bearingHue = dot(tangent, hueAxis) / tangentLength;
   const bearingLightness = dot(tangent, lightnessAxis) / tangentLength;
 
   const hueTurn = clamp(bearingHue * spread * HUE_WEIGHT * Math.PI, -MAX_HUE_TURN, MAX_HUE_TURN);
+
   const rotated = rotateChroma(anchor, hueTurn);
   const chromaScale = 1 + chromaSign * spread * CHROMA_WEIGHT;
 
   const anchorChroma = Math.hypot(anchor.a, anchor.b);
   const neutralBlend = Math.max(0, 1 - anchorChroma / NEUTRAL_CHROMA_REF);
+
   const bloom = neutralBlend * CHROMA_BLOOM * spread * (1 + chromaSign * BLOOM_SIGN_WEIGHT);
+
   const bloomAngle = Math.atan2(bearingLightness, bearingHue);
 
   const headroom =
@@ -238,13 +254,16 @@ export const brioletteNeighborColor = (
   // stable landmark: the anchor's far-side complement, pulled toward mid
   // lightness. The exact antipode is the most different color on the sphere.
   const past = clamp((angle - HALF_PI) / HALF_PI, 0, 1);
+
   if (past === 0) {
     return oklabToHex(fitOklabToSrgbGamut(bearingColor));
   }
+
   const blend = past * past * (3 - 2 * past);
   const farTurn = Math.min(2 * delta * HUE_WEIGHT * Math.PI, Math.PI);
   const farRotated = rotateChroma(anchor, farTurn);
   const farBloom = neutralBlend * CHROMA_BLOOM * delta;
+
   const farColor = {
     L: anchor.L + (MID_LIGHTNESS - anchor.L) * Math.min(1, 2 * delta),
     a: farRotated.a + Math.cos(farTurn) * farBloom,
@@ -282,7 +301,12 @@ export const buildBriolettePalette = (
     return faces.map((face) => brioletteUniverseColor(face.center));
   }
 
-  const anchorDirection = faces[view.anchorFaceIndex]?.center ?? { x: 0, y: 0, z: 1 };
+  const anchorDirection = faces[view.anchorFaceIndex]?.center ?? {
+    x: 0,
+    y: 0,
+    z: 1,
+  };
+
   const delta = brioletteNeighborhoodDelta(view.depth);
   const used = new Set<string>([view.anchorHex]);
 
@@ -292,6 +316,7 @@ export const buildBriolettePalette = (
     }
 
     const chromaSign = face.index % 2 === 0 ? 1 : -1;
+
     let hex = brioletteNeighborColor(
       face.center,
       anchorDirection,
@@ -299,14 +324,18 @@ export const buildBriolettePalette = (
       delta,
       chromaSign,
     );
+
     for (let attempt = 1; used.has(hex) && attempt <= COLLISION_ESCAPE_ATTEMPTS; attempt += 1) {
       const nudged = rotateBrioletteVec(
         quatFromAxisAngle(anchorDirection, COLLISION_ESCAPE_TURN * attempt),
         face.center,
       );
+
       hex = brioletteNeighborColor(nudged, anchorDirection, view.anchorHex, delta, chromaSign);
     }
+
     used.add(hex);
+
     return hex;
   });
 };
@@ -329,12 +358,15 @@ export const nearestBrioletteFace = (
 ): BrioletteFace | undefined => {
   let best: BrioletteFace | undefined;
   let bestDistance = Number.POSITIVE_INFINITY;
+
   for (const face of faces) {
     const distance = brioletteColorDistance(hex, brioletteUniverseColor(face.center));
+
     if (distance < bestDistance) {
       bestDistance = distance;
       best = face;
     }
   }
+
   return best;
 };

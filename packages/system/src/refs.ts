@@ -18,9 +18,12 @@ export const assignRef = <T>(ref: AssignableRef<T>, value: T | null): void => {
   if (ref === null || ref === undefined) {
     return;
   }
+
   if (isRefCallback(ref)) {
     ref(value);
+
     return;
   }
+
   ref.current = value;
 };

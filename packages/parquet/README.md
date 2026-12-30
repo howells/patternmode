@@ -6,6 +6,7 @@ read-only counterpart to Swatch's `DistributionBar`.
 
 ```tsx
 import { Parquet } from "@patternmode/parquet";
+
 import "@patternmode/parquet/styles.css";
 
 const palette = [

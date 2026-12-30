@@ -1,6 +1,5 @@
-import { CodeBlock, ReferenceSection } from "@/components/docs-blocks";
-
 import { CopyCommand } from "@/components/copy-command";
+import { CodeBlock, ReferenceSection } from "@/components/docs-blocks";
 
 /**
  * "Install and use" in a component's reference: the install command, then a

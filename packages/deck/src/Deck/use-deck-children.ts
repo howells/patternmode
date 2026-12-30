@@ -31,6 +31,7 @@ export const useDeckChildren = (children: ReactNode, generatedId: string): DeckC
     Children.forEach(node, (child) => {
       if (isFragmentElement(child)) {
         collectDeckChildren(child.props.children);
+
         return;
       }
 
@@ -39,12 +40,15 @@ export const useDeckChildren = (children: ReactNode, generatedId: string): DeckC
         // sibling fragments never collide on a shared per-fragment index.
         const id =
           child.key === null ? `${generatedId}-${cards.length}` : child.key.replace(/^\.\$/u, "");
+
         cards.push({ element: child, id });
+
         return;
       }
 
       if (isDeckEmptyElement(child)) {
         empty = child;
+
         return;
       }
 

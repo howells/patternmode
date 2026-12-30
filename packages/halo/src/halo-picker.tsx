@@ -1,5 +1,7 @@
 "use client";
 
+import { clamp, hslToHex, joinClassNames, wrapHue } from "@patternmode/system";
+import type { HslColor } from "@patternmode/system";
 import type {
   ChangeEvent,
   ComponentPropsWithoutRef,
@@ -8,8 +10,6 @@ import type {
   PointerEvent,
   RefObject,
 } from "react";
-import { clamp, hslToHex, joinClassNames, wrapHue } from "@patternmode/system";
-import type { HslColor } from "@patternmode/system";
 import { useId, useRef } from "react";
 
 import {
@@ -26,11 +26,14 @@ import {
 import type { HaloGeometry, HaloHueGradient, HaloPlacement } from "./halo-utils";
 
 type HaloPickerRootProps = Omit<ComponentPropsWithoutRef<"fieldset">, "onChange" | "value">;
+
 type HaloPadPointerEvent = PointerEvent<HTMLDivElement>;
+
 type HaloHuePointerEvent = PointerEvent<SVGSVGElement>;
 
 const PAD_KEY_STEP = 1;
 const PAD_KEY_STEP_LARGE = 10;
+
 /* The pad's pointer range: saturation spans fully, lightness keeps the
    3..97 clamp of `pointerToHaloPad` so keyboard and pointer agree. */
 const PAD_LIGHTNESS_MIN = 3;
@@ -96,27 +99,33 @@ const releasePointerCapture = (event: PointerEvent<HTMLElement | SVGSVGElement>)
 const padColorForKey = (event: KeyboardEvent<HTMLDivElement>, value: HslColor): HslColor | null => {
   const step = event.shiftKey ? PAD_KEY_STEP_LARGE : PAD_KEY_STEP;
   let { l, s } = value;
+
   switch (event.key) {
     case "ArrowLeft": {
       s -= step;
       break;
     }
+
     case "ArrowRight": {
       s += step;
       break;
     }
+
     case "ArrowUp": {
       l += step;
       break;
     }
+
     case "ArrowDown": {
       l -= step;
       break;
     }
+
     default: {
       return null;
     }
   }
+
   return {
     ...value,
     l: clamp(l, PAD_LIGHTNESS_MIN, PAD_LIGHTNESS_MAX),
@@ -133,6 +142,7 @@ const getRootStyle = (
     "--patternmode-halo-color": hex,
     "--patternmode-halo-hue-value": String(hue),
   };
+
   return { ...variables, ...style };
 };
 
@@ -317,15 +327,20 @@ export const HaloPicker = ({
 
   const updatePad = (clientX: number, clientY: number) => {
     const pad = padRef.current;
+
     if (!pad) {
       return;
     }
 
-    onChange({ ...value, ...pointerToHaloPad(clientX, clientY, pad.getBoundingClientRect()) });
+    onChange({
+      ...value,
+      ...pointerToHaloPad(clientX, clientY, pad.getBoundingClientRect()),
+    });
   };
 
   const updateHue = (clientX: number, clientY: number) => {
     const svg = svgRef.current;
+
     if (!svg) {
       return;
     }
@@ -341,6 +356,7 @@ export const HaloPicker = ({
     if (event.button !== 0) {
       return;
     }
+
     event.preventDefault();
     /* `preventDefault` above suppresses the compatibility mousedown, and with it
        the default action that moves focus — so without this the pad advertises
@@ -361,6 +377,7 @@ export const HaloPicker = ({
     if (!isPadDraggingRef.current) {
       return;
     }
+
     updatePad(event.clientX, event.clientY);
   };
 
@@ -371,6 +388,7 @@ export const HaloPicker = ({
 
   const onPadKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const next = padColorForKey(event, value);
+
     if (next) {
       event.preventDefault();
       onChange(next);
@@ -382,6 +400,7 @@ export const HaloPicker = ({
     if (event.button !== 0) {
       return;
     }
+
     event.preventDefault();
     /* The arc itself is `aria-hidden` and unfocusable, so its keyboard
        affordance is the visually hidden range input beside it. Focus that
@@ -398,6 +417,7 @@ export const HaloPicker = ({
     if (!isHueDraggingRef.current) {
       return;
     }
+
     updateHue(event.clientX, event.clientY);
   };
 

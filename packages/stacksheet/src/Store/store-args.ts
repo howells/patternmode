@@ -27,6 +27,7 @@ export const isComponent = (value: SheetArg | AnyComponent): value is AnyCompone
 
 const getComponentName = (component: AnyComponent): string | undefined => {
   const name = component.displayName ?? component.name;
+
   return name === "" ? undefined : name;
 };
 
@@ -39,6 +40,7 @@ export const generateSheetId = (): string => {
   if (globalThis.crypto?.randomUUID !== undefined) {
     return globalThis.crypto.randomUUID();
   }
+
   return `sheet-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 };
 
@@ -46,6 +48,7 @@ export const getStringArg = (value: SheetArg, name: string): string => {
   if (!isString(value)) {
     throw new TypeError(`Expected ${name} to be a string.`);
   }
+
   return value;
 };
 
@@ -55,19 +58,25 @@ export const resolvePresentationOptions = (
   if (!isSheetData(value)) {
     return undefined;
   }
+
   const options: SheetPresentationOptions = {};
+
   if (hasAriaLabel(value)) {
     options.ariaLabel = value.ariaLabel;
   }
+
   if (hasHeight(value)) {
     options.height = value.height;
   }
+
   if (hasDismissible(value)) {
     options.dismissible = value.dismissible;
   }
+
   if (hasWidth(value)) {
     options.width = value.width;
   }
+
   return options;
 };
 
@@ -76,6 +85,7 @@ const toPresentation = (
   value: SheetArg,
 ): Pick<ResolvedItem, "ariaLabel" | "dismissible" | "height" | "width"> => {
   const options = resolvePresentationOptions(value);
+
   return {
     ariaLabel: options?.ariaLabel,
     dismissible: options?.dismissible,
@@ -83,6 +93,7 @@ const toPresentation = (
     width: options?.width,
   };
 };
+
 /**
  * Warn when a content component shares its name with a different component
  * already in the stack. That is almost always an inline arrow function
@@ -95,12 +106,15 @@ export const warnInlineComponent = (
   warnedNames: Set<string>,
 ): void => {
   const name = getComponentName(component);
+
   if (name === undefined || warnedNames.has(name)) {
     return;
   }
+
   const hasNamesake = stack.some(
     ({ type }) => isComponent(type) && type !== component && getComponentName(type) === name,
   );
+
   if (hasNamesake) {
     warnedNames.add(name);
     console.warn(
@@ -131,6 +145,7 @@ export const resolveArgs = (
         type: first,
       };
     }
+
     return {
       ...toPresentation(third),
       data: toSheetData(second),
@@ -138,6 +153,7 @@ export const resolveArgs = (
       type: first,
     };
   }
+
   return {
     ...toPresentation(fourth),
     data: toSheetData(third),

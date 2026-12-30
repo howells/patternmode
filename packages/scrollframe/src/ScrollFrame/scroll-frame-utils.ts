@@ -12,6 +12,7 @@ import type {
 
 const DEFAULT_DRAG_SCROLL_IGNORE_SELECTOR =
   "input, textarea, select, option, [contenteditable], [data-scrollframe-no-drag]";
+
 const DEFAULT_DRAG_SCROLL_ACTIVATION_DISTANCE = 8;
 
 export const supportsAxis = (axes: ScrollFrameAxes, axis: ScrollFrameAxis): boolean =>
@@ -32,6 +33,7 @@ export const resolveDragScrollConfig = (
   }
 
   const config = isDragScrollConfig(dragScroll) ? dragScroll : {};
+
   return {
     activationDistance: config.activationDistance ?? DEFAULT_DRAG_SCROLL_ACTIVATION_DISTANCE,
     axis: config.axis ?? "auto",
@@ -47,9 +49,11 @@ export const isDragScrollIgnored = (
   if (!(target instanceof Element)) {
     return true;
   }
+
   if (target instanceof HTMLElement && target.isContentEditable) {
     return true;
   }
+
   return Boolean(target.closest(ignoreSelector));
 };
 
@@ -59,9 +63,11 @@ const normalizeFadeEdges = (
   if (fadeEdges === undefined || fadeEdges === true) {
     return "both";
   }
+
   if (fadeEdges === false) {
     return "none";
   }
+
   return fadeEdges;
 };
 
@@ -78,11 +84,15 @@ export const shouldRenderFade = (
   if (fades === false || fades === "none") {
     return false;
   }
+
   if (fades !== undefined && isFadeAxes(fades)) {
     const axisEdges = normalizeFadeEdges(fades[axis]);
+
     return axisEdges === "both" || axisEdges === edge;
   }
+
   const edges = normalizeFadeEdges(fades);
+
   return edges === "both" || edges === edge;
 };
 
@@ -105,8 +115,10 @@ const getMaskEdgeSize = (
   if (!supportsAxis(axes, axis) || !shouldRenderFade(fades, axis, edge)) {
     return "0px";
   }
+
   const state = edgeState[axis];
   const atEdge = edge === "start" ? state.atStart : state.atEnd;
+
   return state.scrollable && !atEdge ? MASK_EDGE_SIZE : "0px";
 };
 
@@ -157,12 +169,16 @@ export const getAxisState = (node: HTMLDivElement, axis: ScrollFrameAxis): Scrol
     axis === "vertical"
       ? node.scrollHeight - node.clientHeight
       : node.scrollWidth - node.clientWidth;
+
   const rawPosition = axis === "vertical" ? node.scrollTop : node.scrollLeft;
+
   const isRtl =
     axis === "horizontal" &&
     node.ownerDocument.defaultView?.getComputedStyle(node).direction === "rtl";
+
   const position = isRtl ? Math.abs(rawPosition) : rawPosition;
   const scrollable = max > 1;
+
   return {
     atEnd: !scrollable || position >= max - 1,
     atStart: position <= 1,
@@ -188,5 +204,6 @@ export const edgeStateEqual = (a: ScrollFrameEdgeState, b: ScrollFrameEdgeState)
 
 export const getPageStep = (node: HTMLDivElement, axis: ScrollFrameAxis): number => {
   const size = axis === "vertical" ? node.clientHeight : node.clientWidth;
+
   return Math.max(1, size * 0.85);
 };

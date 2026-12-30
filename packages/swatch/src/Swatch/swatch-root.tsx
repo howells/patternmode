@@ -1,8 +1,8 @@
+import { useRender } from "@base-ui/react/use-render";
 import { getObjectSizingStyle, isLightColor, joinClassNames } from "@patternmode/system";
 import { isValidElement } from "react";
 import type { CSSProperties, HTMLAttributes, MouseEvent, ReactNode } from "react";
 
-import { useRender } from "@base-ui/react/use-render";
 import { getSwatchAtmosphereBackground } from "./swatch-atmosphere";
 import { getSwatchColorsBackground } from "./swatch-colors";
 import { getSwatchSizeVariableStyle } from "./swatch-types";
@@ -74,6 +74,7 @@ const getSwatchFill = ({
   "background" | "blend" | "color" | "colors" | "density" | "gravity" | "texture"
 >) => {
   const colorsBackground = getSwatchColorsBackground(colors, blend);
+
   const atmosphereBackground =
     texture === "atmosphere"
       ? getSwatchAtmosphereBackground(colors, { density, gravity })
@@ -102,6 +103,7 @@ const getSwatchTone = ({
 
   const hasColor = color !== undefined && color !== "";
   const hasBackground = background !== undefined && background !== "";
+
   const hasColorsBackground = colorsBackground !== undefined && colorsBackground !== "";
 
   /* Only a plain `color` is analysed. A color `isLightColor` cannot parse
@@ -228,7 +230,9 @@ const warnOnRenderChildren = (render: useRender.RenderProp) => {
   if (!isValidElement<{ children?: ReactNode }>(render)) {
     return;
   }
+
   const { props } = render;
+
   if (props.children !== undefined && props.children !== null) {
     console.warn(
       "Swatch `render` element has its own children, which override the swatch fill layers. " +
@@ -276,12 +280,14 @@ export const Swatch = ({
     gravity,
     texture,
   });
+
   const lightTone = getSwatchTone({
     background,
     color,
     colorsBackground,
     isLight,
   });
+
   const resolvedRemoveLabel =
     removeLabel ?? (ariaLabel !== undefined && ariaLabel !== "" ? `Remove ${ariaLabel}` : "Remove");
 
@@ -290,10 +296,12 @@ export const Swatch = ({
     "--patternmode-swatch-fill": fill,
     ...style,
   };
+
   const mediaStyle: CSSProperties = getObjectSizingStyle({
     fit: objectFit,
     position: objectPosition,
   });
+
   const dataProps = getSwatchDataProps({
     edge,
     flat,
@@ -326,7 +334,9 @@ export const Swatch = ({
         "Swatch `onRemove` cannot be combined with `render`: the remove affordance cannot be composed into a rendered element. Wrap a default Swatch instead.",
       );
     }
+
     warnOnRenderChildren(render);
+
     // In `render` mode the swatch fill layers and the consumer's content are
     // composed side by side inside the rendered element (matching the old
     // Slot + Slottable behaviour), so children render unwrapped rather than

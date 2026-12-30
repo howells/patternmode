@@ -21,16 +21,21 @@ export const useRegionEdit = ({ onChange, onCommit, value }: ImageRegionProps) =
 
   const show = (next: Preview) => {
     const edit = current.current;
+
     if (edit && sameArea(edit.area, next.area)) {
       return;
     }
-    current.current = { ...next, before: edit ? edit.before : value, notify: onChange };
+
+    current.current = {
+      ...next,
+      before: edit ? edit.before : value,
+      notify: onChange,
+    };
     setPreview(next);
     onChange?.(next.area, next.kind);
   };
 
-  // Called by native blur and second-contact listeners throughout a gesture.
-  // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization
+  // Native blur and pointer listeners need the same cancel callback throughout a gesture.
   const cancel = useCallback(() => {
     const edit = current.current;
     current.current = null;
@@ -41,6 +46,7 @@ export const useRegionEdit = ({ onChange, onCommit, value }: ImageRegionProps) =
   const finish = (release?: Preview) => {
     const next = release ?? current.current;
     const before = current.current ? current.current.before : value;
+
     // Subtraction at exactly 3% can leave the last bit below the threshold.
     if (
       !next ||
@@ -48,8 +54,10 @@ export const useRegionEdit = ({ onChange, onCommit, value }: ImageRegionProps) =
       sameArea(before, next.area)
     ) {
       cancel();
+
       return;
     }
+
     current.current = null;
     setPreview(null);
     onCommit(next.area, next.kind);

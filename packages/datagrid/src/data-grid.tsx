@@ -1,4 +1,5 @@
 "use client";
+
 "use no memo";
 
 import type { RowData } from "@tanstack/react-table";
@@ -105,6 +106,7 @@ export const DataGrid = <TData extends RowData>({
   const scopeRef = useRef<HTMLDivElement | null>(null);
   const grid = useDataGrid(engineOptions);
   const { inline, value: layoutValue } = layoutKind(layout);
+
   const resolvedEstimateRowHeight = resolveRowHeight(estimateRowHeight, density);
 
   const handleClearSelection = () => {

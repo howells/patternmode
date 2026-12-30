@@ -9,9 +9,11 @@ const HEX_PATTERN = /^#[0-9a-f]{6}$/u;
 
 const bySlot = (slot: string): Element => {
   const element = document.querySelector(`[data-slot="${slot}"]`);
+
   if (!element) {
     throw new Error(`expected an element with [data-slot="${slot}"]`);
   }
+
   return element;
 };
 
@@ -32,22 +34,42 @@ describe("BriolettePicker pointer and animation loop", () => {
       value: setPointerCapture,
     });
 
-    fireEvent.pointerDown(sphere, { button: 0, clientX: 40, clientY: 40, pointerId: 2 });
+    fireEvent.pointerDown(sphere, {
+      button: 0,
+      clientX: 40,
+      clientY: 40,
+      pointerId: 2,
+    });
 
     expect(setPointerCapture).toHaveBeenCalledExactlyOnceWith(2);
   });
 
   it("selects the facet pressed even when capture retargets the click to the sphere", () => {
     const onChange = vi.fn<(value: string | null) => void>();
+
     const { container } = render(<BriolettePicker onChange={onChange} value={null} />);
+
     const sphere = bySlot("briolette-sphere");
     const facet = container.querySelector("polygon[data-face-index]");
+
     if (!facet) {
       throw new Error("expected a facet polygon");
     }
 
-    fireEvent.pointerDown(facet, { button: 0, buttons: 1, clientX: 40, clientY: 40, pointerId: 1 });
-    fireEvent.pointerUp(sphere, { button: 0, buttons: 0, clientX: 41, clientY: 40, pointerId: 1 });
+    fireEvent.pointerDown(facet, {
+      button: 0,
+      buttons: 1,
+      clientX: 40,
+      clientY: 40,
+      pointerId: 1,
+    });
+    fireEvent.pointerUp(sphere, {
+      button: 0,
+      buttons: 0,
+      clientX: 41,
+      clientY: 40,
+      pointerId: 1,
+    });
     // With capture the browser dispatches the click on the captured element.
     fireEvent.click(sphere);
 
@@ -57,16 +79,36 @@ describe("BriolettePicker pointer and animation loop", () => {
 
   it("does not select a facet when the press became a drag", () => {
     const onChange = vi.fn<(value: string | null) => void>();
+
     const { container } = render(<BriolettePicker onChange={onChange} value={null} />);
+
     const sphere = bySlot("briolette-sphere");
     const facet = container.querySelector("polygon[data-face-index]");
+
     if (!facet) {
       throw new Error("expected a facet polygon");
     }
 
-    fireEvent.pointerDown(facet, { button: 0, buttons: 1, clientX: 40, clientY: 40, pointerId: 1 });
-    fireEvent.pointerMove(sphere, { buttons: 1, clientX: 80, clientY: 40, pointerId: 1 });
-    fireEvent.pointerUp(sphere, { button: 0, buttons: 0, clientX: 80, clientY: 40, pointerId: 1 });
+    fireEvent.pointerDown(facet, {
+      button: 0,
+      buttons: 1,
+      clientX: 40,
+      clientY: 40,
+      pointerId: 1,
+    });
+    fireEvent.pointerMove(sphere, {
+      buttons: 1,
+      clientX: 80,
+      clientY: 40,
+      pointerId: 1,
+    });
+    fireEvent.pointerUp(sphere, {
+      button: 0,
+      buttons: 0,
+      clientX: 80,
+      clientY: 40,
+      pointerId: 1,
+    });
     fireEvent.click(sphere);
 
     expect(onChange).not.toHaveBeenCalled();
@@ -85,6 +127,7 @@ describe("BriolettePicker pointer and animation loop", () => {
     }));
 
     const { rerender } = render(<BriolettePicker onChange={() => {}} value={null} />);
+
     expect(raf).not.toHaveBeenCalled();
 
     vi.stubGlobal("matchMedia", (query: string) => ({
@@ -97,6 +140,7 @@ describe("BriolettePicker pointer and animation loop", () => {
     // Only the centering tween wakes rAF; once it finishes, no idle frames remain.
     let now = performance.now();
     let ticks = 0;
+
     while (raf.mock.calls.length > 0 && ticks < 30) {
       const frameCallback = raf.mock.calls.at(-1)?.[0];
       raf.mockClear();
@@ -104,9 +148,11 @@ describe("BriolettePicker pointer and animation loop", () => {
       frameCallback?.(now);
       ticks += 1;
     }
+
     expect(ticks).toBeGreaterThan(0);
     expect(ticks).toBeLessThan(30);
     expect(raf).not.toHaveBeenCalled();
+
     vi.unstubAllGlobals();
   });
 
@@ -124,11 +170,14 @@ describe("BriolettePicker pointer and animation loop", () => {
     vi.spyOn(document, "hidden", "get").mockImplementation(() => hidden);
 
     render(<BriolettePicker onChange={() => {}} value={null} />);
+
     expect(raf).not.toHaveBeenCalled();
 
     hidden = false;
     document.dispatchEvent(new Event("visibilitychange"));
+
     expect(raf).toHaveBeenCalledOnce();
+
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
@@ -144,12 +193,27 @@ describe("BriolettePicker pointer and animation loop", () => {
       clientY: 10,
       pointerId: 1,
     });
+
     expect(sphere).toHaveAttribute("data-dragging");
 
-    fireEvent.pointerUp(sphere, { button: 0, buttons: 0, clientX: 20, clientY: 20, pointerId: 2 });
+    fireEvent.pointerUp(sphere, {
+      button: 0,
+      buttons: 0,
+      clientX: 20,
+      clientY: 20,
+      pointerId: 2,
+    });
+
     expect(sphere).toHaveAttribute("data-dragging");
 
-    fireEvent.pointerUp(sphere, { button: 0, buttons: 0, clientX: 20, clientY: 20, pointerId: 1 });
+    fireEvent.pointerUp(sphere, {
+      button: 0,
+      buttons: 0,
+      clientX: 20,
+      clientY: 20,
+      pointerId: 1,
+    });
+
     expect(sphere).not.toHaveAttribute("data-dragging");
   });
 });

@@ -1,8 +1,8 @@
-import type { ApiSection } from "@/components/docs-blocks";
-import type { ReferenceRow } from "@/lib/catalogue";
 import { DataGridDemo } from "@/components/datagrid-demo";
+import type { ApiSection } from "@/components/docs-blocks";
 import { ReferenceRows } from "@/components/docs-blocks";
 import { PackageDocs } from "@/components/package-docs";
+import type { ReferenceRow } from "@/lib/catalogue";
 import { componentMetadata } from "@/lib/catalogue";
 
 export const metadata = componentMetadata("datagrid");

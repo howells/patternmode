@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 
 import type { ImageRegionProps } from "./image-region";
-import { useRegionEdit } from "./use-region-edit";
 import { beginRegion, readRegion } from "./region-pointer";
 import type { RegionDrag } from "./region-pointer";
+import { useRegionEdit } from "./use-region-edit";
 
 export const useRegionPointer = (props: ImageRegionProps) => {
   const { drawOnTouch = true, onPoint, value } = props;
@@ -13,8 +13,7 @@ export const useRegionPointer = (props: ImageRegionProps) => {
   const [pressed, setPressed] = useState(false);
   const [pointerFocus, setPointerFocus] = useState(false);
 
-  // Keep the window listeners stable throughout the drag.
-  // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization
+  // A stable callback keeps the window listeners attached throughout the drag.
   const cancel = useCallback(() => {
     active.current = null;
     setPressed(false);
@@ -28,10 +27,12 @@ export const useRegionPointer = (props: ImageRegionProps) => {
         cancel();
       }
     };
+
     if (pressed) {
       window.addEventListener("pointerdown", interrupt, true);
       window.addEventListener("blur", cancel);
     }
+
     return () => {
       window.removeEventListener("pointerdown", interrupt, true);
       window.removeEventListener("blur", cancel);
@@ -48,11 +49,14 @@ export const useRegionPointer = (props: ImageRegionProps) => {
     if (event.button !== 0 || !event.isPrimary || active.current !== null) {
       return;
     }
+
     const button = event.currentTarget;
     const rect = button.getBoundingClientRect();
+
     if (rect.width <= 0 || rect.height <= 0) {
       return;
     }
+
     // Prevent WebKit's following mousedown from moving focus to the page.
     event.preventDefault();
     setPointerFocus(true);
@@ -64,10 +68,13 @@ export const useRegionPointer = (props: ImageRegionProps) => {
 
   const onPointerMove = (event: PointerEvent<HTMLButtonElement>) => {
     const drag = active.current;
+
     if (drag?.id !== event.pointerId) {
       return;
     }
+
     const result = readRegion(drag, event);
+
     if (result.kind !== "point" && result.kind !== "ignore") {
       show(result);
     }
@@ -75,12 +82,15 @@ export const useRegionPointer = (props: ImageRegionProps) => {
 
   const onPointerUp = (event: PointerEvent<HTMLButtonElement>) => {
     const drag = active.current;
+
     if (drag?.id !== event.pointerId) {
       return;
     }
+
     const result = readRegion(drag, event);
     active.current = null;
     setPressed(false);
+
     if (result.kind === "point") {
       onPoint?.(result.point);
     } else if (result.kind !== "ignore") {
@@ -96,9 +106,11 @@ export const useRegionPointer = (props: ImageRegionProps) => {
       },
       onKeyDownCapture: (event: KeyboardEvent<HTMLButtonElement>) => {
         setPointerFocus(false);
+
         if (active.current) {
           event.preventDefault();
           event.stopPropagation();
+
           if (event.key === "Escape") {
             cancel();
           }

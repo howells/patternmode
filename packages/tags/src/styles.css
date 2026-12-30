@@ -19,7 +19,7 @@
    rule out of this block. */
 @layer components {
   .patternmode-badge {
-    @apply inline-flex w-fit max-w-full min-h-5.5 flex-none items-center justify-center gap-1 overflow-hidden rounded-[999px] px-2 py-0.5 align-middle text-[0.75rem] leading-none font-medium whitespace-nowrap text-(color:--patternmode-badge-color);
+    @apply inline-flex min-h-5.5 w-fit max-w-full flex-none items-center justify-center gap-1 overflow-hidden rounded-[999px] px-2 py-0.5 align-middle text-[0.75rem] leading-none font-medium whitespace-nowrap text-(color:--patternmode-badge-color);
     @apply border border-solid border-[color:var(--patternmode-badge-border,transparent)];
     @apply transition-[box-shadow,color] duration-[140ms] ease-[ease];
     background: var(--patternmode-badge-background);
@@ -64,7 +64,7 @@
   }
 
   .patternmode-badge:focus-visible {
-    @apply outline-2 outline-offset-2 outline-solid outline-[color:var(--ring,#315c4b)];
+    @apply outline-2 outline-offset-2 outline-[color:var(--ring,#315c4b)] outline-solid;
   }
 
   .patternmode-tag {
@@ -139,7 +139,7 @@
   }
 
   .patternmode-tag__remove:focus-visible {
-    @apply outline-2 outline-offset-2 outline-solid outline-[color:var(--ring,#315c4b)];
+    @apply outline-2 outline-offset-2 outline-[color:var(--ring,#315c4b)] outline-solid;
   }
 
   .patternmode-tag__remove svg {
@@ -294,7 +294,7 @@
   }
 
   .patternmode-tag-selector__option:focus-visible {
-    @apply outline-2 outline-offset-1 outline-solid outline-[color:var(--ring,#315c4b)];
+    @apply outline-2 outline-offset-1 outline-[color:var(--ring,#315c4b)] outline-solid;
   }
 
   .patternmode-tag-selector__option-icon {

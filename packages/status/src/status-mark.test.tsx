@@ -2,7 +2,7 @@
 
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { resolveStatusProgress, StatusMark } from "./index";
 
@@ -13,9 +13,11 @@ const querySlot = (slot: string): Element | null => document.querySelector(`[dat
 
 const bySlot = (slot: string): Element => {
   const element = document.querySelector(`[data-slot="${slot}"]`);
+
   if (!element) {
     throw new Error(`expected an element with [data-slot="${slot}"]`);
   }
+
   return element;
 };
 
@@ -68,6 +70,7 @@ describe(StatusMark, () => {
     render(<StatusMark label="Build is halfway complete" value={50} />);
 
     const mark = screen.getByRole("img", { name: "Build is halfway complete" });
+
     expect(mark).toHaveAttribute("data-variant", "fill");
     expect(mark).toHaveAttribute("data-status", "half");
     expect(mark).toHaveAttribute("data-progress", "50");
@@ -77,6 +80,7 @@ describe(StatusMark, () => {
     render(<StatusMark status="null" />);
 
     const mark = document.querySelector(".patternmode-status-mark");
+
     expect(mark).toHaveAttribute("aria-hidden", "true");
     expect(mark).toHaveAttribute("data-status", "null");
     expect(mark).toHaveAttribute("data-progress", "null");
@@ -125,6 +129,32 @@ describe(StatusMark, () => {
     expect(bySlot("status-mark-fill-sweep")).toBeInTheDocument();
   });
 
+  it("cancels the pending animation frame when the fill changes or unmounts", () => {
+    vi.useFakeTimers();
+
+    try {
+      const { rerender, unmount } = render(<StatusMark value={25} />);
+      const sweep = bySlot("status-mark-fill-sweep");
+      const start = sweep.getAttribute("d");
+
+      rerender(<StatusMark value={75} />);
+      vi.advanceTimersToNextFrame();
+
+      expect(sweep.getAttribute("d")).not.toBe(start);
+
+      rerender(<StatusMark value={50} />);
+
+      expect(vi.getTimerCount()).toBe(1);
+
+      vi.advanceTimersToNextFrame();
+      unmount();
+
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("renders precise filled sweep geometry for half and full progress", () => {
     const { unmount } = render(<StatusMark label="Half complete" value={50} />);
 
@@ -144,18 +174,22 @@ describe(StatusMark, () => {
 
   it("drives the border arc with CSS-transitionable style properties", () => {
     const { rerender } = render(<StatusMark label="Arc" value={25} variant="border" />);
+
     expect(arcStyle()).toContain("stroke-dashoffset: 0.75");
     expect(arcStyle()).toContain("opacity: 1");
 
     rerender(<StatusMark label="Arc" value={75} variant="border" />);
+
     expect(arcStyle()).toContain("stroke-dashoffset: 0.25");
   });
 
   it("writes the size variable only when size is passed", () => {
     const { rerender } = render(<StatusMark label="Sized" value={25} />);
+
     expect(sizedRoot().style.getPropertyValue("--patternmode-status-size")).toBe("");
 
     rerender(<StatusMark label="Sized" size="lg" value={25} />);
+
     expect(sizedRoot().style.getPropertyValue("--patternmode-status-size")).toBe("2.5rem");
   });
 
@@ -179,6 +213,7 @@ describe(StatusMark, () => {
     render(<StatusMark color="#315c4b" label="Almost complete" trackColor="#edeae2" value={75} />);
 
     const mark = screen.getByRole("img", { name: "Almost complete" });
+
     expect(mark).toHaveStyle({
       "--patternmode-status-color": "#315c4b",
       "--patternmode-status-track": "#edeae2",

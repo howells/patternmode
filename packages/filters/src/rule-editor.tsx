@@ -3,6 +3,7 @@
 import { Menu } from "@base-ui/react/menu";
 import { NumberField } from "@base-ui/react/number-field";
 import { Check, ChevronDown } from "lucide-react";
+import { useState } from "react";
 
 import { FilterOptions } from "./filter-options";
 import {
@@ -138,11 +139,14 @@ const TextValue = ({
   onChange: Change;
   rule: TextRule;
 }) => {
+  const [composing, setComposing] = useState(false);
+
   const { draft, flush, setDraft } = useDebouncedDraft({
     delayMs,
     onCommit: (next) => {
       onChange({ operator: rule.operator, value: next });
     },
+    paused: composing,
     value: rule.value,
   });
 
@@ -152,11 +156,23 @@ const TextValue = ({
         aria-label={`${label} ${operatorLabels[rule.operator]}`}
         autoFocus
         className="patternmode-rule-editor__input"
-        onBlurCapture={flush}
+        onBlurCapture={composing ? undefined : flush}
         onChange={(event) => {
           setDraft(event.target.value);
         }}
+        onCompositionEnd={() => {
+          setComposing(false);
+        }}
+        onCompositionStart={() => {
+          setComposing(true);
+        }}
         onKeyDown={(event) => {
+          const isComposing = event.nativeEvent.isComposing || composing;
+
+          if (isComposing) {
+            return;
+          }
+
           if (event.key === "Enter" || event.key === "Escape") {
             flush();
           }

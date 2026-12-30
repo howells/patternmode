@@ -16,6 +16,7 @@ the value.
 
 ```tsx
 import { BriolettePicker } from "@patternmode/briolette";
+
 import "@patternmode/briolette/styles.css";
 
 export function AccentColorField() {

@@ -8,6 +8,7 @@ import { useSyncExternalStore } from "react";
 const subscribe = (onChange: () => void) => {
   const observer = new MutationObserver(onChange);
   observer.observe(document.documentElement, { attributeFilter: ["class"] });
+
   return () => {
     observer.disconnect();
   };

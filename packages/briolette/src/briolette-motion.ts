@@ -28,19 +28,23 @@ export const useViewportPresence = (
 
   useEffect(() => {
     const stage = stageRef.current;
+
     const observer =
       stage && typeof IntersectionObserver !== "undefined"
         ? new IntersectionObserver(([entry]) => {
             const visible = entry?.isIntersecting ?? true;
             isInViewportRef.current = visible;
+
             if (visible) {
               onVisibleRef.current?.();
             }
           })
         : null;
+
     if (stage && observer) {
       observer.observe(stage);
     }
+
     return () => {
       observer?.disconnect();
     };
@@ -78,6 +82,7 @@ export const useIdleMotion = (
   useEffect(() => {
     if (typeof requestAnimationFrame === "undefined") {
       wakeRef.current = null;
+
       return () => {
         // No animation scheduled without a frame scheduler.
       };
@@ -86,11 +91,14 @@ export const useIdleMotion = (
     if (isMotionReduced) {
       velocityRef.current = { pitch: 0, yaw: 0 };
       const tween = tweenRef.current;
+
       if (tween) {
         tweenRef.current = null;
         setOrientation(() => tween.to);
       }
+
       wakeRef.current = null;
+
       return () => {
         // Reduced motion runs no autonomous animation frames.
       };
@@ -103,10 +111,13 @@ export const useIdleMotion = (
       if (tweenRef.current !== null) {
         return true;
       }
+
       if (isPointerActiveRef.current || !isInViewportRef.current || document.hidden) {
         return false;
       }
+
       const velocity = velocityRef.current;
+
       return isDriftEnabled || Math.hypot(velocity.yaw, velocity.pitch) > INERTIA_REST_SPEED;
     };
 
@@ -116,15 +127,18 @@ export const useIdleMotion = (
       last = now;
 
       const tween = tweenRef.current;
+
       if (tween) {
         tween.elapsed += elapsed;
         const t = Math.min(tween.elapsed / tween.duration, 1);
         setOrientation(() => quatSlerp(tween.from, tween.to, easeOutCubic(t)));
+
         if (t >= 1) {
           tweenRef.current = null;
         }
       } else if (!isPointerActiveRef.current && isInViewportRef.current && !document.hidden) {
         const velocity = velocityRef.current;
+
         if (Math.hypot(velocity.yaw, velocity.pitch) > INERTIA_REST_SPEED) {
           setOrientation((q) =>
             rotateBrioletteOrientation(q, velocity.yaw * elapsed, velocity.pitch * elapsed),
@@ -135,6 +149,7 @@ export const useIdleMotion = (
         } else {
           velocity.yaw = 0;
           velocity.pitch = 0;
+
           if (isDriftEnabled) {
             setOrientation((q) =>
               rotateBrioletteOrientation(q, IDLE_YAW_PER_MS * elapsed, IDLE_PITCH_PER_MS * elapsed),
@@ -167,9 +182,11 @@ export const useIdleMotion = (
 
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
+
       if (wakeRef.current === wake) {
         wakeRef.current = null;
       }
+
       if (frame !== 0) {
         cancelAnimationFrame(frame);
       }

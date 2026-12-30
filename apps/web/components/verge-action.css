@@ -1,14 +1,14 @@
 @reference "../app/globals.css";
 
 .verge-action {
-  @apply relative grid size-7 shrink-0 place-items-center rounded-md border-0 bg-transparent p-0 text-foreground outline-none transition-colors duration-[140ms];
+  @apply text-foreground relative grid size-7 shrink-0 place-items-center rounded-md border-0 bg-transparent p-0 transition-colors duration-[140ms] outline-none;
 }
 
 /* `outline-solid` is load-bearing: the resting `outline-none` sets
    --tw-outline-style to none, and `outline-2` alone inherits that, so the
    ring never drew. */
 .verge-action:focus-visible {
-  @apply outline-2 outline-offset-2 outline-solid outline-ring;
+  @apply outline-ring outline-2 outline-offset-2 outline-solid;
 }
 
 button.verge-action {

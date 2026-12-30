@@ -28,12 +28,15 @@ const Arrow = ({
 export const DeckDemo = () => {
   const [index, setIndex] = useState(0);
   const [announcement, setAnnouncement] = useState("");
+
   const step = (by: number) => {
     const next = (index + by + count) % count;
     const photo = apertoMedia[next];
+
     if (photo === undefined) {
       throw new Error(`No photograph at index ${next}`);
     }
+
     setIndex(next);
     setAnnouncement(`${photo.title}, ${next + 1} of ${count}`);
   };

@@ -1,5 +1,4 @@
 import type { ApiSection } from "@/components/docs-blocks";
-
 import { PackageDocs } from "@/components/package-docs";
 import { ParquetDemo } from "@/components/parquet-demo";
 import { ParquetVariants } from "@/components/parquet-variants";

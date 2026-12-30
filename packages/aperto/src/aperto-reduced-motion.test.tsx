@@ -33,13 +33,13 @@ describe("Aperto under reduced motion", () => {
       media: query,
       removeEventListener: () => {},
     }));
-    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
-      function measure(this: Element) {
-        return this instanceof HTMLElement && this.dataset.slot === "aperto-media"
-          ? new DOMRect(200, 100, 600, 400)
-          : new DOMRect(10, 10, 80, 80);
-      },
-    );
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function measure(
+      this: Element,
+    ) {
+      return this instanceof HTMLElement && this.dataset.slot === "aperto-media"
+        ? new DOMRect(200, 100, 600, 400)
+        : new DOMRect(10, 10, 80, 80);
+    });
   });
 
   afterEach(() => {
@@ -59,6 +59,7 @@ describe("Aperto under reduced motion", () => {
     await waitFor(() => {
       expect(getClone()).not.toBeInTheDocument();
     });
+
     expect(screen.getByRole("dialog", { name: "Studio table" })).not.toHaveAttribute(
       "data-aperto-transition",
     );
@@ -82,7 +83,9 @@ describe("Aperto under reduced motion", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
+
     expect(document.querySelector("[data-aperto-transition]")).not.toBeInTheDocument();
+
     await waitFor(() => {
       expect(opener).toHaveFocus();
     });

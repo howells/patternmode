@@ -1,5 +1,6 @@
 import { deriveDistribution, joinClassNames } from "@patternmode/system";
 import type { HTMLAttributes } from "react";
+
 import { wholeShares } from "../Distribution/distribution-math";
 import type { DistributionSegment } from "../Distribution/distribution-math";
 import {
@@ -55,7 +56,9 @@ const getDistributionDisplayShares = (segments: DistributionSegment[], emptyValu
     ...segments.map((segment) => segment.value),
     emptyValue,
   ]);
+
   const labels = wholeShares(edges);
+
   return {
     emptyLabelShare: labels[segments.length] ?? 0,
     emptyPercentage: percentages[segments.length] ?? 0,
@@ -74,6 +77,7 @@ const getDistributionDisplayAccessibleLabel = (
   const segmentLabels = segments.map(
     (segment, index) => `${segment.label ?? segment.id} ${percentages[index] ?? 0}%`,
   );
+
   if (emptyValue > 0) {
     segmentLabels.push(`${emptyLabel} ${emptyPercentage}%`);
   }
@@ -136,7 +140,9 @@ export const DistributionDisplay = ({
     segments,
     emptyValue,
   );
+
   const interactive = Boolean(onSegmentSelect);
+
   const accessibleLabel =
     ariaLabel ??
     getDistributionDisplayAccessibleLabel(
@@ -179,6 +185,7 @@ export const DistributionDisplay = ({
       ) : null}
     </>
   );
+
   const sharedClassName = joinClassNames("patternmode-distribution-display", className);
 
   return interactive ? (

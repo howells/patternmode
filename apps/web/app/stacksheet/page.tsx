@@ -1,10 +1,9 @@
 import type { ApiSection } from "@/components/docs-blocks";
 import { ReferenceSection } from "@/components/docs-blocks";
-
 import { PackageDocs } from "@/components/package-docs";
 import { StacksheetDemo } from "@/components/stacksheet-demo";
-import { StacksheetVariants } from "@/components/stacksheet-variants";
 import { StacksheetExamples } from "@/components/stacksheet-examples";
+import { StacksheetVariants } from "@/components/stacksheet-variants";
 import { componentMetadata } from "@/lib/catalogue";
 
 export const metadata = componentMetadata("stacksheet");

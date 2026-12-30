@@ -14,6 +14,7 @@ export const ArrowLeftIcon = () => (
     <path d="M19 12H5M12 19l-7-7 7-7" />
   </svg>
 );
+
 export const XIcon = () => (
   <svg
     aria-hidden="true"

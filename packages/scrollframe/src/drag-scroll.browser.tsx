@@ -1,3 +1,5 @@
+import { describe, expect, it } from "vitest";
+import { render } from "vitest-browser-react";
 /*
  * Real-browser tests. These exist because the jsdom suite structurally cannot
  * catch the bug that shipped in 2.0.0: `fireEvent.click(link)` proves only that
@@ -14,10 +16,9 @@
  * browser binaries — see AGENTS.md "Browser tests".
  */
 import { page, userEvent } from "vitest/browser";
-import { render } from "vitest-browser-react";
-import { describe, expect, it } from "vitest";
 
 import { Counter } from "./drag-scroll-counter.browser-fixture";
+
 import "../dist/styles.css";
 
 const activations = () => Number(page.getByTestId("activations").element().textContent ?? "-1");

@@ -20,9 +20,10 @@ Tag Item — an object with a stable `id` and a display `label` — never a plai
 
 ```tsx
 import { TagSelector } from "@patternmode/tags";
+
 import "@patternmode/tags/styles.css";
-import { useState } from "react";
 import type { TagItem } from "@patternmode/tags";
+import { useState } from "react";
 
 const options: TagItem[] = [
   { id: "accessible", label: "Accessible" },

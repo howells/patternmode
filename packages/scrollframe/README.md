@@ -17,6 +17,7 @@ Peer dependencies: `react ^19`, `react-dom ^19`.
 
 ```tsx
 import { ScrollFrame } from "@patternmode/scrollframe";
+
 import "@patternmode/scrollframe/styles.css";
 
 <ScrollFrame aria-label="Activity" className="h-96">

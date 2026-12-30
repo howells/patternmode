@@ -1,7 +1,6 @@
 import type { ApiSection } from "@/components/docs-blocks";
-
-import { ScrollFrameDemo } from "@/components/scrollframe-demo";
 import { PackageDocs } from "@/components/package-docs";
+import { ScrollFrameDemo } from "@/components/scrollframe-demo";
 import { ScrollFrameVariants } from "@/components/scrollframe-variants";
 import { componentMetadata } from "@/lib/catalogue";
 

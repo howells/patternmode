@@ -14,7 +14,9 @@ export {
   nearestBrioletteFace,
   nextBrioletteDepth,
 } from "./briolette-colors";
+
 export type { BrioletteView } from "./briolette-colors";
+
 export {
   BRIOLETTE_DENSITIES,
   buildBrioletteFaces,
@@ -28,6 +30,7 @@ export {
   quatSlerp,
   rotateBrioletteOrientation,
 } from "./briolette-geometry";
+
 export type {
   BrioletteDensity,
   BrioletteFace,
@@ -35,5 +38,7 @@ export type {
   BrioletteQuat,
   BrioletteVec3,
 } from "./briolette-geometry";
+
 export { BriolettePicker } from "./briolette-picker";
+
 export type { BriolettePickerProps } from "./briolette-picker";

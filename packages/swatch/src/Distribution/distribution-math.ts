@@ -43,6 +43,7 @@ export const getDistributionBoundaryPercent = (
   boundaryIndex: number,
 ): number => {
   const { edges } = deriveSegmentDistribution(segments);
+
   return roundValue(edges[Math.min(boundaryIndex + 1, segments.length)] ?? 0);
 };
 
@@ -56,20 +57,26 @@ export const moveWeights = (
   const result = [...weights];
   const left = weights[index];
   const right = weights[index + 1];
+
   if (left === undefined || right === undefined || delta === 0) {
     return result;
   }
+
   const total = sanitizeWeight(left) * 10 + sanitizeWeight(right) * 10;
   const floor = clamp(minimum * 10, 0, total / 2);
+
   const next = clamp(Math.round((sanitizeWeight(left) + delta) * 10), floor, total - floor);
+
   result[index] = next / 10;
   result[index + 1] = (total - next) / 10;
+
   return result;
 };
 
 export const withWeights = (segments: DistributionSegment[], weights: readonly number[]) =>
   segments.map((segment, index) => {
     const value = weights[index];
+
     return value === undefined || value === segment.value ? segment : { ...segment, value };
   });
 
@@ -100,6 +107,7 @@ export const removeDistributionSegment = (
   }
 
   const removed = segments.find((segment) => segment.id === segmentId);
+
   if (!removed) {
     return segments;
   }
@@ -111,12 +119,16 @@ export const removeDistributionSegment = (
   // remaining weights are zero. No last segment has to absorb a deficit.
   let running = 0;
   let assigned = 0;
+
   return remaining.map((segment, index) => {
     running += sanitizeWeight(segment.value);
+
     const share = remainingTotal > 0 ? running / remainingTotal : (index + 1) / remaining.length;
+
     const end = Math.round(share * total * 10);
     const value = (end - assigned) / 10;
     assigned = end;
+
     return { ...segment, value };
   });
 };

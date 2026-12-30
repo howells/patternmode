@@ -35,7 +35,7 @@ const emittedItemSchema = z.looseObject({
 });
 
 /**
- * @param {z.infer<typeof emittedItemSchema>["cssVars"]} cssVars The theme item's variables.
+ * @param {z.infer<typeof emittedItemSchema>["cssVars"]} cssVars - The theme item's variables.
  * @returns {string[]} One message per name outside shadcn's vocabulary.
  */
 const findNonCanonicalVars = (cssVars) =>
@@ -49,16 +49,18 @@ const findNonCanonicalVars = (cssVars) =>
  * Find at-rules that hold declarations inside a style rule. `shadcn add` lifts
  * such an at-rule out of its rule, which leaves the declarations with no
  * selector, and browsers drop them.
- * @param {unknown} node A registry-item `css` object or a value inside one.
- * @param {string | null} selector The style rule the node sits in, if any.
+ * @param {unknown} node - A registry-item `css` object or a value inside one.
+ * @param {string | null} selector - The style rule the node sits in, if any.
  * @returns {string[]} One `selector > at-rule` path per offender.
  */
 const findNestedAtRules = (node, selector = null) =>
   Object.entries(cssNodeSchema.safeParse(node).data ?? {}).flatMap(([key, value]) => {
     const isAtRule = key.startsWith("@");
+
     const holdsDeclarations = Object.values(cssNodeSchema.safeParse(value).data ?? {}).some(
       (child) => z.string().safeParse(child).success,
     );
+
     return [
       ...(isAtRule && selector !== null && holdsDeclarations ? [`${selector} > ${key}`] : []),
       ...findNestedAtRules(value, isAtRule ? selector : key),
@@ -69,27 +71,31 @@ const findNestedAtRules = (node, selector = null) =>
  * Throw unless the emitted registry holds exactly the expected items, the
  * theme's cssVars are canonical, no item leaks an internal specifier, and no
  * item's `css` nests an at-rule that `shadcn add` would break.
- * @param {string} outputDir Absolute output directory.
- * @param {string[]} expectedNames Every item name that was staged.
+ * @param {string} outputDir - Absolute output directory.
+ * @param {string[]} expectedNames - Every item name that was staged.
  * @returns {void}
  */
 export const validateOutput = (outputDir, expectedNames) => {
   /** @type {string[]} */
   const failures = [];
+
   const items = readdirSync(outputDir)
     .filter((file) => file.endsWith(".json") && file !== "registry.json")
     .map((file) => {
       const parsed = emittedItemSchema.safeParse(
         JSON.parse(readFileSync(path.join(outputDir, file), "utf-8")),
       );
+
       if (!parsed.success) {
         throw new Error(`${file} is not a registry item: ${parsed.error.message}`);
       }
+
       return parsed.data;
     });
 
   const names = items.map((item) => item.name).toSorted();
   const expected = expectedNames.toSorted();
+
   if (names.join(",") !== expected.join(",")) {
     failures.push(`expected items [${expected.join(", ")}], got [${names.join(", ")}]`);
   }
@@ -101,9 +107,11 @@ export const validateOutput = (outputDir, expectedNames) => {
       ...(item.files ?? []).map((file) => file.content ?? ""),
       JSON.stringify(item.css ?? {}),
     ];
+
     if (blobs.some((blob) => /["']@(?:patternmode|howells)\//u.test(blob))) {
       failures.push(`item "${item.name}" leaks an internal specifier`);
     }
+
     for (const rule of findNestedAtRules(item.css)) {
       failures.push(`item "${item.name}" nests an at-rule in a rule: ${rule}`);
     }

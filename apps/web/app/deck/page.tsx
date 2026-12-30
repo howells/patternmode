@@ -1,7 +1,6 @@
-import type { ApiSection } from "@/components/docs-blocks";
-
 import { DeckDemo } from "@/components/deck-demo";
 import { DeckVariants } from "@/components/deck-variants";
+import type { ApiSection } from "@/components/docs-blocks";
 import { PackageDocs } from "@/components/package-docs";
 import { componentMetadata } from "@/lib/catalogue";
 

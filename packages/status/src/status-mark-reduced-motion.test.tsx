@@ -22,8 +22,10 @@ const installReducedMotion = (initial: boolean) => {
     removeEventListener: (_type: "change", listener: ChangeListener) => listeners.delete(listener),
     removeListener: (listener: ChangeListener) => listeners.delete(listener),
   }));
+
   return (next: boolean) => {
     matches = next;
+
     for (const listener of listeners) {
       listener({ matches: next });
     }
@@ -37,6 +39,7 @@ const finalSweepPath = (value: number) => {
   const { container, unmount } = render(<StatusMark value={value} />);
   const path = sweepPath(container);
   unmount();
+
   return path;
 };
 
@@ -48,7 +51,9 @@ describe("StatusMark reduced motion", () => {
   });
 
   it("jumps the fill sweep to the new step when reduced motion is on at mount", () => {
-    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+    vi.useFakeTimers({
+      toFake: ["requestAnimationFrame", "cancelAnimationFrame"],
+    });
     installReducedMotion(true);
     const target = finalSweepPath(75);
 
@@ -59,7 +64,9 @@ describe("StatusMark reduced motion", () => {
   });
 
   it("animates the fill sweep when reduced motion is off", () => {
-    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+    vi.useFakeTimers({
+      toFake: ["requestAnimationFrame", "cancelAnimationFrame"],
+    });
     installReducedMotion(false);
     const target = finalSweepPath(75);
 
@@ -70,19 +77,23 @@ describe("StatusMark reduced motion", () => {
   });
 
   it("tweens the fill sweep path in place and settles on the target", () => {
-    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"] });
+    vi.useFakeTimers({
+      toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"],
+    });
     installReducedMotion(false);
     const start = finalSweepPath(25);
     const target = finalSweepPath(75);
 
     const { container, rerender } = render(<StatusMark value={25} />);
     rerender(<StatusMark value={75} />);
+
     const path = container.querySelector('[data-slot="status-mark-fill-sweep"]');
 
     act(() => {
       vi.advanceTimersByTime(140);
     });
     const mid = sweepPath(container);
+
     expect(mid).not.toBe(start);
     expect(mid).not.toBe(target);
     expect(container.querySelector('[data-slot="status-mark-fill-sweep"]')).toBe(path);
@@ -90,11 +101,14 @@ describe("StatusMark reduced motion", () => {
     act(() => {
       vi.advanceTimersByTime(400);
     });
+
     expect(sweepPath(container)).toBe(target);
   });
 
   it("follows reduced motion turned on while mounted", () => {
-    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+    vi.useFakeTimers({
+      toFake: ["requestAnimationFrame", "cancelAnimationFrame"],
+    });
     const setReduced = installReducedMotion(false);
     const target = finalSweepPath(75);
 

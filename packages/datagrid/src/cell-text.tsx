@@ -75,7 +75,7 @@ export const DataGridCellText = ({
   const contentKey = `${lines}:${children}`;
   const lastMeasuredKeyRef = useRef(contentKey);
 
-  // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization -- consumers without React Compiler require stable ref callback identity to avoid ResizeObserver churn
+  // Keep the same ref callback so the ResizeObserver stays attached.
   const measure = useCallback((element: HTMLSpanElement) => {
     elementRef.current = element;
     const observer = getSharedObserver();

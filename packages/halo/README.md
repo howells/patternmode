@@ -4,6 +4,7 @@ Round saturation/lightness color picker with a compact hue arc.
 
 ```tsx
 import { HaloPicker } from "@patternmode/halo";
+
 import "@patternmode/halo/styles.css";
 import type { HslColor } from "@patternmode/system";
 

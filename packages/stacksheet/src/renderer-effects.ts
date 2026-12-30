@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { RefObject } from "react";
+
 import type { ResolvedConfig } from "./types";
 
 export const usePanelHeight = (
@@ -10,6 +11,7 @@ export const usePanelHeight = (
   useEffect(() => {
     const el = panelRef.current;
     let observer: ResizeObserver | undefined;
+
     if (el !== null && hasSnapPoints) {
       setHeight(el.offsetHeight);
       observer = new ResizeObserver(([entry]) => {
@@ -19,12 +21,15 @@ export const usePanelHeight = (
       });
       observer.observe(el);
     }
+
     return () => {
       observer?.disconnect();
     };
   }, [panelRef, hasSnapPoints]);
+
   return height;
 };
+
 const getViewportHeight = () =>
   typeof window === "undefined" ? 0 : (window.visualViewport?.height ?? window.innerHeight);
 
@@ -34,11 +39,16 @@ const subscribeToNothing = () => () => {
 
 // A modal owns document dismissal, even when locked. Without a modal, the
 // last open stack that accepts dismissal handles it.
-const openStacks: { dismiss: () => void; modal: boolean; notify: () => void }[] = [];
+const openStacks: {
+  dismiss: () => void;
+  modal: boolean;
+  notify: () => void;
+}[] = [];
+
 const foregroundStack = () => openStacks.findLast((stack) => stack.modal) ?? openStacks.at(-1);
 
 export const useForegroundStack = (active: boolean, modal: boolean, dismiss: () => void) => {
-  // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization -- resubscribing would move a background stack to the front.
+  // Resubscribing would move a background stack to the front.
   const subscribe = useCallback(
     (notify: () => void) => {
       if (!active) {
@@ -48,12 +58,15 @@ export const useForegroundStack = (active: boolean, modal: boolean, dismiss: () 
       const previous = foregroundStack();
       const entry = { dismiss, modal, notify };
       openStacks.push(entry);
+
       if (foregroundStack() === entry) {
         previous?.notify();
       }
+
       return () => {
         const wasFront = foregroundStack() === entry;
         openStacks.splice(openStacks.indexOf(entry), 1);
+
         if (wasFront) {
           foregroundStack()?.notify();
         }
@@ -61,6 +74,7 @@ export const useForegroundStack = (active: boolean, modal: boolean, dismiss: () 
     },
     [active, modal, dismiss],
   );
+
   return useSyncExternalStore(
     subscribe,
     () => foregroundStack()?.dismiss === dismiss,
@@ -71,6 +85,7 @@ export const useForegroundStack = (active: boolean, modal: boolean, dismiss: () 
 const subscribeToViewport = (onChange: () => void) => {
   window.addEventListener("resize", onChange);
   window.visualViewport?.addEventListener("resize", onChange);
+
   return () => {
     window.removeEventListener("resize", onChange);
     window.visualViewport?.removeEventListener("resize", onChange);
@@ -83,29 +98,34 @@ const subscribeToViewport = (onChange: () => void) => {
  * Nothing is observed while inactive.
  */
 export const useStageHeight = (active: boolean, container?: HTMLElement): number => {
-  // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization -- the library build does not run React Compiler; a stable subscribe keeps the observer from re-attaching on every render.
   const subscribe = useCallback(
     (onChange: () => void) => {
       if (!active) {
         return subscribeToNothing();
       }
+
       if (container === undefined) {
         return subscribeToViewport(onChange);
       }
+
       const observer = new ResizeObserver(onChange);
       observer.observe(container);
+
       return () => {
         observer.disconnect();
       };
     },
     [active, container],
   );
+
   const getHeight = () => {
     if (!active) {
       return 0;
     }
+
     return container === undefined ? getViewportHeight() : container.clientHeight;
   };
+
   return useSyncExternalStore(subscribe, getHeight, () => 0);
 };
 
@@ -128,15 +148,19 @@ const isEditableElement = (el: Element | null): boolean => {
   if (!(el instanceof HTMLElement)) {
     return false;
   }
+
   if (el.isContentEditable) {
     return true;
   }
+
   if (el instanceof HTMLTextAreaElement) {
     return true;
   }
+
   if (el instanceof HTMLInputElement) {
     return !NON_TEXT_INPUT_TYPES.has(el.type);
   }
+
   return false;
 };
 
@@ -162,27 +186,35 @@ export const useKeyboardInset = (
     const viewport = canListen ? window.visualViewport : undefined;
     let frame = 0;
     let scheduled = false;
+
     const measure = () => {
       const el = document.activeElement;
+
       const focused = isEditableElement(el) && container !== null && container.contains(el);
+
       // Pinch-zoom also shrinks the visual viewport; that's not a keyboard.
       const zoomed = (viewport?.scale ?? 1) > 1;
       const visibleHeight = viewport?.height ?? window.innerHeight;
+
       // The keyboard occupies the gap below the visual viewport: layout height
       // minus the viewport's pan offset (iOS scrolls it down) minus its height.
       const gap = window.innerHeight - (viewport?.offsetTop ?? 0) - visibleHeight;
+
       setInset(focused && !zoomed ? Math.max(0, gap) : 0);
     };
+
     const schedule = () => {
       if (scheduled) {
         return;
       }
+
       scheduled = true;
       frame = window.requestAnimationFrame(() => {
         scheduled = false;
         measure();
       });
     };
+
     if (canListen) {
       container?.addEventListener("focusin", schedule);
       container?.addEventListener("focusout", schedule);
@@ -193,20 +225,25 @@ export const useKeyboardInset = (
       // so a stale inset from the last session must be cleared.
       schedule();
     }
+
     return () => {
       if (frame !== 0) {
         window.cancelAnimationFrame(frame);
       }
+
       container?.removeEventListener("focusin", schedule);
       container?.removeEventListener("focusout", schedule);
       viewport?.removeEventListener("resize", schedule);
       viewport?.removeEventListener("scroll", schedule);
     };
   }, [active, containerRef]);
+
   return active ? inset : 0;
 };
+
 const BODY_SCALE_TRANSITION =
   "transform 500ms cubic-bezier(0.32, 0.72, 0, 1), border-radius 500ms cubic-bezier(0.32, 0.72, 0, 1)";
+
 /** Fallback delay (transition duration + margin) if `transitionend` never fires. */
 const BODY_SCALE_RESET_FALLBACK_MS = 600;
 
@@ -224,9 +261,12 @@ export const useBodyScale = (
 ) => {
   useEffect(() => {
     const wrapper = document.querySelector("[data-stacksheet-wrapper]");
+
     const canScale =
       config.shouldScaleBackground && !prefersReducedMotion && wrapper instanceof HTMLElement;
+
     const scalable = canScale && isOpen ? wrapper : null;
+
     if (scalable !== null) {
       pendingBodyScaleResets.get(scalable)?.();
       scalable.style.transition = BODY_SCALE_TRANSITION;
@@ -235,10 +275,12 @@ export const useBodyScale = (
       scalable.style.overflow = "hidden";
       scalable.style.transformOrigin = "center top";
     }
+
     return () => {
       if (scalable === null) {
         return;
       }
+
       // Closing (or unmounting): re-assert the transition so the un-scale
       // animates, clear the transform, and only remove the remaining inline
       // styles once the transition actually ends (with a timeout fallback).
@@ -249,6 +291,7 @@ export const useBodyScale = (
       scalable.style.borderRadius = "";
       const controller = new AbortController();
       const { signal } = controller;
+
       const finish = () => {
         controller.abort();
         pendingBodyScaleResets.delete(scalable);
@@ -256,6 +299,7 @@ export const useBodyScale = (
         scalable.style.overflow = "";
         scalable.style.transformOrigin = "";
       };
+
       scalable.addEventListener(
         "transitionend",
         (event) => {
@@ -265,11 +309,13 @@ export const useBodyScale = (
         },
         { signal },
       );
+
       const timeoutId = setTimeout(() => {
         if (!signal.aborted) {
           finish();
         }
       }, BODY_SCALE_RESET_FALLBACK_MS);
+
       signal.addEventListener("abort", () => {
         clearTimeout(timeoutId);
       });

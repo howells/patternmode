@@ -76,7 +76,7 @@
 }
 
 .deck-arrow {
-  @apply type-row inline-flex size-11 cursor-pointer items-center justify-center rounded-lg bg-[var(--card)] shadow-[inset_0_0_0_var(--hairline)_var(--border)] text-[color:var(--foreground)];
+  @apply type-row inline-flex size-11 cursor-pointer items-center justify-center rounded-lg bg-[var(--card)] text-[color:var(--foreground)] shadow-[inset_0_0_0_var(--hairline)_var(--border)];
 }
 
 .deck-arrow:focus-visible {
@@ -102,11 +102,11 @@
 }
 
 .deck-chip-empty {
-  @apply flex h-24 w-[84px] shrink-0 items-center justify-center rounded-lg border border-dashed border-[color:var(--muted-foreground)] p-2 text-center type-body text-[color:var(--muted-foreground)];
+  @apply type-body flex h-24 w-[84px] shrink-0 items-center justify-center rounded-lg border border-dashed border-[color:var(--muted-foreground)] p-2 text-center text-[color:var(--muted-foreground)];
 }
 
 .deck-chip-overlay {
-  @apply absolute inset-0 flex items-center justify-center rounded-[inherit] bg-[#315c4bcc] type-body text-white;
+  @apply type-body absolute inset-0 flex items-center justify-center rounded-[inherit] bg-[#315c4bcc] text-white;
 }
 
 .deck-chip-hint {

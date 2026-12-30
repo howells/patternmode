@@ -1,7 +1,6 @@
-import type { ApiSection } from "@/components/docs-blocks";
-
 import { ApertoDemo } from "@/components/aperto-demo";
 import { ApertoVariants } from "@/components/aperto-variants";
+import type { ApiSection } from "@/components/docs-blocks";
 import { PackageDocs } from "@/components/package-docs";
 import { apertoMedia } from "@/lib/aperto-media";
 import { componentMetadata } from "@/lib/catalogue";

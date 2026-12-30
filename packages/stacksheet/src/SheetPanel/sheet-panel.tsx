@@ -112,10 +112,16 @@ const getOptionalBottomHandle = (
  * edge and showing the page underneath.
  */
 const getOverscrollSkirtStyle = (side: Side) => {
-  const base = { background: "inherit", pointerEvents: "none", position: "absolute" } as const;
+  const base = {
+    background: "inherit",
+    pointerEvents: "none",
+    position: "absolute",
+  } as const;
+
   if (side === "bottom") {
     return { ...base, height: "100%", left: 0, right: 0, top: "100%" };
   }
+
   return side === "right"
     ? { ...base, bottom: 0, left: "100%", top: 0, width: "100%" }
     : { ...base, bottom: 0, right: "100%", top: 0, width: "100%" };
@@ -126,16 +132,20 @@ const useLastFocused = (panelRef: RefObject<HTMLDivElement | null>) => {
   const lastFocused = useRef<HTMLElement | null>(null);
   useEffect(() => {
     const panel = panelRef.current;
+
     const remember = (event: FocusEvent) => {
       if (event.target instanceof HTMLElement && event.target !== panel) {
         lastFocused.current = event.target;
       }
     };
+
     panel?.addEventListener("focusin", remember);
+
     return () => {
       panel?.removeEventListener("focusin", remember);
     };
   }, [panelRef]);
+
   return lastFocused;
 };
 
@@ -146,24 +156,27 @@ const useSheetPanelContext = (
 ) => {
   const [hasDescription, setHasDescription] = useState(false);
   const [hasTitle, setHasTitle] = useState(false);
-  // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization -- the library build does not run React Compiler; a stable identity keeps Sheet.Description effects from re-running on every panel re-render.
+
+  // Keep the registration callbacks stable so Description and Title stay registered across renders.
   const registerDescription = useCallback(() => {
     setHasDescription(true);
+
     return () => {
       setHasDescription(false);
     };
   }, []);
-  // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization -- the library build does not run React Compiler; a stable identity keeps Sheet.Title effects from re-running on every panel re-render.
+
   const registerTitle = useCallback(() => {
     setHasTitle(true);
+
     return () => {
       setHasTitle(false);
     };
   }, []);
+
   // Memoized so panel re-renders (hover, Snap, keyboard) don't churn the
   // context value and with it every Sheet.* consumer's effects. Drags no
   // longer re-render at all.
-  // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization -- the library build does not run React Compiler; without useMemo the panel context is a new object on every panel re-render.
   const panelContext = useMemo(
     () =>
       getPanelContext({
@@ -222,7 +235,10 @@ const useSheetPanelMotion = (
   props: SheetPanelProps,
   panelRef: RefObject<HTMLDivElement | null>,
   isActive: boolean,
-  presence: { isPresent: boolean; safeToRemove: (() => void) | null | undefined },
+  presence: {
+    isPresent: boolean;
+    safeToRemove: (() => void) | null | undefined;
+  },
 ) => {
   const {
     activeSnapIndex,
@@ -236,15 +252,19 @@ const useSheetPanelMotion = (
     snapHeights,
     stackMotion,
   } = props;
+
   const measuredHeight = usePanelHeight(panelRef, snapHeights.length > 0);
+
   const { minTravel, rest, snapTravel } = getSnapGeometry(
     side,
     snapHeights,
     activeSnapIndex,
     measuredHeight,
   );
+
   // Drag stays on under reduced motion: it is direct manipulation, not decoration.
   const dragEnabled = isActive && config.drag && (item.dismissible ?? config.dismissible);
+
   const motion = usePanelMotion({
     dragEnabled,
     fitted: isFittedSheet(props),
@@ -266,6 +286,7 @@ const useSheetPanelMotion = (
     stack: stackMotion,
     stacking: config.stacking,
   });
+
   useDrag(
     panelRef,
     {
@@ -280,6 +301,7 @@ const useSheetPanelMotion = (
     },
     motion.dragTarget,
   );
+
   return motion.style;
 };
 
@@ -299,6 +321,7 @@ const useSheetPanelModel = (props: SheetPanelProps) => {
     keyboardInset,
     isComposable,
   } = props;
+
   const panelRef = useRef<HTMLDivElement>(null);
   const [isHovered, setIsHovered] = useState(false);
   const [isPresent, safeToRemove] = usePresence();
@@ -310,9 +333,11 @@ const useSheetPanelModel = (props: SheetPanelProps) => {
     isPresent,
     safeToRemove,
   });
+
   const lastFocused = useLastFocused(panelRef);
 
   const dismissible = item.dismissible ?? config.dismissible;
+
   const panelStyles = getPanelStyles(
     side,
     config,
@@ -321,8 +346,10 @@ const useSheetPanelModel = (props: SheetPanelProps) => {
     item.width,
     props.contained,
   );
+
   const ariaLabel = item.ariaLabel ?? config.ariaLabel;
   const panelId = `stacksheet-${item.id}`;
+
   const { hasDescription, hasTitle, panelContext } = useSheetPanelContext(
     { ...props, isTop: isActive },
     panelId,
@@ -334,6 +361,7 @@ const useSheetPanelModel = (props: SheetPanelProps) => {
   // inert and can't hold focus). Plain sheets pad content above the keyboard;
   // snap sheets lift instead — they already track the shrunk visual viewport.
   const activeKeyboardInset = isTop && side === "bottom" ? keyboardInset : 0;
+
   const panelStyle = {
     ...buildPanelStyle(
       panelStyles,
@@ -365,16 +393,20 @@ const useSheetPanelModel = (props: SheetPanelProps) => {
   };
 
   const showSideHandle = isActive && dismissible && side !== "bottom";
+
   // Composable layouts own their chrome — Sheet.Handle renders the pill, so
   // the auto handle would duplicate it.
   const showBottomHandle = isActive && dismissible && side === "bottom" && !isComposable;
+
   const sideHandle = getOptionalSideHandle({
     isHovered,
     onDismiss: pop,
     show: showSideHandle,
     side,
   });
+
   const bottomHandle = getOptionalBottomHandle(showBottomHandle, pop, config.handle);
+
   // Outside handles must render above the overflow-hidden content wrapper, so
   // the panel places them at the panel level rather than inside it.
   const bottomHandleOutside = showBottomHandle && config.handle === "outside";
@@ -401,6 +433,7 @@ const useSheetPanelModel = (props: SheetPanelProps) => {
 export const SheetPanel = (props: SheetPanelProps) => {
   const { item, config, classNames, Content, isComposable, shouldRender, renderHeader, side } =
     props;
+
   const {
     ariaProps,
     bottomHandle,

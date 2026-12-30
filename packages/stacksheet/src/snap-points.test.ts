@@ -55,6 +55,7 @@ describe(resolveSnapPoints, () => {
 
   it("handles mixed types", () => {
     const result = resolveSnapPoints([0.3, 500, "148px"], vh);
+
     expect(result).toStrictEqual([148, 240, 500]);
   });
 });

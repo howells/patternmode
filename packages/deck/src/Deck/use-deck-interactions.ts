@@ -2,7 +2,6 @@ import { useMotionValue } from "motion/react";
 import type { MotionValue, PanInfo } from "motion/react";
 import { useLayoutEffect, useRef } from "react";
 import type { KeyboardEvent } from "react";
-// oxlint-disable-next-line react-doctor/no-flush-sync -- Motion calls onDragEnd after rendering. Commit only a qualifying swipe before the browser paints the release frame.
 import { flushSync } from "react-dom";
 
 import { getAdvanceDecision, getNextDeckIndex } from "../logic";
@@ -81,6 +80,7 @@ export const useDeckInteractions = ({
       // Only a committed exit gets the first spring sample. A controlled
       // parent can decline the swipe and let Motion return the card instead.
       const { event, release } = accepted;
+
       if (release?.x) {
         release.x.set(getReleasePosition(event.direction, release));
       }
@@ -90,6 +90,7 @@ export const useDeckInteractions = ({
   const handleExitComplete = () => {
     const completed = exiting.current;
     exiting.current = [];
+
     for (const event of completed) {
       onAdvanceEnd?.(event);
     }
@@ -101,6 +102,7 @@ export const useDeckInteractions = ({
     }
 
     const nextIndex = getNextDeckIndex(activeIndex, cards.length, mode);
+
     const event: DeckAdvanceEvent = {
       direction,
       index: activeIndex,
@@ -142,6 +144,7 @@ export const useDeckInteractions = ({
     });
 
     if (decision.accepted) {
+      // Motion calls onDragEnd after rendering. Commit before the release frame paints.
       flushSync(() => {
         commitAdvance(decision.direction, release);
       });

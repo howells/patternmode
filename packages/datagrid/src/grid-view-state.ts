@@ -1,6 +1,7 @@
 "use client";
+
 "use no memo";
-// oxlint-disable react-doctor/react-compiler-no-manual-memoization -- "use no memo" opts out of React Compiler for TanStack Table state stability, so manual useMemo is load-bearing
+// Keep TanStack Table state stable while the compiler is off.
 
 import { functionalUpdate } from "@tanstack/react-table";
 import type {
@@ -105,14 +106,17 @@ const useParsedUrlState = ({
       ),
     [defaultColumnFilters, filterOnlyIds, filterableColumnIds, urlParams.filters],
   );
+
   const columns = useMemo(
     () => parseColumnsParam(urlParams.cols, displayColumnIds, nonHideableIds),
     [displayColumnIds, nonHideableIds, urlParams.cols],
   );
+
   const sorting = useMemo(
     () => parseSortingParam(urlParams.sort, displayColumnIds, defaultSorting),
     [defaultSorting, displayColumnIds, urlParams.sort],
   );
+
   const pagination = useMemo(
     () => ({
       pageIndex: Math.max(0, urlParams.page - 1),
@@ -164,7 +168,10 @@ const initialGridState = (options: GridViewStateOptions): ManagedGridState => ({
   columnOrder: [],
   columnVisibility: {},
   globalFilter: "",
-  pagination: { pageIndex: 0, pageSize: Math.min(options.initialPageSize, options.maxPageSize) },
+  pagination: {
+    pageIndex: 0,
+    pageSize: Math.min(options.initialPageSize, options.maxPageSize),
+  },
   sorting: options.defaultSorting,
 });
 
@@ -176,8 +183,10 @@ const initialGridState = (options: GridViewStateOptions): ManagedGridState => ({
 export const useGridViewState = (options: GridViewStateOptions) => {
   const { address, defaultColumnFilters, defaultSorting, displayColumnIds, filterOnlyIds } =
     options;
+
   const { filterableColumnIds, initialPageSize, maxPageSize, nonHideableIds, startingVisibility } =
     options;
+
   const isLocal = address === null;
   const urlParams = address?.params ?? EMPTY_GRID_PARAMS;
 
@@ -196,10 +205,12 @@ export const useGridViewState = (options: GridViewStateOptions) => {
   });
 
   const rawOverrideVisibility = isLocal ? local.columnVisibility : url.columns.columnVisibility;
+
   const activeVisibility = useMemo(
     () => mergeVisibility(startingVisibility, rawOverrideVisibility, nonHideableIds),
     [nonHideableIds, rawOverrideVisibility, startingVisibility],
   );
+
   const state = useMemo<ManagedGridState>(
     () =>
       isLocal
@@ -223,18 +234,29 @@ export const useGridViewState = (options: GridViewStateOptions) => {
       urlParams.q,
     ],
   );
+
   const batchRef = useRef<PendingBatch | null>(null);
 
   const commitPatch = (
     patch: Partial<ManagedGridState>,
-    commitOptions: { history?: "push" | "replace"; isQueryKey: boolean; resetsPage?: boolean },
+    commitOptions: {
+      history?: "push" | "replace";
+      isQueryKey: boolean;
+      resetsPage?: boolean;
+    },
   ) => {
     const resetsPage = commitOptions.resetsPage ?? false;
     const existing = batchRef.current;
+
     const batch =
       existing !== null && existing.renderState === state
         ? existing
-        : { renderState: state, state, visibilityForUrl: rawOverrideVisibility };
+        : {
+            renderState: state,
+            state,
+            visibilityForUrl: rawOverrideVisibility,
+          };
+
     const nextState = applyPatch(batch.state, patch, resetsPage);
     const nextUrlVisibility = patch.columnVisibility ?? batch.visibilityForUrl;
 
@@ -250,6 +272,7 @@ export const useGridViewState = (options: GridViewStateOptions) => {
 
     if (isLocal) {
       setLocal((current) => applyPatch(current, patch, resetsPage));
+
       return;
     }
 
@@ -258,13 +281,18 @@ export const useGridViewState = (options: GridViewStateOptions) => {
 
   const currentState = () => {
     const batch = batchRef.current;
+
     return batch !== null && batch.renderState === state ? batch.state : state;
   };
 
   const commitKey = <K extends keyof ManagedGridState>(
     key: K,
     updater: Updater<ManagedGridState[K]>,
-    commitOptions: { history?: "push" | "replace"; isQueryKey: boolean; resetsPage?: boolean },
+    commitOptions: {
+      history?: "push" | "replace";
+      isQueryKey: boolean;
+      resetsPage?: boolean;
+    },
   ) => {
     commitPatch({ [key]: functionalUpdate(updater, currentState()[key]) }, commitOptions);
   };
@@ -277,9 +305,11 @@ export const useGridViewState = (options: GridViewStateOptions) => {
         // TanStack returns a new array even when every filter survived.
         const current = currentState().columnFilters;
         const next = functionalUpdate(u, current);
+
         if (next.length === current.length && next.every((filter, i) => filter === current[i])) {
           return;
         }
+
         commitPatch({ columnFilters: next }, { isQueryKey: true, resetsPage: true });
       },
       onColumnOrderChange: (u: Updater<ColumnOrderState>) => {

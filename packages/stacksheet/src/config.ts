@@ -9,6 +9,7 @@ import type {
   StackingConfig,
   StacksheetConfig,
 } from "./types";
+
 // ── Defaults ────────────────────────────────────
 const DEFAULT_STACKING: StackingConfig = {
   offsetStep: 16,
@@ -17,10 +18,12 @@ const DEFAULT_STACKING: StackingConfig = {
   renderThreshold: 3,
   scaleStep: 0.04,
 };
+
 const DEFAULT_SIDE: ResponsiveSide = {
   desktop: "right",
   mobile: "bottom",
 };
+
 const DEFAULT_CONFIG: Omit<ResolvedConfig, "side" | "spring" | "stacking"> = {
   ariaLabel: "Sheet dialog",
   breakpoint: 768,
@@ -45,6 +48,7 @@ const DEFAULT_CONFIG: Omit<ResolvedConfig, "side" | "spring" | "stacking"> = {
   width: 420,
   zIndex: 100,
 };
+
 // ── Helpers ─────────────────────────────────────
 const isSideName = (side: SideConfig | undefined): side is Side => typeof side === "string";
 
@@ -57,24 +61,27 @@ const resolveSide = (side: SideConfig | undefined): ResponsiveSide => {
   if (isSideName(side)) {
     return { desktop: side, mobile: side };
   }
+
   return { ...DEFAULT_SIDE, ...side };
 };
+
 /** Resolve a preset name to a SpringConfig, or merge partial config with defaults. */
 const resolveSpring = (spring: SpringPreset | Partial<SpringConfig> | undefined): SpringConfig => {
   if (isSpringPreset(spring)) {
     return springs[spring];
   }
+
   return { ...springs.stiff, ...spring };
 };
+
 // ── Resolver ────────────────────────────────────
 /** Merge user-provided config with defaults. Resolves union types (side, spring) to concrete values. */
 export const resolveConfig = (config: StacksheetConfig = {}): ResolvedConfig => {
   const { side, spring, stacking, ...scalarConfig } = config;
-  // SAFETY: `scalarConfig` is StacksheetConfig without side, spring and stacking, so the entries
-  // that survive the filter are the scalar keys of ResolvedConfig with their defined values.
+
   const definedConfig = Object.fromEntries(
     Object.entries(scalarConfig).filter(([, value]) => value !== undefined),
-  ) as Partial<Omit<ResolvedConfig, "side" | "spring" | "stacking">>;
+  );
 
   return {
     ...DEFAULT_CONFIG,

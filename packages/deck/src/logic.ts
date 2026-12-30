@@ -60,10 +60,12 @@ export const getVisibleDeckItems = (
 
   if (mode === "finite") {
     const start = Math.max(0, index);
+
     return items.slice(start, start + visibleCount);
   }
 
   const start = normalizeIndex(index, items.length);
+
   return Array.from({ length: Math.min(visibleCount, items.length) }, (_, depth) => {
     const itemIndex = (start + depth) % items.length;
     const item = items[itemIndex];
@@ -83,6 +85,7 @@ export const getNextDeckIndex = (index: number, length: number, mode: DeckMode):
   }
 
   const next = index + 1;
+
   return mode === "cycle" ? normalizeIndex(next, length) : Math.min(Math.max(next, 0), length);
 };
 
@@ -108,12 +111,16 @@ export const getDeckRenderKey = (
  */
 export const getAdvanceDecision = (input: AdvanceDecisionInput): AdvanceDecision => {
   const width = Math.max(input.width, 1);
+
   const distanceThreshold =
     input.distanceThreshold <= 1 ? width * input.distanceThreshold : input.distanceThreshold;
+
   const distanceAccepted = Math.abs(input.offsetX) >= distanceThreshold;
   const velocityAccepted = Math.abs(input.velocityX) >= input.velocityThreshold;
+
   const primaryMovement =
     Math.abs(input.offsetX) >= Math.abs(input.velocityX) / 4 ? input.offsetX : input.velocityX;
+
   const direction: AdvanceDirection = primaryMovement < 0 ? "left" : "right";
   const directionAllowed = input.allowedDirections.includes(direction);
 
@@ -131,5 +138,6 @@ export const resolveCardRotation = (id: string, spread: number): number => {
 
   const hash = hashString(id);
   const normalized = hash / 0xff_ff_ff_ff;
+
   return Number(((normalized * 2 - 1) * spread).toFixed(3));
 };

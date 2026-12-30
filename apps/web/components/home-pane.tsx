@@ -13,17 +13,22 @@ const READING_LINE = 0.35;
 
 const sectionInView = (pane: HTMLElement): HomeSectionId | null => {
   const atEnd = pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 2;
+
   if (atEnd) {
     return homeSections.at(-1) ?? null;
   }
+
   const line = pane.scrollTop + pane.clientHeight * READING_LINE;
   let current: HomeSectionId | null = null;
+
   for (const id of homeSections) {
     const section = pane.querySelector<HTMLElement>(`#${id}`);
+
     if (section !== null && section.offsetTop <= line) {
       current = id;
     }
   }
+
   return current;
 };
 
@@ -50,7 +55,9 @@ export const HomePane = ({ children }: { children: ReactNode }) => {
     if (!readerMoved.current) {
       return;
     }
+
     const hash = current === null ? "" : `#${current}`;
+
     if (hash !== window.location.hash) {
       history.replaceState(history.state, "", `${window.location.pathname}${hash}`);
     }
@@ -58,6 +65,7 @@ export const HomePane = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     const pane = document.querySelector<HTMLElement>("#content");
+
     if (pane === null) {
       throw new Error("Home pane is missing");
     }
@@ -65,6 +73,7 @@ export const HomePane = ({ children }: { children: ReactNode }) => {
     // A deep link opened in a new document lands on its section explicitly;
     // the browser's own fragment scroll can run before the pane has its height.
     const target = window.location.hash.slice(1);
+
     if (isHomeSection(target) && pane.scrollTop === 0) {
       pane.querySelector<HTMLElement>(`#${target}`)?.scrollIntoView({
         behavior: "instant",
@@ -75,6 +84,7 @@ export const HomePane = ({ children }: { children: ReactNode }) => {
     const markReader = () => {
       readerMoved.current = true;
     };
+
     const markLink = (event: MouseEvent) => {
       // A contents link or the masthead sets its own URL; don't fight it on the way there.
       if (
@@ -84,32 +94,41 @@ export const HomePane = ({ children }: { children: ReactNode }) => {
         readerMoved.current = false;
       }
     };
+
     // Back and forward between Home's own entries keep the document, so
     // nothing remounts and the router doesn't scroll. Move the pane to the
     // entry's section, at once, as the browser does for a traversal.
     let traverseFrame = 0;
+
     const followTraversal = () => {
       if (window.location.pathname !== "/") {
         return;
       }
+
       readerMoved.current = false;
       cancelAnimationFrame(traverseFrame);
       traverseFrame = requestAnimationFrame(() => {
         const id = window.location.hash.slice(1);
+
         const section = isHomeSection(id) ? pane.querySelector<HTMLElement>(`#${id}`) : null;
+
         if (section === null) {
           pane.scrollTo({ behavior: "instant", top: 0 });
+
           return;
         }
+
         section.scrollIntoView({ behavior: "instant", block: "start" });
       });
     };
 
     const listening = new AbortController();
     const { signal } = listening;
+
     for (const input of READER_INPUTS) {
       pane.addEventListener(input, markReader, { passive: true, signal });
     }
+
     document.addEventListener("click", markLink, { capture: true, signal });
     window.addEventListener("popstate", followTraversal, { signal });
 

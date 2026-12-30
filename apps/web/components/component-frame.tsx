@@ -7,6 +7,7 @@ import { ScrollPane } from "@/components/scroll-pane";
 import { SiteFooter } from "@/components/site-footer";
 import { findEntry } from "@/lib/catalogue";
 import { readPackageFacts } from "@/lib/package-facts";
+
 import "./component-frame.css";
 
 /**

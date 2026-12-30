@@ -51,6 +51,7 @@ export const TagSelectorContext = createContext<TagSelectorContextValue | null>(
 
 export const useTagSelectorContext = (): TagSelectorContextValue => {
   const context = use(TagSelectorContext);
+
   if (context === null) {
     throw new Error("TagSelector parts must be rendered inside <TagSelector.Root>.");
   }

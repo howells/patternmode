@@ -26,6 +26,7 @@ Create a sheet instance once and use it across your app:
 
 ```tsx
 import { createStacksheet } from "@patternmode/stacksheet";
+
 import "@patternmode/stacksheet/styles.css";
 
 export const { StacksheetProvider, useSheet } = createStacksheet();

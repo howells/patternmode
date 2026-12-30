@@ -1,4 +1,5 @@
 "use client";
+
 "use no memo";
 
 import {
@@ -78,6 +79,7 @@ export const DataGridToolbar = <TData extends RowData>({
   table,
 }: DataGridToolbarProps<TData>) => {
   const [localOpenId, setLocalOpenId] = useState<string | null>(null);
+
   const openId = controlledOpenId === undefined ? localOpenId : controlledOpenId;
 
   const setOpenId = (next: string | null) => {

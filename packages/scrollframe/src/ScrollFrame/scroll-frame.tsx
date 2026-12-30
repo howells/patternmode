@@ -22,6 +22,7 @@ const getFadeAxes = (axes: ScrollFrameProps["axes"]): ScrollFrameAxis[] => {
   if (axes === "both") {
     return ["vertical", "horizontal"];
   }
+
   return [axes ?? "vertical"];
 };
 
@@ -74,6 +75,7 @@ const ScrollFrameBase = ({
   const controlConfig = isControlsConfig(controls) ? controls : {};
   const controlsEnabled = controls !== false;
   const controlAxis = controlConfig.axis ?? defaultControlAxis(axes);
+
   const visibility =
     controlConfig.visibility ?? controlVisibility ?? (controlsEnabled ? "auto" : "hidden");
 

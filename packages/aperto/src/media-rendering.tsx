@@ -5,17 +5,20 @@ import type { ApertoMediaItem, RenderImage, RenderVideo } from "./types";
 
 const renderDefaultImage = (props: Parameters<RenderImage>[0]): ReactNode => {
   const { item: _item, variant: _variant, ...imageProps } = props;
+
   return createElement("img", { ...imageProps, alt: imageProps.alt ?? "" });
 };
 
 const renderDefaultVideo = (props: Parameters<RenderVideo>[0]): ReactNode => {
   const { item: _item, variant, ...videoProps } = props;
+
   if (variant === "thumbnail") {
     return createElement("img", {
       alt: videoProps["aria-label"] ?? "",
       src: props.item.thumbnailSrc,
     });
   }
+
   return (
     <video {...videoProps}>
       <track kind="captions" src={props.item.captionsSrc ?? "data:text/vtt,"} />
@@ -41,6 +44,7 @@ export const ApertoThumbnailMedia = ({
       variant: "thumbnail",
       width: item.width,
     };
+
     return (renderImage ?? renderDefaultImage)(imageProps);
   }
 
@@ -53,6 +57,7 @@ export const ApertoThumbnailMedia = ({
     variant: "thumbnail",
     width: item.width,
   };
+
   return (renderVideo ?? renderDefaultVideo)(videoProps);
 };
 
@@ -74,6 +79,7 @@ export const ApertoExpandedMedia = ({
       variant: "expanded",
       width: item.width,
     };
+
     return (renderImage ?? renderDefaultImage)(imageProps);
   }
 
@@ -87,6 +93,7 @@ export const ApertoExpandedMedia = ({
     variant: "expanded",
     width: item.width,
   };
+
   return (renderVideo ?? renderDefaultVideo)(videoProps);
 };
 
@@ -116,6 +123,7 @@ export const ApertoTransitionMedia = ({
       variant: "thumbnail",
       width: item.width,
     };
+
     return (renderImage ?? renderDefaultImage)(imageProps);
   }
 
@@ -130,5 +138,6 @@ export const ApertoTransitionMedia = ({
     variant: "thumbnail",
     width: item.width,
   };
+
   return (renderVideo ?? renderDefaultVideo)(videoProps);
 };

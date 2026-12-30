@@ -16,9 +16,13 @@ export const STATUS_MARK_VARIANTS = ["fill", "border"] as const;
 export const STATUS_MARK_MOTIONS = ["smooth", "snap", "reduced"] as const;
 
 export type StatusMarkMotion = (typeof STATUS_MARK_MOTIONS)[number] | false;
+
 export type StatusMarkProgressStep = (typeof STATUS_MARK_PROGRESS_STEPS)[number];
+
 export type StatusMarkProgressValue = (typeof STATUS_MARK_PROGRESS_VALUES)[number];
+
 export type StatusMarkTone = (typeof STATUS_MARK_TONES)[number];
+
 export type StatusMarkVariant = (typeof STATUS_MARK_VARIANTS)[number];
 
 export type ResolvedStatusProgress =
@@ -112,15 +116,19 @@ const snapProgress = (value: number | undefined): StatusMarkProgressValue => {
     case 25: {
       return 25;
     }
+
     case 50: {
       return 50;
     }
+
     case 75: {
       return 75;
     }
+
     case 100: {
       return 100;
     }
+
     default: {
       return 0;
     }
@@ -154,6 +162,7 @@ export const resolveStatusProgress = ({
   }
 
   const progress = snapProgress(value);
+
   return {
     progress,
     status: PROGRESS_STEP[progress],

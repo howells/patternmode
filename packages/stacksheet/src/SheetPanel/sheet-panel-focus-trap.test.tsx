@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { setTimeout as sleep } from "node:timers/promises";
+
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { FocusTrap } from "focus-trap-react";
@@ -48,19 +49,23 @@ describe("ModalFocusTrap with the real focus trap", () => {
       </>,
     );
     await paint();
+
     expect(screen.getByTestId("panel")).toHaveFocus();
+
     const nested = screen.getByRole("button", { name: "In the nested dialog" });
     await act(async () => {
       nested.focus();
       await sleep(0);
     });
     await paint();
+
     // The Sheet's trap steps aside without waking the modal's trap beneath it.
     expect(nested).toHaveFocus();
   });
 
   it("takes focus from the trapped dialog it was opened from", async () => {
     const panelRef = createRef<HTMLDivElement>();
+
     const app = (sheetOpen: boolean) => (
       <>
         <FocusTrap
@@ -83,6 +88,7 @@ describe("ModalFocusTrap with the real focus trap", () => {
         ) : null}
       </>
     );
+
     const { rerender } = render(app(false));
     const opener = screen.getByRole("button", { name: "Open sheet" });
     await act(async () => {
@@ -91,18 +97,22 @@ describe("ModalFocusTrap with the real focus trap", () => {
     });
     rerender(app(true));
     await paint();
+
     expect(screen.getByTestId("panel")).toHaveFocus();
+
     // Trapped in the Sheet now: the dialog beneath can't have focus back.
     await act(async () => {
       opener.focus();
       await sleep(0);
     });
+
     expect(opener).not.toHaveFocus();
   });
 
   it("keeps focus in a Sheet pushed over one opened from a trapped dialog", async () => {
     const first = createRef<HTMLDivElement>();
     const second = createRef<HTMLDivElement>();
+
     const app = (pushed: boolean) => (
       <>
         <FocusTrap
@@ -130,11 +140,15 @@ describe("ModalFocusTrap with the real focus trap", () => {
         ) : null}
       </>
     );
+
     const { rerender } = render(app(false));
     await paint();
+
     expect(screen.getByTestId("first")).toHaveFocus();
+
     rerender(app(true));
     await paint();
+
     expect(screen.getByTestId("second")).toHaveFocus();
   });
 });

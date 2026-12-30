@@ -100,7 +100,9 @@ export const FilterCommand = <Item,>({
 export const FilterCommandInput = ({
   className,
   ...props
-}: Omit<ComponentProps<typeof Autocomplete.Input>, "className"> & { className?: string }) => (
+}: Omit<ComponentProps<typeof Autocomplete.Input>, "className"> & {
+  className?: string;
+}) => (
   <Autocomplete.InputGroup className="patternmode-filter-command__input-wrap">
     <Search aria-hidden="true" className="patternmode-filter-command__search-icon" />
     <Autocomplete.Input className={cn("patternmode-filter-command__input", className)} {...props} />
@@ -110,14 +112,18 @@ export const FilterCommandInput = ({
 export const FilterCommandList = ({
   className,
   ...props
-}: Omit<ComponentProps<typeof Autocomplete.List>, "className"> & { className?: string }) => (
+}: Omit<ComponentProps<typeof Autocomplete.List>, "className"> & {
+  className?: string;
+}) => (
   <Autocomplete.List className={cn("patternmode-filter-command__list", className)} {...props} />
 );
 
 export const FilterCommandEmpty = ({
   className,
   ...props
-}: Omit<ComponentProps<typeof Autocomplete.Empty>, "className"> & { className?: string }) => (
+}: Omit<ComponentProps<typeof Autocomplete.Empty>, "className"> & {
+  className?: string;
+}) => (
   <Autocomplete.Empty className={cn("patternmode-filter-command__empty", className)} {...props} />
 );
 
@@ -125,11 +131,14 @@ export const FilterCommandItem = ({
   className,
   onPointerDownCapture,
   ...props
-}: Omit<ComponentProps<typeof Autocomplete.Item>, "className"> & { className?: string }) => (
+}: Omit<ComponentProps<typeof Autocomplete.Item>, "className"> & {
+  className?: string;
+}) => (
   <Autocomplete.Item
     className={cn("patternmode-filter-command__item", className)}
     onPointerDownCapture={(event) => {
       onPointerDownCapture?.(event);
+
       // Cancelling a touch pointerdown loses the click in WebKit. Base UI
       // still keeps focus on the input on mousedown.
       if (event.pointerType === "touch") {

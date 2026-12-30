@@ -1,12 +1,12 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
+import { easings } from "@howells/motion";
 import { m, useIsPresent } from "motion/react";
 import type { Transition } from "motion/react";
 import type { CSSProperties, Ref } from "react";
 
 import { useApertoContext } from "./context";
-import { easings } from "@howells/motion";
 
 export interface ApertoOverlayProps {
   className?: string;
@@ -33,9 +33,12 @@ const OVERLAY_TRANSITION_INSTANT: Transition = {
 
 const ApertoOverlay = ({ className, fadeOut, ref, style }: ApertoOverlayProps) => {
   const ctx = useApertoContext();
+
   const transition = ctx.reduceMotion ? OVERLAY_TRANSITION_REDUCED : OVERLAY_TRANSITION;
+
   const isPresent = useIsPresent();
   const isFadingOut = fadeOut === true;
+
   // Once fading out, or exiting, the backdrop is only a visual: it must not
   // intercept clicks on the page behind it.
   const overlayStyle: CSSProperties | undefined =

@@ -23,6 +23,7 @@ export const getSwatchColorsBackground = (
   }
 
   const [singleColor] = colors;
+
   if (colors.length === 1 && singleColor !== undefined) {
     return toColorStop(singleColor).color;
   }
@@ -42,28 +43,39 @@ export const getSwatchColorsBackground = (
 
   if (blend === "smooth") {
     const { percentages, sanitized } = weighted;
+
     const useEvenSpacing =
       weighted.total <= 0 || sanitized.every((weight) => weight === sanitized[0]);
+
     let cursor = 0;
+
     const parts = stops.map((stop, index) => {
       if (useEvenSpacing) {
         return `${stop.color} ${formatPercent((index / (stops.length - 1)) * 100)}`;
       }
+
       const share = percentages[index] ?? 0;
       const position = cursor + share / 2;
       cursor += share;
+
       return `${stop.color} ${formatPercent(position)}`;
     });
+
     return `linear-gradient(in oklab 90deg, ${parts.join(", ")})`;
   }
 
   /* Swatch policy for an all-zero palette: equal bands, not empty ones. */
   const { percentages } = weighted.total > 0 ? weighted : deriveDistribution(stops.map(() => 1));
+
   let cursor = 0;
+
   const parts = stops.map((stop, index) => {
     const start = cursor;
+
     const end = index === stops.length - 1 ? 100 : cursor + (percentages[index] ?? 0);
+
     cursor = end;
+
     return `${stop.color} ${formatPercent(start)} ${formatPercent(end)}`;
   });
 

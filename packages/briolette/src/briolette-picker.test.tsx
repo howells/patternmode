@@ -35,9 +35,11 @@ const mean = (xs: number[]) => xs.reduce((sum, x) => sum + x, 0) / Math.max(xs.l
    use `data-testid`, so the two are queried differently on purpose. */
 const bySlot = (slot: string): Element => {
   const element = document.querySelector(`[data-slot="${slot}"]`);
+
   if (!element) {
     throw new Error(`expected an element with [data-slot="${slot}"]`);
   }
+
   return element;
 };
 
@@ -46,6 +48,7 @@ describe("briolette geometry", () => {
     const faces = buildBrioletteFaces();
 
     expect(faces).toHaveLength(80);
+
     for (const face of faces) {
       expect(Math.hypot(face.center.x, face.center.y, face.center.z)).toBeCloseTo(1, 6);
     }
@@ -59,11 +62,14 @@ describe("briolette geometry", () => {
       [4, 320],
     ] as const) {
       const faces = buildBrioletteFaces(frequency);
+
       expect(faces).toHaveLength(count);
+
       for (const face of faces) {
         expect(Math.hypot(face.center.x, face.center.y, face.center.z)).toBeCloseTo(1, 6);
         expect(face.vertices).toHaveLength(3);
       }
+
       // Indices stay dense and ordered for palette parity and view anchoring.
       expect(faces.map((face) => face.index)).toStrictEqual(faces.map((_, i) => i));
     }
@@ -75,7 +81,9 @@ describe("briolette geometry", () => {
 
     expect(projected.length).toBeGreaterThan(30);
     expect(projected.length).toBeLessThan(faces.length);
+
     const depths = projected.map((face) => face.depth);
+
     expect(depths).toStrictEqual(depths.toSorted((a, b) => a - b));
   });
 
@@ -85,21 +93,28 @@ describe("briolette geometry", () => {
     const parents = mapBrioletteParents(fine, coarse);
 
     expect(parents).toHaveLength(fine.length);
+
     // Frequency 1→2 nests perfectly: every coarse facet owns exactly 4 children.
     const childCounts = new Map<number, number>();
+
     for (const parent of parents) {
       expect(parent).toBeGreaterThanOrEqual(0);
       expect(parent).toBeLessThan(coarse.length);
+
       childCounts.set(parent, (childCounts.get(parent) ?? 0) + 1);
     }
+
     expect([...childCounts.values()].every((count) => count === 4)).toBe(true);
 
     const centers = parents.map((p) => coarse[p]?.center ?? { x: 0, y: 0, z: 1 });
+
     const collapsed = morphBrioletteFaces(fine, centers, 0);
     const expanded = morphBrioletteFaces(fine, centers, 1);
+
     for (const [i, face] of collapsed.entries()) {
       // At growth 0 every vertex sits at the parent centroid, still on-sphere.
       const origin = centers[i] ?? { x: 0, y: 0, z: 1 };
+
       for (const vertex of face.vertices) {
         expect(Math.hypot(vertex.x, vertex.y, vertex.z)).toBeCloseTo(1, 6);
         expect(
@@ -107,6 +122,7 @@ describe("briolette geometry", () => {
         ).toBeLessThan(0.000001);
       }
     }
+
     expect(expanded[0]?.vertices).toStrictEqual(fine[0]?.vertices);
   });
 
@@ -116,12 +132,15 @@ describe("briolette geometry", () => {
 
     for (const index of [0, 19, 41, 67]) {
       const face = faces[index];
+
       if (!face) {
         throw new Error("expected a facet");
       }
+
       const target = orientationFacingFront(orientation, face.center);
       const projected = projectBrioletteFaces(faces, target);
       const front = projected.at(-1);
+
       // The facet now closest to the viewer is the one we centered on.
       expect(front?.index).toBe(index);
     }
@@ -134,14 +153,17 @@ describe("briolette palette", () => {
     const palette = buildBriolettePalette(faces, null);
 
     expect(palette).toHaveLength(80);
+
     for (const hex of palette) {
       expect(hex).toMatch(HEX_PATTERN);
     }
+
     expect(new Set(palette).size).toBeGreaterThan(40);
   });
 
   it("keeps the anchor facet exactly on the selected color and spreads distinct neighbors", () => {
     const faces = buildBrioletteFaces();
+
     const palette = buildBriolettePalette(faces, {
       anchorFaceIndex: 12,
       anchorHex: "#7a9c8b",
@@ -149,9 +171,11 @@ describe("briolette palette", () => {
     });
 
     expect(palette[12]).toBe("#7a9c8b");
+
     for (const hex of palette) {
       expect(hex).toMatch(HEX_PATTERN);
     }
+
     expect(new Set(palette).size).toBeGreaterThan(60);
   });
 
@@ -159,11 +183,13 @@ describe("briolette palette", () => {
     const faces = buildBrioletteFaces();
     const anchorIndex = 12;
     const anchorDir = faces[anchorIndex]?.center;
+
     const palette = buildBriolettePalette(faces, {
       anchorFaceIndex: anchorIndex,
       anchorHex: "#7a9c8b",
       depth: 1,
     });
+
     if (!anchorDir) {
       throw new Error("expected an anchor facet");
     }
@@ -197,9 +223,11 @@ describe("briolette palette", () => {
     const faces = buildBrioletteFaces();
     const anchorIndex = 41;
     const anchorDir = faces[anchorIndex]?.center;
+
     if (!anchorDir) {
       throw new Error("expected an anchor facet");
     }
+
     const frontVisible = faces.filter(
       (face) =>
         face.center.x * anchorDir.x + face.center.y * anchorDir.y + face.center.z * anchorDir.z >
@@ -215,7 +243,9 @@ describe("briolette palette", () => {
           anchorHex,
           depth,
         });
+
         const distinct = new Set(frontVisible.map((face) => palette[face.index])).size;
+
         // Every visible facet must remain a distinct choice.
         expect(distinct).toBe(frontVisible.length);
       }
@@ -225,6 +255,7 @@ describe("briolette palette", () => {
   it("blooms neutral anchors into tinted neighbors instead of a grey ramp", () => {
     const faces = buildBrioletteFaces();
     const anchorIndex = 41;
+
     const palette = buildBriolettePalette(faces, {
       anchorFaceIndex: anchorIndex,
       anchorHex: "#808080",
@@ -235,6 +266,7 @@ describe("briolette palette", () => {
       .filter((_, index) => index !== anchorIndex)
       .map((hex) => {
         const lab = hexToOklab(hex);
+
         return lab ? Math.hypot(lab.a, lab.b) : 0;
       });
 
@@ -246,9 +278,11 @@ describe("briolette palette", () => {
     const faces = buildBrioletteFaces();
     const anchorIndex = 41;
     const anchorDir = faces[anchorIndex]?.center;
+
     if (!anchorDir) {
       throw new Error("expected an anchor facet");
     }
+
     const palette = buildBriolettePalette(faces, {
       anchorFaceIndex: anchorIndex,
       anchorHex: "#af5399",
@@ -260,11 +294,14 @@ describe("briolette palette", () => {
         face.center.x * anchorDir.x + face.center.y * anchorDir.y + face.center.z * anchorDir.z <
         -0.85,
     );
+
     const jumps: number[] = [];
+
     for (const a of back) {
       for (const b of back) {
         const closeness =
           a.center.x * b.center.x + a.center.y * b.center.y + a.center.z * b.center.z;
+
         if (a.index < b.index && closeness > 0.92) {
           jumps.push(brioletteColorDistance(palette[a.index] ?? "", palette[b.index] ?? ""));
         }
@@ -324,19 +361,27 @@ describe(BriolettePicker, () => {
 
     const stage = screen.getByRole("application", { name: "Accent color" });
     const sphere = bySlot("briolette-sphere");
+
     expect(stage).not.toHaveFocus();
 
-    fireEvent.pointerDown(sphere, { button: 0, clientX: 40, clientY: 40, pointerId: 1 });
+    fireEvent.pointerDown(sphere, {
+      button: 0,
+      clientX: 40,
+      clientY: 40,
+      pointerId: 1,
+    });
 
     expect(stage).toHaveFocus();
   });
 
   it("renders more facets as density rises", () => {
     const counts: Record<string, number> = {};
+
     for (const density of ["coarse", "base", "fine"] as const) {
       const { container, unmount } = render(
         <BriolettePicker density={density} onChange={() => {}} value={null} />,
       );
+
       counts[density] = container.querySelectorAll("polygon[data-face-index]").length;
       unmount();
     }
@@ -352,9 +397,11 @@ describe(BriolettePicker, () => {
     );
 
     const root = container.querySelector<HTMLDivElement>("[data-slot='briolette-picker']");
+
     if (!root) {
       throw new Error("expected the picker root");
     }
+
     expect(root.style.getPropertyValue("--patternmode-briolette-seam-opacity")).toBe("0.4");
     expect(root.style.getPropertyValue("--patternmode-briolette-seam")).toBe("#1d1d1b");
     expect(root.style.getPropertyValue("--patternmode-briolette-seam-width")).toBe("1.25");
@@ -366,8 +413,11 @@ describe(BriolettePicker, () => {
     );
 
     const root = container.querySelector<HTMLDivElement>("[data-slot='briolette-picker']");
+
     expect(root?.style.getPropertyValue("--patternmode-briolette-seam-opacity")).toBe("1");
+
     const facet = container.querySelector<SVGPolygonElement>("polygon[data-face-index]");
+
     expect(facet?.style.getPropertyValue("--patternmode-briolette-facet")).toMatch(HEX_PATTERN);
   });
 
@@ -379,50 +429,65 @@ describe(BriolettePicker, () => {
       removeEventListener: () => {},
     }));
     const onChange = vi.fn<(value: string | null) => void>();
+
     const { container, rerender } = render(
       <BriolettePicker density="base" onChange={onChange} value={null} />,
     );
 
     const facet = container.querySelector<SVGPolygonElement>("polygon[data-face-index]");
+
     if (!facet) {
       throw new Error("expected a facet polygon");
     }
+
     fireEvent.click(facet);
     const hex = onChange.mock.calls[0]?.[0] ?? null;
     rerender(<BriolettePicker density="base" onChange={onChange} value={hex} />);
+
     expect(container.querySelector("polygon[data-selected]")).not.toBeNull();
 
     rerender(<BriolettePicker density="fine" onChange={onChange} value={hex} />);
 
     // The value survives and a facet of the new cut claims the pin.
     const pinned = container.querySelector("polygon[data-selected]");
+
     expect(pinned).not.toBeNull();
     expect(pinned?.getAttribute("fill")).toBe(hex);
     expect(screen.getByRole("status")).toHaveTextContent(hex ?? "");
+
     vi.unstubAllGlobals();
   });
 
   it("selects a facet color and unsets when the same facet is clicked again", () => {
     const onChange = vi.fn<(value: string | null) => void>();
+
     const { container, rerender } = render(<BriolettePicker onChange={onChange} value={null} />);
 
     const facet = container.querySelector<SVGPolygonElement>("polygon[data-face-index]");
+
     if (!facet) {
       throw new Error("expected a facet polygon");
     }
+
     const { faceIndex } = facet.dataset;
     fireEvent.click(facet);
 
     expect(onChange).toHaveBeenCalledOnce();
+
     const hex = onChange.mock.calls[0]?.[0] ?? null;
+
     expect(hex).toMatch(HEX_PATTERN);
 
     rerender(<BriolettePicker onChange={onChange} value={hex} />);
+
     const samefacet = container.querySelector(`polygon[data-face-index="${faceIndex}"]`);
+
     if (!samefacet) {
       throw new Error("expected the clicked facet to remain visible");
     }
+
     expect(samefacet).toHaveAttribute("data-selected");
+
     fireEvent.click(samefacet);
 
     expect(onChange).toHaveBeenLastCalledWith(null);
@@ -433,10 +498,22 @@ describe(BriolettePicker, () => {
     const sphere = bySlot("briolette-sphere");
 
     // A right-click must not begin a rotation the context menu never ends.
-    fireEvent.pointerDown(sphere, { button: 2, buttons: 2, clientX: 10, clientY: 10 });
+    fireEvent.pointerDown(sphere, {
+      button: 2,
+      buttons: 2,
+      clientX: 10,
+      clientY: 10,
+    });
+
     expect(sphere).not.toHaveAttribute("data-dragging");
 
-    fireEvent.pointerDown(sphere, { button: 0, buttons: 1, clientX: 10, clientY: 10 });
+    fireEvent.pointerDown(sphere, {
+      button: 0,
+      buttons: 1,
+      clientX: 10,
+      clientY: 10,
+    });
+
     expect(sphere).toHaveAttribute("data-dragging");
   });
 
@@ -444,11 +521,18 @@ describe(BriolettePicker, () => {
     render(<BriolettePicker onChange={() => {}} value={null} />);
     const sphere = bySlot("briolette-sphere");
 
-    fireEvent.pointerDown(sphere, { button: 0, buttons: 1, clientX: 10, clientY: 10 });
+    fireEvent.pointerDown(sphere, {
+      button: 0,
+      buttons: 1,
+      clientX: 10,
+      clientY: 10,
+    });
+
     expect(sphere).toHaveAttribute("data-dragging");
 
     // A missed pointerup must not leave the sphere rotating on hover.
     fireEvent.pointerMove(sphere, { buttons: 0, clientX: 40, clientY: 40 });
+
     expect(sphere).not.toHaveAttribute("data-dragging");
   });
 
@@ -469,17 +553,23 @@ describe(BriolettePicker, () => {
     expect(stage).toHaveFocus();
     // Without `focusVisible: false` Chrome counts the scripted focus as
     // keyboard focus and rings the whole sphere on every click.
-    expect(focus).toHaveBeenCalledWith({ focusVisible: false, preventScroll: true });
+    expect(focus).toHaveBeenCalledWith({
+      focusVisible: false,
+      preventScroll: true,
+    });
   });
 
   it("clears the selection with Escape", () => {
     const onChange = vi.fn<(value: string | null) => void>();
+
     const { container, rerender } = render(<BriolettePicker onChange={onChange} value={null} />);
 
     const facet = container.querySelector("polygon[data-face-index]");
+
     if (!facet) {
       throw new Error("expected a facet polygon");
     }
+
     fireEvent.click(facet);
     const hex = onChange.mock.calls[0]?.[0] ?? null;
     rerender(<BriolettePicker onChange={onChange} value={hex} />);
@@ -492,6 +582,7 @@ describe(BriolettePicker, () => {
   it("consumes Escape only while a selection exists", () => {
     const onChange = vi.fn<(value: string | null) => void>();
     const onHostKeyDown = vi.fn<() => void>();
+
     const { container, rerender } = render(
       // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- stands in for a host dialog listening for Escape.
       <div onKeyDown={onHostKeyDown}>
@@ -501,13 +592,16 @@ describe(BriolettePicker, () => {
 
     // No selection: Escape passes through to the host (e.g. closes a dialog).
     fireEvent.keyDown(screen.getByRole("application"), { key: "Escape" });
+
     expect(onHostKeyDown).toHaveBeenCalledOnce();
     expect(onChange).not.toHaveBeenCalled();
 
     const facet = container.querySelector("polygon[data-face-index]");
+
     if (!facet) {
       throw new Error("expected a facet polygon");
     }
+
     fireEvent.click(facet);
     const hex = onChange.mock.calls[0]?.[0] ?? null;
     rerender(
@@ -520,6 +614,7 @@ describe(BriolettePicker, () => {
     // With a selection: Escape clears it and stops there — one press must not
     // clear the color *and* close a containing dialog.
     fireEvent.keyDown(screen.getByRole("application"), { key: "Escape" });
+
     expect(onChange).toHaveBeenLastCalledWith(null);
     expect(onHostKeyDown).toHaveBeenCalledOnce();
   });
@@ -534,18 +629,22 @@ describe(BriolettePicker, () => {
       removeEventListener: () => {},
     }));
     const onChange = vi.fn<(value: string | null) => void>();
+
     const { container, rerender } = render(<BriolettePicker onChange={onChange} value={null} />);
 
     rerender(<BriolettePicker onChange={onChange} value="#7a9c8b" />);
 
     const anchored = container.querySelector("polygon[data-selected]");
+
     if (!anchored) {
       throw new Error("expected the external value to anchor a facet");
     }
+
     // The anchored facet carries the supplied hex exactly; no onChange echo.
     expect(anchored.getAttribute("fill")).toBe("#7a9c8b");
     expect(container.querySelector(".patternmode-briolette__pin")).not.toBeNull();
     expect(onChange).not.toHaveBeenCalled();
+
     vi.unstubAllGlobals();
   });
 
@@ -577,15 +676,19 @@ describe(BriolettePicker, () => {
       removeEventListener: () => {},
     }));
     const onChange = vi.fn<(value: string | null) => void>();
+
     const { container } = render(<BriolettePicker onChange={onChange} value="#8d4220" />);
 
     const anchored = container.querySelector("polygon[data-selected]");
+
     if (!anchored) {
       throw new Error("expected the mount-time value to anchor a facet");
     }
+
     expect(anchored.getAttribute("fill")).toBe("#8d4220");
     expect(container.querySelector(".patternmode-briolette__pin")).not.toBeNull();
     expect(onChange).not.toHaveBeenCalled();
+
     vi.unstubAllGlobals();
   });
 
@@ -607,24 +710,32 @@ describe(BriolettePicker, () => {
       removeEventListener: () => {},
     }));
     const onChange = vi.fn<(value: string | null) => void>();
+
     const { container, rerender } = render(<BriolettePicker onChange={onChange} value="#7a9c8b" />);
+
     const centeredPoints = container
       .querySelector("polygon[data-selected]")
       ?.getAttribute("points");
-    expect(centeredPoints).toBeTruthy();
+
+    expect(centeredPoints).toMatch(/\S/u);
+
     fireEvent.keyDown(screen.getByRole("application"), { key: "ArrowRight" });
+
     expect(container.querySelector("polygon[data-selected]")?.getAttribute("points")).not.toBe(
       centeredPoints,
     );
 
     rerender(<BriolettePicker onChange={onChange} value={null} />);
+
     expect(container.querySelector("polygon[data-selected]")).toBeNull();
 
     rerender(<BriolettePicker onChange={onChange} value="#7a9c8b" />);
     const reanchored = container.querySelector("polygon[data-selected]");
+
     expect(reanchored?.getAttribute("fill")).toBe("#7a9c8b");
     // Re-anchoring glides the pinned facet back to the front (snapped, under reduced motion).
     expect(reanchored?.getAttribute("points")).toBe(centeredPoints);
+
     vi.unstubAllGlobals();
   });
 });
@@ -636,29 +747,38 @@ describe("BriolettePicker hex input", () => {
     "throws on a value that is not a hex color: %j",
     (value) => {
       const onChange = vi.fn<(value: string | null) => void>();
+
       // React logs the render error before rethrowing it; keep the run quiet.
       const consoleError = vi.spyOn(console, "error").mockImplementation(() => {
         // Expected render error.
       });
+
       expect(() => render(<BriolettePicker onChange={onChange} value={value} />)).toThrow(
         /BriolettePicker `value` must be a hex color/u,
       );
+
       consoleError.mockRestore();
     },
   );
 
   it("refuses to measure or anchor around a color it cannot parse", () => {
     const faces = buildBrioletteFaces(2);
+
     expect(() => brioletteColorDistance("red", "#ffffff")).toThrow(/Expected a hex color/u);
     expect(() => brioletteColorDistance("#ffffff", "")).toThrow(/Expected a hex color/u);
     expect(() => nearestBrioletteFace(faces, "red")).toThrow(/Expected a hex color/u);
     expect(() =>
-      buildBriolettePalette(faces, { anchorFaceIndex: 0, anchorHex: "red", depth: 1 }),
+      buildBriolettePalette(faces, {
+        anchorFaceIndex: 0,
+        anchorHex: "red",
+        depth: 1,
+      }),
     ).toThrow(/Expected a hex color/u);
   });
 
   it("accepts three- and six-digit hex", () => {
     const faces = buildBrioletteFaces(2);
+
     expect(brioletteColorDistance("#fff", "#ffffff")).toBe(0);
     expect(nearestBrioletteFace(faces, "#7a9c8b")).toBeDefined();
   });

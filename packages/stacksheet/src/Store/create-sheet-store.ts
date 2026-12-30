@@ -1,5 +1,6 @@
 import { createStore } from "zustand";
 import type { StoreApi } from "zustand";
+
 import type { CloseReason, ResolvedConfig, SheetItem } from "../types";
 import {
   getStringArg,
@@ -21,16 +22,20 @@ const createItem = ({
   width,
 }: ResolvedItem): SheetItem => {
   const item: SheetItem = { ariaLabel, data, id, type };
+
   // Only set when asked for, so items stay as they were for every other Sheet.
   if (height !== undefined) {
     item.height = height;
   }
+
   if (dismissible !== undefined) {
     item.dismissible = dismissible;
   }
+
   if (width !== undefined) {
     item.width = width;
   }
+
   return item;
 };
 
@@ -52,15 +57,19 @@ const createWriteStack =
   (toNextStack, reason = "programmatic") => {
     setState((state) => {
       const stack = toNextStack(state.stack);
+
       if (stack === state.stack) {
         return state;
       }
+
       if (state.stack.length === 0 && stack.length > 0 && typeof document !== "undefined") {
         recordOpenerElement(document.activeElement);
       }
+
       if (stack.length === 0) {
         recordCloseReason(reason);
       }
+
       return { stack };
     });
   };
@@ -86,6 +95,7 @@ const removed =
   (id: string): NextStack =>
   (stack) => {
     const next = stack.filter((item) => item.id !== id);
+
     return next.length === stack.length ? stack : next;
   };
 
@@ -94,11 +104,14 @@ const withData =
   (stack) => {
     const index = stack.findIndex((item) => item.id === id);
     const existing = stack[index];
+
     if (existing === undefined) {
       return stack;
     }
+
     const updated = [...stack];
     updated[index] = { ...existing, data };
+
     return updated;
   };
 
@@ -107,28 +120,38 @@ const swappedTo =
   (type: SheetItem["type"], dataArg: SheetArg, optionsArg: SheetArg): NextStack =>
   (stack) => {
     const top = stack.at(-1);
+
     if (top === undefined) {
       return stack;
     }
+
     const presentation = resolvePresentationOptions(optionsArg);
+
     const swapped: SheetItem = {
       ariaLabel: presentation?.ariaLabel ?? top.ariaLabel,
       data: toSheetData(dataArg),
       id: top.id,
       type,
     };
+
     const height = presentation?.height ?? top.height;
+
     if (height !== undefined) {
       swapped.height = height;
     }
+
     const dismissible = presentation?.dismissible ?? top.dismissible;
+
     if (dismissible !== undefined) {
       swapped.dismissible = dismissible;
     }
+
     const width = presentation?.width ?? top.width;
+
     if (width !== undefined) {
       swapped.width = width;
     }
+
     return [...withoutTop(stack), swapped];
   };
 
@@ -148,8 +171,10 @@ const createActions = <TMap extends object>({
       warnInlineComponent(first, getStack(), warnedNames);
     }
   };
+
   const resolve = (first: SheetArg, second: SheetArg, third: SheetArg, fourth?: SheetArg) => {
     warn(first);
+
     return createItem(resolveArgs(first, second, third, fourth));
   };
 
@@ -184,7 +209,9 @@ const createActions = <TMap extends object>({
     stack: [],
     swap: (first: SheetArg, second?: SheetArg, third?: SheetArg) => {
       warn(first);
+
       const type = isComponent(first) ? first : getStringArg(first, "sheet type");
+
       write(swappedTo(type, second, third));
     },
   };
@@ -204,12 +231,15 @@ export const createSheetStore = <TMap extends object>(
   const warnedNames = new Set<string>();
   let closeReason: CloseReason = "programmatic";
   let openerElement: Element | null = null;
+
   const recordCloseReason = (reason: CloseReason) => {
     closeReason = reason;
   };
+
   const recordOpenerElement = (element: Element | null) => {
     openerElement = element;
   };
+
   const store = createStore<StoreState<TMap>>()((set, get) =>
     createActions<TMap>({
       config,
@@ -218,7 +248,9 @@ export const createSheetStore = <TMap extends object>(
       write: createWriteStack<TMap>(set, recordCloseReason, recordOpenerElement),
     }),
   );
+
   const write = createWriteStack<TMap>(store.setState, recordCloseReason, recordOpenerElement);
+
   return {
     close: (reason) => {
       write(cleared, reason);

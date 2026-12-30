@@ -66,6 +66,7 @@ const COLUMNS: DataGridColumnDef<TestRow>[] = [
 
 const ComposableGrid = () => {
   const scopeRef = useRef<HTMLDivElement | null>(null);
+
   const grid = useDataGrid({
     columns: COLUMNS,
     data: ROWS,
@@ -84,6 +85,21 @@ const ComposableGrid = () => {
 };
 
 const names = () => screen.getAllByText(/^(?:Oak|Walnut|Ash) /u).map((name) => name.textContent);
+
+const Counts = ({ manual }: { manual: boolean }) => {
+  const { specs } = useDataGrid({
+    columns: COLUMNS,
+    data: ROWS,
+    manual,
+    rowCount: 3,
+  });
+
+  return specs
+    .get("status")
+    ?.options.map((option) => (
+      <p key={option.value}>{`${option.label}: ${option.count ?? "uncounted"}`}</p>
+    ));
+};
 
 describe(DataGrid, () => {
   afterEach(cleanup);
@@ -131,6 +147,7 @@ describe(DataGrid, () => {
     expect(screen.getByText("Item")).toBeDefined();
 
     fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+
     expect(screen.getByText("Oak console")).toBeDefined();
   });
 
@@ -148,12 +165,15 @@ describe(DataGrid, () => {
     );
 
     const link = screen.getByRole("link", { name: "Oak console" });
+
     expect(link.getAttribute("href")).toBe("/items/1");
 
     fireEvent.click(link);
+
     expect(onNavigate).toHaveBeenCalledExactlyOnceWith("/items/1");
 
     fireEvent.click(screen.getByText("£2,100"));
+
     expect(onNavigate).toHaveBeenCalledTimes(2);
   });
 
@@ -218,25 +238,18 @@ describe(DataGrid, () => {
   });
 
   it("counts filter options only when the grid holds every row", () => {
-    const Counts = ({ manual }: { manual: boolean }) => {
-      const { specs } = useDataGrid({ columns: COLUMNS, data: ROWS, manual, rowCount: 3 });
-
-      return specs
-        .get("status")
-        ?.options.map((option) => (
-          <p key={option.value}>{`${option.label}: ${option.count ?? "uncounted"}`}</p>
-        ));
-    };
-
     const { rerender } = render(<Counts manual={false} />);
+
     expect(screen.getByText("Spec ready: 2")).toBeDefined();
 
     rerender(<Counts manual />);
+
     expect(screen.getByText("Spec ready: uncounted")).toBeDefined();
   });
 
   it("honors defaultColumnFilters when an external URL address has empty filters", () => {
     const writes: SerializedGridParams[] = [];
+
     const address: GridAddress = {
       params: EMPTY_GRID_PARAMS,
       write: (values) => {
@@ -264,7 +277,9 @@ describe(DataGrid, () => {
       params: { ...EMPTY_GRID_PARAMS, pageSize: 2 },
       write: vi.fn<GridAddress["write"]>(),
     };
+
     render(<DataGrid address={address} columns={COLUMNS} data={ROWS} layout="inline" />);
+
     expect(names()).toStrictEqual(["Oak console", "Walnut chair"]);
     expect(screen.getByText("1–2 of 3")).toBeDefined();
   });
@@ -274,23 +289,33 @@ describe(DataGrid, () => {
       { accessorKey: "name", header: "Item" },
       { accessorKey: "price", header: "Price", meta: { hideOnPhone: true } },
     ];
+
     const previousUrl = window.location.href;
     const previousState: unknown = window.history.state;
     vi.stubGlobal("innerWidth", 390);
     window.history.replaceState(null, "", "?other=kept");
+
     try {
       const { result } = renderHook(() => useDataGrid({ columns, data: ROWS, urlState: true }));
+
       const price = () => result.current.table.getColumn("price");
+
       expect(price()?.getIsVisible()).toBe(false);
+
       act(() => price()?.toggleVisibility(true));
+
       expect(new URLSearchParams(window.location.search).get("cols")).toBe("name,price");
+
       act(() => {
         result.current.table.setGlobalFilter("oak");
       });
+
       expect(price()?.getIsVisible()).toBe(true);
+
       act(() => {
         result.current.table.resetColumnVisibility();
       });
+
       expect(price()?.getIsVisible()).toBe(false);
       expect(window.location.search).toBe("?other=kept&q=oak");
     } finally {
@@ -301,10 +326,12 @@ describe(DataGrid, () => {
 
   it("keeps the current page and query when a complete filter closes unchanged", async () => {
     const onQueryChange = vi.fn<(query: GridQueryState) => void>();
+
     const address: GridAddress = {
       params: { ...EMPTY_GRID_PARAMS, page: 2, pageSize: 1 },
       write: vi.fn<GridAddress["write"]>(),
     };
+
     render(
       <DataGrid
         address={address}
@@ -319,6 +346,7 @@ describe(DataGrid, () => {
     fireEvent.click(chip);
     await screen.findByRole("dialog", { name: "Edit Status filter" });
     fireEvent.click(chip);
+
     expect(chip.getAttribute("aria-expanded")).toBe("false");
     expect(onQueryChange).not.toHaveBeenCalled();
     expect(address.write).not.toHaveBeenCalled();
@@ -348,9 +376,11 @@ describe(DataGrid, () => {
     );
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Select row 1" }));
+
     expect(screen.getByText("1 selected")).toBeDefined();
 
     fireEvent.click(screen.getByRole("button", { name: "Archive" }));
+
     expect(onArchive).toHaveBeenCalledExactlyOnceWith(["1"]);
   });
 
@@ -363,8 +393,20 @@ describe(DataGrid, () => {
         price: 0,
         status: "ready",
         subRows: [
-          { active: true, id: "a-1", name: "Child A1", price: 100, status: "ready" },
-          { active: true, id: "a-2", name: "Child A2", price: 200, status: "ready" },
+          {
+            active: true,
+            id: "a-1",
+            name: "Child A1",
+            price: 100,
+            status: "ready",
+          },
+          {
+            active: true,
+            id: "a-2",
+            name: "Child A2",
+            price: 200,
+            status: "ready",
+          },
         ],
       },
     ];
@@ -403,7 +445,9 @@ describe(DataGrid, () => {
     );
 
     expect(screen.getByText("Failed to load records")).toBeDefined();
+
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
     expect(onRetry).toHaveBeenCalledOnce();
 
     rerender(
@@ -420,12 +464,18 @@ describe(DataGrid, () => {
     const search = screen.getByRole("searchbox", { name: "Search" });
     fireEvent.change(search, { target: { value: "oak" } });
     fireEvent.keyDown(search, { key: "Enter" });
+
     expect(onQueryChange).toHaveBeenCalledOnce();
   });
 
   it("handles custom filterFn values safely, supports resizing, and exposes useDataGrid", () => {
     const customColumns: DataGridColumnDef<TestRow>[] = [
-      { accessorKey: "name", filterFn: "includesString", header: "Item", meta: { width: "180px" } },
+      {
+        accessorKey: "name",
+        filterFn: "includesString",
+        header: "Item",
+        meta: { width: "180px" },
+      },
       { accessorKey: "price", header: "Price", meta: { width: "120px" } },
     ];
 
@@ -444,6 +494,7 @@ describe(DataGrid, () => {
 
     cleanup();
     render(<ComposableGrid />);
+
     expect(screen.getByText("Walnut chair")).toBeDefined();
   });
 
@@ -463,9 +514,13 @@ describe(DataGrid, () => {
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Select row 1" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Select row 2" }));
+
     expect(onRowSelectionChange).toHaveBeenCalledOnce();
 
-    fireEvent.click(screen.getByRole("checkbox", { name: "Select row 3" }), { shiftKey: true });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select row 3" }), {
+      shiftKey: true,
+    });
+
     expect(onRowSelectionChange).toHaveBeenCalledTimes(2);
     expect(screen.getByText("2 selected")).toBeDefined();
   });
@@ -473,12 +528,14 @@ describe(DataGrid, () => {
   it("omits filterOnly columns from serialized cols and fires onQueryChange once on Clear filters", () => {
     const writes: SerializedGridParams[] = [];
     const onQueryChange = vi.fn<(query: GridQueryState) => void>();
+
     const address: GridAddress = {
       params: { ...EMPTY_GRID_PARAMS, q: "missing" },
       write: (values) => {
         writes.push(values);
       },
     };
+
     const columnsWithFilterOnly: DataGridColumnDef<TestRow>[] = [
       ...COLUMNS,
       { accessorKey: "active", header: "Active", meta: { filterOnly: true } },
@@ -496,6 +553,7 @@ describe(DataGrid, () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+
     expect(onQueryChange).toHaveBeenCalledOnce();
     expect(writes).toHaveLength(1);
     expect(writes[0]?.cols).toBeNull();

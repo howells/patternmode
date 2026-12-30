@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { setTimeout as sleep } from "node:timers/promises";
+
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Profiler } from "react";
@@ -20,9 +21,11 @@ class ResizeObserverMock {
    use `data-testid`, so the two are queried differently on purpose. */
 const bySlot = (slot: string): HTMLElement => {
   const element = document.querySelector<HTMLElement>(`[data-slot="${slot}"]`);
+
   if (!element) {
     throw new Error(`expected an element with [data-slot="${slot}"]`);
   }
+
   return element;
 };
 
@@ -40,6 +43,7 @@ const queryFade = (axis: string, edge: string): HTMLElement | null =>
 describe(ScrollFrame, () => {
   beforeEach(() => {
     vi.stubGlobal("ResizeObserver", ResizeObserverMock);
+
     // jsdom implements no Web Animations API, and base-ui's scroll area calls
     // `getAnimations()` from a timer of its own. Any test that waits long enough
     // for that timer to fire hits it, which has nothing to do with the frame.
@@ -63,6 +67,7 @@ describe(ScrollFrame, () => {
     );
 
     const region = screen.getByRole("region", { name: "Updates" });
+
     expect(region).toHaveClass("patternmode-scrollframe");
     expect(region).toHaveAttribute("data-axes", "vertical");
     expect(region).toHaveAttribute("data-axis-vertical", "true");
@@ -91,6 +96,7 @@ describe(ScrollFrame, () => {
     );
 
     const viewport = bySlot("scrollframe-viewport");
+
     expect(viewport).toHaveAttribute("data-fade-mode", "mask");
     expect(queryFade("vertical", "start")).not.toBeInTheDocument();
     expect(queryFade("vertical", "end")).not.toBeInTheDocument();
@@ -116,6 +122,7 @@ describe(ScrollFrame, () => {
 
     const ramp = (edge: "top" | "bottom") =>
       viewport.style.getPropertyValue(`--patternmode-scrollframe-mask-${edge}`);
+
     const ramps = () => [ramp("top"), ramp("bottom")];
 
     act(() => {
@@ -129,12 +136,14 @@ describe(ScrollFrame, () => {
     act(() => {
       fireEvent.scroll(viewport);
     });
+
     expect(ramps()).toStrictEqual([FADE_SIZE, FADE_SIZE]);
 
     viewport.scrollTop = 200;
     act(() => {
       fireEvent.scroll(viewport);
     });
+
     expect(ramps()).toStrictEqual([FADE_SIZE, "0px"]);
   });
 
@@ -207,9 +216,11 @@ describe(ScrollFrame, () => {
     );
 
     const root = bySlot("scrollframe-viewport").parentElement;
+
     expect(root).toHaveAttribute("data-axes", "both");
     expect(root).toHaveAttribute("data-scrollbar-visibility", "hidden");
     expect(root?.querySelectorAll('[data-slot="scrollframe-scrollbar"]')).toHaveLength(2);
+
     // Hidden mode flags the scrollbar so CSS collapses it while the plumbing
     // (and its measurement) stays mounted.
     for (const scrollbar of root?.querySelectorAll('[data-slot="scrollframe-scrollbar"]') ?? []) {
@@ -225,10 +236,13 @@ describe(ScrollFrame, () => {
     );
 
     let root = bySlot("scrollframe-viewport").parentElement;
+
     expect(root).toHaveAttribute("data-scrollbar-visibility", "always");
+
     // `always` keeps both scrollbars mounted regardless of overflow, and does
     // not flag them hidden.
     const alwaysScrollbars = root?.querySelectorAll('[data-slot="scrollframe-scrollbar"]');
+
     expect(alwaysScrollbars).toHaveLength(2);
     expect(alwaysScrollbars?.[0]).not.toHaveAttribute("data-hidden");
 
@@ -239,6 +253,7 @@ describe(ScrollFrame, () => {
         </ScrollFrame>,
       );
       root = bySlot("scrollframe-viewport").parentElement;
+
       expect(root).toHaveAttribute("data-scrollbar-visibility", mode);
     }
   });
@@ -270,8 +285,10 @@ describe(ScrollFrame, () => {
     });
 
     expect(root).toHaveAttribute("data-axes", "vertical");
+
     const previous = screen.getByRole("button", { name: "Scroll backward" });
     const next = screen.getByRole("button", { name: "Scroll forward" });
+
     expect(previous).toBeDisabled();
     expect(next).not.toBeDisabled();
 
@@ -303,6 +320,7 @@ describe(ScrollFrame, () => {
       act(() => {
         next.focus();
       });
+
       expect(next).toHaveFocus();
 
       // Reaching the end hides (`auto`) or disables (`disabled`) the focused
@@ -546,6 +564,7 @@ describe(ScrollFrame, () => {
     });
 
     fireEvent.click(button);
+
     expect(handleClick).toHaveBeenCalledOnce();
   });
 

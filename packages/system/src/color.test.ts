@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { fitOklabToSrgbGamut } from "./color-gamut";
 import {
   getColorLightness,
   hexToHsl,
@@ -17,12 +16,14 @@ import {
   rgbToHex,
   rgbToOklab,
 } from "./color";
+import { fitOklabToSrgbGamut } from "./color-gamut";
 
 describe("hex and HSL conversions", () => {
   it("accepts short, long, uppercase and hashless hex", () => {
     for (const hex of ["#f80", "f80", "#FF8800", "ff8800"]) {
       expect(hexToRgb(hex)).toStrictEqual({ b: 0, g: 136, r: 255 });
     }
+
     expect(rgbToHex(-10, 127.5, 300)).toBe("#0080ff");
   });
 
@@ -46,11 +47,13 @@ describe("hex and HSL conversions", () => {
 
   it("encodes the six hue sectors and wraps positive and negative turns", () => {
     const primaries = ["#ff0000", "#ffff00", "#00ff00", "#00ffff", "#0000ff", "#ff00ff"];
+
     for (const [sector, hex] of primaries.entries()) {
       for (const turn of [-720, 0, 720]) {
         expect(hslToHex(sector * 60 + turn, 100, 50)).toBe(hex);
       }
     }
+
     expect(hslToHex(400, 100, 40)).toBe("#cc8800");
     expect(hslToRgb(240, 100, 50)).toStrictEqual({ b: 255, g: 0, r: 0 });
   });
@@ -58,6 +61,7 @@ describe("hex and HSL conversions", () => {
   it("clamps bounded HSL channels and rejects non-finite channels", () => {
     expect(hslToHex(720, 200, -20)).toBe("#000000");
     expect(hslToHex(-40, -100, 150)).toBe("#ffffff");
+
     for (const invalid of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
       expect(() => hslToRgb(invalid, 50, 50)).toThrow(TypeError);
       expect(() => hslToRgb(0, invalid, 50)).toThrow(TypeError);
@@ -76,6 +80,7 @@ describe("hex and HSL conversions", () => {
 describe("perceptual colour conversions", () => {
   it("matches the published OKLab red reference", () => {
     const lab = rgbToOklab(255, 0, 0);
+
     expect(lab.L).toBeCloseTo(0.627955, 6);
     expect(lab.a).toBeCloseTo(0.224863, 6);
     expect(lab.b).toBeCloseTo(0.125846, 6);
@@ -91,11 +96,13 @@ describe("perceptual colour conversions", () => {
         }
       }
     }
+
     expect(oklabDistance({ L: 0, a: 0, b: 0 }, { L: 0, a: 0.3, b: 0.4 })).toBe(0.5);
   });
 
   it("uses degrees for OKLCh and preserves lightness", () => {
     const lab = oklchToOklab({ C: 0.2, L: 0.6, h: 450 });
+
     expect(lab.L).toBe(0.6);
     expect(lab.a).toBeCloseTo(0, 12);
     expect(lab.b).toBeCloseTo(0.2, 12);
@@ -105,12 +112,14 @@ describe("perceptual colour conversions", () => {
 describe("sRGB gamut fitting", () => {
   it("keeps an in-gamut colour intact", () => {
     const lab = rgbToOklab(128, 100, 80);
+
     expect(fitOklabToSrgbGamut(lab)).toBe(lab);
   });
 
   it("stays correct after the chroma-limit cache evicts its oldest entries", () => {
     const probe = oklchToOklab({ C: 0.5, L: 0.5, h: 10 });
     const first = fitOklabToSrgbGamut(probe);
+
     for (let step = 1; step <= 4200; step += 1) {
       fitOklabToSrgbGamut(oklchToOklab({ C: 0.5, L: 0.2 + step / 10_000, h: 20 + (step % 300) }));
     }
@@ -123,9 +132,11 @@ describe("sRGB gamut fitting", () => {
       for (const h of [0, 45, 90, 135, 180, 225, 270, 315]) {
         const fitted = fitOklabToSrgbGamut(oklchToOklab({ C: 0.5, L, h }));
         const polar = oklabToOklch(fitted);
+
         expect(fitted.L).toBe(L);
         expect(polar.C).toBeLessThan(0.5);
         expect(polar.h).toBeCloseTo(h, 8);
+
         for (const channel of Object.values(oklabToLinearRgb(fitted))) {
           expect(channel).toBeGreaterThanOrEqual(-1e-8);
           expect(channel).toBeLessThanOrEqual(1 + 1e-8);
@@ -143,6 +154,7 @@ describe("sRGB gamut fitting", () => {
 /** WCAG relative luminance of one sRGB grey channel value. */
 const greyLuminance = (channel: number) => {
   const value = channel / 255;
+
   return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
 };
 
@@ -198,7 +210,10 @@ describe(isLightColor, () => {
       const blackTextContrast = (luminance + 0.05) / 0.05;
       const whiteTextContrast = 1.05 / (luminance + 0.05);
 
-      expect({ channel, light: isLightColor(`#${hex}${hex}${hex}`) }).toStrictEqual({
+      expect({
+        channel,
+        light: isLightColor(`#${hex}${hex}${hex}`),
+      }).toStrictEqual({
         channel,
         light: blackTextContrast > whiteTextContrast,
       });
@@ -269,7 +284,10 @@ describe(isLightColor, () => {
       "#ggg",
       "",
     ]) {
-      expect({ color, light: isLightColor(color) }).toStrictEqual({ color, light: null });
+      expect({ color, light: isLightColor(color) }).toStrictEqual({
+        color,
+        light: null,
+      });
       expect(getColorLightness(color)).toBeNull();
     }
   });

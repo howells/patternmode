@@ -23,6 +23,7 @@ const serializeTagItem = (item: TagItem): string => item.id;
 
 const getExactMatches = (options: readonly TagItem[], query: string): TagItem[] => {
   const normalizedQuery = normalizeComparable(query);
+
   if (normalizedQuery === "") {
     return [];
   }
@@ -65,6 +66,7 @@ const resolveDraftItem = async ({
   options: readonly TagItem[];
 }): Promise<TagItem | null> => {
   const normalizedDraft = normalizeTag(draft);
+
   if (normalizedDraft === "") {
     return null;
   }
@@ -72,16 +74,21 @@ const resolveDraftItem = async ({
   const matches = options.filter(
     (item) => normalizeComparable(item.label) === normalizeComparable(normalizedDraft),
   );
+
   if (matches.length === 1) {
     const [match] = matches;
+
     if (match === undefined || match.disabled === true) {
       return null;
     }
+
     return match;
   }
+
   if (matches.length === 0 && onCreateItem !== undefined) {
     return await onCreateItem(normalizedDraft);
   }
+
   return null;
 };
 
@@ -129,13 +136,16 @@ const reportCreateFailures = (
     for (const failure of failures) {
       onCreateItemError(failure);
     }
+
     return;
   }
 
   const [failure] = failures;
+
   if (failures.length === 1 && failure !== undefined) {
     throw failure;
   }
+
   if (failures.length > 1) {
     throw new AggregateError(failures, "TagSelector could not create some tags.");
   }
@@ -147,6 +157,7 @@ const useLatestRef = <TValue,>(value: TValue) => {
   useLayoutEffect(() => {
     ref.current = value;
   }, [value]);
+
   return ref;
 };
 
@@ -171,6 +182,7 @@ const useTagSelectorRootState = (props: TagSelectorRootProps) => {
     serializeItem = serializeTagItem,
     value,
   } = props;
+
   const generatedId = useId();
   const rootId = id ?? generatedId;
   const inputId = `${rootId}-search`;
@@ -181,14 +193,23 @@ const useTagSelectorRootState = (props: TagSelectorRootProps) => {
   const query = searchValue ?? internalQuery;
   const filteredOptions = options.filter((item) => filterOption(item, query));
   const exactMatches = getExactMatches(options, query);
+
   const canCreate =
     onCreateItem !== undefined && normalizeTag(query) !== "" && exactMatches.length === 0;
-  const commandOptions = getCommandOptions({ canCreate, filteredOptions, listboxId, query });
+
+  const commandOptions = getCommandOptions({
+    canCreate,
+    filteredOptions,
+    listboxId,
+    query,
+  });
+
   const latestValueRef = useLatestRef(value);
 
   /** The options the list actually rendered, so custom `TagSelector.List` children navigate correctly. */
   const getRenderedOptions = (): HTMLElement[] => {
-    const list = document.querySelector(`#${listboxId}`);
+    const list = document.querySelector(`#${CSS.escape(listboxId)}`);
+
     return list === null ? [] : [...list.querySelectorAll<HTMLElement>('[role="option"]')];
   };
 
@@ -201,6 +222,7 @@ const useTagSelectorRootState = (props: TagSelectorRootProps) => {
     if (searchValue === undefined) {
       setInternalQuery(nextQuery);
     }
+
     onSearchChange?.(nextQuery);
     setActiveOptionId(null);
   };
@@ -209,7 +231,9 @@ const useTagSelectorRootState = (props: TagSelectorRootProps) => {
     if (disabled && nextOpen) {
       return;
     }
+
     setOpen(nextOpen);
+
     if (!nextOpen) {
       setActiveOptionId(null);
     }
@@ -217,21 +241,27 @@ const useTagSelectorRootState = (props: TagSelectorRootProps) => {
 
   const moveActiveOption = (direction: "next" | "previous") => {
     const renderedIds = getRenderedOptions().map((element) => element.id);
+
     const currentIndex = activeOptionId === null ? -1 : renderedIds.indexOf(activeOptionId);
+
     const nextIndex =
       direction === "next"
         ? getNextIndex(currentIndex, renderedIds.length)
         : getPreviousIndex(currentIndex, renderedIds.length);
+
     setActiveOptionId(renderedIds[nextIndex] ?? null);
   };
 
   /** Activates the highlighted option through its own click handler; false when none is rendered. */
   const selectActiveOption = (): boolean => {
     const active = getRenderedOptions().find((element) => element.id === activeOptionId);
+
     if (active === undefined) {
       return false;
     }
+
     active.click();
+
     return true;
   };
 
@@ -244,7 +274,12 @@ const useTagSelectorRootState = (props: TagSelectorRootProps) => {
       return;
     }
 
-    const { failures, items } = await createDraftItems({ drafts, onCreateItem, options });
+    const { failures, items } = await createDraftItems({
+      drafts,
+      onCreateItem,
+      options,
+    });
+
     const nextValue = [...latestValueRef.current];
     const nextIds = new Set(nextValue.map((item) => item.id));
     let changed = false;
@@ -253,6 +288,7 @@ const useTagSelectorRootState = (props: TagSelectorRootProps) => {
       if (nextIds.has(item.id)) {
         continue;
       }
+
       nextValue.push(item);
       nextIds.add(item.id);
       changed = true;
@@ -261,6 +297,7 @@ const useTagSelectorRootState = (props: TagSelectorRootProps) => {
     if (changed) {
       commitValue(nextValue);
     }
+
     if (failures.length === 0 && (changed || items.length > 0)) {
       updateQuery("");
     }
@@ -276,16 +313,20 @@ const useTagSelectorRootState = (props: TagSelectorRootProps) => {
     if (disabled) {
       return;
     }
+
     if (option.type === "create") {
       await resolveDraft(option.value);
+
       return;
     }
 
     const { current } = latestValueRef;
     const isSelected = current.some((item) => item.id === option.item.id);
+
     if (option.item.disabled === true && !isSelected) {
       return;
     }
+
     commitValue(
       isSelected ? current.filter((item) => item.id !== option.item.id) : [...current, option.item],
     );
@@ -357,6 +398,7 @@ export const TagSelectorRoot = (props: TagSelectorRootProps) => {
     value: _value,
     ...rootProps
   } = props;
+
   const { contextValue, handleOpenChange, rootId } = useTagSelectorRootState(props);
 
   return (

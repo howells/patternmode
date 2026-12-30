@@ -28,14 +28,19 @@ export const resolveRelease = (
       config.activeSnapIndex,
       config.sequential,
     );
+
     return index === -1 ? { kind: "dismiss" } : { index, kind: "snap" };
   }
+
   if (velocity > config.velocityThreshold) {
     return { kind: "dismiss" };
   }
+
   if (velocity < -config.velocityThreshold) {
     return { kind: "rest" };
   }
+
   const size = panelSize > 0 ? panelSize : 1;
+
   return travel / size > config.closeThreshold ? { kind: "dismiss" } : { kind: "rest" };
 };

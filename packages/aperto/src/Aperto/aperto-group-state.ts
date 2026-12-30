@@ -57,9 +57,11 @@ const finishTransition = (phase: ApertoGroupPhase): ApertoGroupPhase => {
   if (phase.name === "opening" && phase.to !== undefined) {
     return { name: "open", openerIndex: phase.openerIndex };
   }
+
   if (phase.name === "closing") {
     return { name: "closed", openerIndex: phase.openerIndex };
   }
+
   return phase;
 };
 
@@ -70,6 +72,7 @@ const startClose = (
   if (phase.name !== "opening" && phase.name !== "open") {
     return phase;
   }
+
   return transition === null
     ? { name: "closed", openerIndex: phase.openerIndex }
     : { ...transition, name: "closing", openerIndex: phase.openerIndex };
@@ -80,30 +83,35 @@ const reducePhase = (phase: ApertoGroupPhase, action: ApertoPhaseAction): Aperto
     case "finish-transition": {
       return finishTransition(phase);
     }
+
     case "measure-opening-target": {
       if (phase.name !== "opening" || phase.to !== undefined) {
         return phase;
       }
+
       if (isDegenerateFlight(phase.from, action.rect)) {
         return { name: "open", openerIndex: phase.openerIndex };
       }
+
       return { ...phase, to: action.rect };
     }
+
     case "open": {
       return phase.name === "closed" ? { name: "open", openerIndex: action.index } : phase;
     }
+
     case "open-from-thumbnail": {
       return action.source === null
         ? { name: "open", openerIndex: action.index }
         : { ...action.source, name: "opening", openerIndex: action.index };
     }
+
     case "start-close": {
       return startClose(phase, action.transition);
     }
-    default: {
-      return unhandled(action);
-    }
   }
+
+  return unhandled(action);
 };
 
 export const apertoGroupReducer = (
@@ -114,23 +122,30 @@ export const apertoGroupReducer = (
     case "navigate": {
       return { ...state, navigationDirection: action.direction };
     }
+
     case "set-index": {
       return { ...state, internalIndex: action.index };
     }
+
     case "open-from-thumbnail": {
-      return { ...state, navigationDirection: 0, phase: reducePhase(state.phase, action) };
+      return {
+        ...state,
+        navigationDirection: 0,
+        phase: reducePhase(state.phase, action),
+      };
     }
+
     case "finish-transition":
     case "measure-opening-target":
     case "open":
     case "start-close": {
       const phase = reducePhase(state.phase, action);
+
       return phase === state.phase ? state : { ...state, phase };
     }
-    default: {
-      return unhandled(action);
-    }
   }
+
+  return unhandled(action);
 };
 
 export const isPhaseOpen = (phase: ApertoGroupPhase): boolean => phase.name !== "closed";
@@ -143,8 +158,10 @@ export const getFlight = (
   if (phase.name === "closing") {
     return { from: phase.from, item: activeMedia ?? phase.item, to: phase.to };
   }
+
   if (phase.name === "opening" && phase.to !== undefined) {
     return { from: phase.from, item: activeMedia ?? phase.item, to: phase.to };
   }
+
   return null;
 };

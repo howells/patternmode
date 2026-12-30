@@ -1,4 +1,5 @@
 "use client";
+
 "use no memo";
 
 import { Checkbox } from "@base-ui/react/checkbox";
@@ -55,7 +56,9 @@ export const createSelectionColumn = <TData extends RowData>(
   cell: ({ row, table }) => {
     const checked = row.getIsSelected();
     const disabled = !row.getCanSelect();
+
     const visibleIndex = table.getRowModel().rows.findIndex((candidate) => candidate.id === row.id);
+
     const displayIndex = visibleIndex === -1 ? row.index + 1 : visibleIndex + 1;
 
     return (
@@ -85,9 +88,11 @@ export const createSelectionColumn = <TData extends RowData>(
 
             if (event.shiftKey && lastSelectedIdRef.current !== null) {
               const { rows } = table.getRowModel();
+
               const anchorIndex = rows.findIndex(
                 (candidate) => candidate.id === lastSelectedIdRef.current,
               );
+
               const currentIndex = rows.findIndex((candidate) => candidate.id === row.id);
 
               if (anchorIndex !== -1 && currentIndex !== -1) {

@@ -34,7 +34,11 @@ const legendText = (container: HTMLElement): string[] =>
   );
 
 const segments = (values: number[]): DistributionSegment[] =>
-  values.map((value, index) => ({ color: `#00000${index}`, id: `s${index}`, value }));
+  values.map((value, index) => ({
+    color: `#00000${index}`,
+    id: `s${index}`,
+    value,
+  }));
 
 describe("DistributionDisplay output", () => {
   afterEach(cleanup);
@@ -164,10 +168,15 @@ describe("DistributionBar keyboard adjustment", () => {
     );
     const bar = screen.getByRole("group", { name: "Finish distribution" });
     await user.keyboard("{Tab}");
+
     expect(bar).not.toHaveAttribute("data-key-adjusting");
+
     await user.keyboard("{ArrowRight}");
+
     expect(bar).toHaveAttribute("data-key-adjusting", "true");
+
     await user.keyboard("{Tab}");
+
     expect(bar).not.toHaveAttribute("data-key-adjusting");
   });
 });

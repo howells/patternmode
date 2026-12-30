@@ -2,7 +2,6 @@
 
 import "@patternmode/filters/styles.css";
 import "@patternmode/status/styles.css";
-
 import {
   AddFilter,
   FilterChip,
@@ -39,7 +38,12 @@ const ITEMS: readonly SampleItem[] = [
   { id: "2", name: "Bouclé lounge chair", price: 1850, status: "ready" },
   { id: "3", name: "Honed travertine slab", price: 6400, status: "draft" },
   { id: "4", name: "Fluted linen pendant", price: 690, status: "ready" },
-  { id: "5", name: "Saddle-leather dining bench", price: 3150, status: "draft" },
+  {
+    id: "5",
+    name: "Saddle-leather dining bench",
+    price: 3150,
+    status: "draft",
+  },
 ];
 
 type FieldId = "name" | "price" | "status";
@@ -75,12 +79,15 @@ const dropRule = (
 
 export const FiltersDemo = () => {
   const [query, setQuery] = useState("");
+
   const [rules, setRules] = useState<Partial<Record<FieldId, FilterRule>>>({
     status: { operator: "any_of", value: ["ready"] },
   });
+
   const [openId, setOpenId] = useState<FieldId | null>(null);
 
   const activeFields = FIELDS.filter((field) => rules[field.id] !== undefined);
+
   const availableFields = FIELDS.filter((field) => rules[field.id] === undefined);
 
   const matching = ITEMS.filter((item) => {
@@ -96,7 +103,7 @@ export const FiltersDemo = () => {
   });
 
   return (
-    <div className="w-full overflow-hidden rounded-fixture-card bg-card shadow-(--shadow-sm)">
+    <div className="rounded-fixture-card bg-card w-full overflow-hidden shadow-(--shadow-sm)">
       <FilterToolbar
         end={
           <span>
@@ -114,6 +121,7 @@ export const FiltersDemo = () => {
         />
         {activeFields.map((field) => {
           const rule = rules[field.id];
+
           if (rule === undefined) {
             return null;
           }
@@ -125,9 +133,11 @@ export const FiltersDemo = () => {
               key={field.id}
               onOpenChange={(next) => {
                 setOpenId(next ? field.id : null);
+
                 if (!next) {
                   setRules((current) => {
                     const latest = current[field.id];
+
                     return latest !== undefined && !isRuleComplete(latest)
                       ? dropRule(current, field.id)
                       : current;
@@ -158,6 +168,7 @@ export const FiltersDemo = () => {
             if (!isFieldId(id)) {
               return;
             }
+
             setRules((current) => ({
               ...current,
               [id]: current[id] ?? initialRule(SPECS[id].kind),
@@ -168,13 +179,13 @@ export const FiltersDemo = () => {
       </FilterToolbar>
       <ul className="m-0 list-none p-0">
         {matching.length === 0 ? (
-          <li className="flex h-24 items-center justify-center type-row text-muted-foreground">
+          <li className="type-row text-muted-foreground flex h-24 items-center justify-center">
             No matching items
           </li>
         ) : (
           matching.map((item) => (
             <li
-              className="flex h-10 items-center gap-2.5 px-4 type-row not-last:border-b not-last:border-border"
+              className="type-row not-last:border-border flex h-10 items-center gap-2.5 px-4 not-last:border-b"
               key={item.id}
             >
               <StatusMark

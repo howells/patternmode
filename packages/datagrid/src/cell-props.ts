@@ -8,6 +8,7 @@ const resolveWidth = <TData extends RowData>(
   fixed: boolean,
 ): string | undefined => {
   const { meta } = column.columnDef;
+
   const hasNumericSize =
     fixed || column.columnDef.size !== undefined || parsePxWidth(meta?.width) !== undefined;
 

@@ -1,6 +1,5 @@
-import type { ApiSection } from "@/components/docs-blocks";
-
 import { BrioletteDemo, BrioletteVariants } from "@/components/briolette-demo";
+import type { ApiSection } from "@/components/docs-blocks";
 import { PackageDocs } from "@/components/package-docs";
 import { componentMetadata } from "@/lib/catalogue";
 

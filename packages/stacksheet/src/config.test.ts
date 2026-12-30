@@ -8,6 +8,7 @@ const onCloseComplete = (_reason: string) => {};
 describe(resolveConfig, () => {
   it("returns all defaults when called with no args", () => {
     const config = resolveConfig();
+
     expect(config).toMatchObject({
       ariaLabel: "Sheet dialog",
       breakpoint: 768,
@@ -31,22 +32,26 @@ describe(resolveConfig, () => {
 
   it("resolves responsive side defaults", () => {
     const config = resolveConfig();
+
     expect(config.side).toStrictEqual({ desktop: "right", mobile: "bottom" });
   });
 
   it("resolves string side to both desktop and mobile", () => {
     const config = resolveConfig({ side: "left" });
+
     expect(config.side).toStrictEqual({ desktop: "left", mobile: "left" });
   });
 
   it("resolves responsive side with partial override", () => {
     const config = resolveConfig({ side: { desktop: "left" } });
+
     expect(config.side.desktop).toBe("left");
     expect(config.side.mobile).toBe("bottom");
   });
 
   it("resolves spring preset string", () => {
     const config = resolveConfig({ spring: "subtle" });
+
     expect(config.spring.damping).toBe(30);
     expect(config.spring.stiffness).toBe(300);
     expect(config.spring.mass).toBe(1);
@@ -54,6 +59,7 @@ describe(resolveConfig, () => {
 
   it("resolves partial spring config", () => {
     const config = resolveConfig({ spring: { damping: 50 } });
+
     expect(config.spring.damping).toBe(50);
     expect(config.spring.stiffness).toBe(400);
     expect(config.spring.mass).toBe(1);
@@ -61,6 +67,7 @@ describe(resolveConfig, () => {
 
   it("resolves stacking defaults", () => {
     const config = resolveConfig();
+
     expect(config.stacking.scaleStep).toBe(0.04);
     expect(config.stacking.offsetStep).toBe(16);
     expect(config.stacking.radius).toBe(12);
@@ -71,11 +78,13 @@ describe(resolveConfig, () => {
 
   it("defaults handle to inside", () => {
     const config = resolveConfig();
+
     expect(config.handle).toBe("inside");
   });
 
   it("passes through handle config", () => {
     const config = resolveConfig({ handle: "outside" });
+
     expect(config.handle).toBe("outside");
   });
 
@@ -83,16 +92,19 @@ describe(resolveConfig, () => {
 
   it("defaults snapPoints to empty array", () => {
     const config = resolveConfig();
+
     expect(config.snapPoints).toStrictEqual([]);
   });
 
   it("defaults snapToSequentialPoints to false", () => {
     const config = resolveConfig();
+
     expect(config.snapToSequentialPoints).toBe(false);
   });
 
   it("passes through snapPoints config", () => {
     const config = resolveConfig({ snapPoints: [0.3, 0.6, 1] });
+
     expect(config.snapPoints).toStrictEqual([0.3, 0.6, 1]);
   });
 
@@ -102,6 +114,7 @@ describe(resolveConfig, () => {
       snapPointIndex: 1,
       snapToSequentialPoints: true,
     });
+
     expect(config.snapPointIndex).toBe(1);
     expect(config.onSnapPointChange).toBe(onSnapPointChange);
     expect(config.snapToSequentialPoints).toBe(true);
@@ -111,6 +124,7 @@ describe(resolveConfig, () => {
 
   it("passes through onCloseComplete with reason signature", () => {
     const config = resolveConfig({ onCloseComplete });
+
     expect(config.onCloseComplete).toBe(onCloseComplete);
   });
 
@@ -134,6 +148,7 @@ describe(resolveConfig, () => {
       width: 500,
       zIndex: 200,
     });
+
     expect(config).toMatchObject({
       closeOnEscape: false,
       drag: false,

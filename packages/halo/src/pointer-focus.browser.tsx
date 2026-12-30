@@ -1,3 +1,5 @@
+import { describe, expect, it } from "vitest";
+import { render } from "vitest-browser-react";
 /*
  * Real-browser tests for the picker's pointer-to-keyboard handover.
  *
@@ -12,10 +14,9 @@
  * browser binaries — see AGENTS.md "Browser tests".
  */
 import { page, userEvent } from "vitest/browser";
-import { render } from "vitest-browser-react";
-import { describe, expect, it } from "vitest";
 
 import { ReadoutHaloPicker } from "./readout-halo-picker.browser-fixture";
+
 import "../dist/styles.css";
 
 const readout = () => page.getByTestId("readout").element().textContent ?? "";

@@ -7,14 +7,15 @@ import type { ComponentType, CSSProperties } from "react";
 import { RemoveScroll } from "react-remove-scroll";
 import type { StoreApi } from "zustand";
 import { useStore } from "zustand";
+
 import { useResolvedSide } from "./media";
 import { useBodyScale, useForegroundStack, useKeyboardInset } from "./renderer-effects";
 import { resolveClassNames } from "./renderer-helpers";
 import { SheetPanel } from "./sheet-panel";
-import { isComponent } from "./Store/store-args";
 import { useSnapState } from "./snap-state";
 import type { StackMotion } from "./stack-motion";
 import type { SheetStoreBundle } from "./store";
+import { isComponent } from "./Store/store-args";
 import type {
   ContentMap,
   ResolvedConfig,
@@ -42,7 +43,7 @@ declare global {
 // a layout read after the backdrop leaves makes it drop the stale layer.
 const handleBackdropExitComplete = () => {
   requestAnimationFrame(() => {
-    void document.body.offsetHeight;
+    document.body.getBoundingClientRect();
   });
 };
 
@@ -59,14 +60,17 @@ const getBackdropStyle = (
     willChange: "opacity",
     zIndex: config.zIndex,
   };
+
   if (!hasBackdropClass) {
     style.background = "var(--overlay, rgba(0, 0, 0, 0.15))";
   }
+
   return style;
 };
 
 /** Below this the overlay is invisible, and a closing stack can unmount it. */
 const BACKDROP_GONE = 0.001;
+
 /** Unmount a closing overlay even if no Panel ever reports its exit. */
 const BACKDROP_EXIT_FALLBACK_MS = 1000;
 
@@ -94,34 +98,44 @@ const Backdrop = ({
   const [isPresent, safeToRemove] = usePresence();
   useEffect(() => {
     let done = isPresent;
+
     const remove = () => {
       if (!done) {
         done = true;
         safeToRemove?.();
       }
     };
+
     const unsubscribe = opacity.on("change", (value) => {
       if (value <= BACKDROP_GONE) {
         remove();
       }
     });
+
     const fallback = setTimeout(remove, BACKDROP_EXIT_FALLBACK_MS);
+
     if (opacity.get() <= BACKDROP_GONE) {
       remove();
     }
+
     return () => {
       done = true;
       unsubscribe();
       clearTimeout(fallback);
     };
   }, [isPresent, opacity, safeToRemove]);
+
   return (
     <m.div
       className={className}
       data-stacksheet-contained={contained ? "" : undefined}
       onClick={isPresent ? onClick : undefined}
       ref={elementRef}
-      style={{ ...style, opacity, pointerEvents: isPresent ? undefined : "none" }}
+      style={{
+        ...style,
+        opacity,
+        pointerEvents: isPresent ? undefined : "none",
+      }}
     />
   );
 };
@@ -162,12 +176,15 @@ const resolveContent = <TMap extends object>(
   if (isComponent(type)) {
     return type;
   }
+
   const content = Object.entries(sheets ?? {}).find(([sheetType]) => sheetType === type)?.[1];
+
   if (!isContentComponent(content)) {
     throw new Error(
       `[stacksheet] No sheet is registered for type "${type}". Add it to the \`sheets\` prop of <StacksheetProvider>, or open the component directly.`,
     );
   }
+
   return content;
 };
 
@@ -178,11 +195,13 @@ const usePanelKeyboardInset = (
   contained: boolean,
 ) => {
   const panelWrapperRef = useRef<HTMLDivElement>(null);
+
   // The keyboard covers the viewport's bottom edge, which a contained stack doesn't sit on.
   const keyboardInset = useKeyboardInset(
     isOpen && side === "bottom" && config.repositionInputs && !contained,
     panelWrapperRef,
   );
+
   return { keyboardInset, panelWrapperRef };
 };
 
@@ -196,6 +215,7 @@ const useFocusRestore = (isOpen: boolean, getOpenerElement: () => Element | null
   useEffect(() => {
     if (!isOpen && wasOpenRef.current) {
       const el = getOpenerElement();
+
       if (
         el instanceof HTMLElement &&
         el.isConnected &&
@@ -205,6 +225,7 @@ const useFocusRestore = (isOpen: boolean, getOpenerElement: () => Element | null
         el.focus({ preventScroll: true });
       }
     }
+
     wasOpenRef.current = isOpen;
   }, [getOpenerElement, isOpen]);
 };
@@ -226,11 +247,13 @@ const useDismissalEffects = ({
   stackDepth: number;
 }) => {
   const acceptsDismissal = config.closeOnEscape && dismissible;
+
   const foreground = useForegroundStack(
     isOpen && (config.modal || acceptsDismissal),
     config.modal,
     onDismiss,
   );
+
   const canDismiss = foreground && acceptsDismissal;
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -239,12 +262,15 @@ const useDismissalEffects = ({
       if (e.key !== "Escape" || e.defaultPrevented) {
         return;
       }
+
       e.preventDefault();
       onDismiss();
     };
+
     if (canDismiss) {
       document.addEventListener("keydown", handleKeyDown);
     }
+
     return () => {
       if (canDismiss) {
         document.removeEventListener("keydown", handleKeyDown);
@@ -253,17 +279,21 @@ const useDismissalEffects = ({
   }, [canDismiss, onDismiss]);
   useEffect(() => {
     const CloseWatcherConstructor = globalThis.CloseWatcher;
+
     // CloseWatcher cannot distinguish Escape from other close requests (e.g.
     // the Android back gesture), so gating on `closeOnEscape` conservatively
     // disables back-gesture dismissal too when Escape dismissal is turned off.
     let watcher: InstanceType<NonNullable<typeof CloseWatcherConstructor>> | undefined;
+
     const handleClose = () => {
       onDismiss();
     };
+
     if (stackDepth > 0 && canDismiss && CloseWatcherConstructor !== undefined) {
       watcher = new CloseWatcherConstructor();
       watcher.addEventListener("close", handleClose);
     }
+
     return () => {
       if (watcher !== undefined) {
         watcher.removeEventListener("close", handleClose);
@@ -281,9 +311,10 @@ const useDismissals = <TMap extends object>(
   store: SheetStore<TMap>,
   { close, pop }: Pick<SheetStoreBundle<TMap>, "close" | "pop">,
 ) =>
-  // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization -- the library build does not run React Compiler; stable identities keep the Escape and CloseWatcher listeners from re-subscribing on every render.
+  // Keep the Escape and CloseWatcher listeners attached across renders.
   useMemo(() => {
     const actions = store.getState();
+
     return {
       close: actions.close,
       closeFromBackdrop: () => {
@@ -323,6 +354,7 @@ export const SheetRenderer = <TMap extends object>({
   const prefersReducedMotion = usePrefersReducedMotion();
   const classNames = resolveClassNames(classNamesProp);
   const contained = container !== undefined;
+
   const { activeSnapIndex, handleSnap, snapHeights } = useSnapState(
     config,
     isOpen,
@@ -330,11 +362,14 @@ export const SheetRenderer = <TMap extends object>({
     stack,
     container,
   );
+
   const { close, closeFromBackdrop, pop, popFromEscape, popFromSwipe } = useDismissals(
     store,
     dismissal,
   );
+
   const { panelWrapperRef, keyboardInset } = usePanelKeyboardInset(config, isOpen, side, contained);
+
   useBodyScale(config, isOpen, prefersReducedMotion);
   useFocusRestore(isOpen, dismissal.getOpenerElement);
   // The top Sheet decides: a dismissible Sheet pushed over one that is not can
@@ -352,12 +387,15 @@ export const SheetRenderer = <TMap extends object>({
   const showOverlay = isModal && config.showOverlay;
   const hasBackdropClass = classNames.backdrop !== "";
   const backdropStyle = getBackdropStyle(config, hasBackdropClass, dismissible);
+
   const handleExitComplete = () => {
     if (stack.length === 0) {
       config.onCloseComplete?.(dismissal.getCloseReason());
     }
   };
+
   const shouldLockScroll = isOpen && isModal && config.lockScroll;
+
   return (
     <LazyMotion features={domMax}>
       {showOverlay && (
@@ -388,6 +426,7 @@ export const SheetRenderer = <TMap extends object>({
               const isTop = depth === 0;
               const isNested = index > 0;
               const shouldRender = depth <= config.stacking.renderThreshold;
+
               return (
                 <SheetPanel
                   activeSnapIndex={activeSnapIndex}

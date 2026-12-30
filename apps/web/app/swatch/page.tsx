@@ -1,5 +1,4 @@
 import type { ApiSection } from "@/components/docs-blocks";
-
 import { PackageDocs } from "@/components/package-docs";
 import { SwatchDemo, SwatchVariants } from "@/components/swatch-demo";
 import { componentMetadata } from "@/lib/catalogue";

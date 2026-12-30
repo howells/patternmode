@@ -49,10 +49,13 @@ export const ChannelSlider = <Value extends ChannelValue = number>({
     "--patternmode-channel-size": PATTERNMODE_EXTENDED_SIZE_VALUES[size],
     ...style,
   };
+
   const min = props.min ?? 0;
   const max = props.max ?? 100;
+
   const share = (value: number) =>
     max <= min ? "0" : String(clamp((value - min) / (max - min), 0, 1));
+
   const rangeTrack = (
     values: readonly number[],
   ): CSSProperties & Record<`--${string}`, string> => ({

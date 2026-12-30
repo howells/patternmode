@@ -55,7 +55,9 @@ describe("DistributionBar math", () => {
       id: String(index),
       value,
     }));
+
     const next = removeDistributionSegment(segments, "0");
+
     expect(next.map((segment) => segment.value)).toStrictEqual([33.3, 33.4, 33.3]);
     expect(getDistributionTotal(next)).toBeCloseTo(100, 10);
   });
@@ -66,7 +68,9 @@ describe("DistributionBar math", () => {
       id: String(index),
       value,
     }));
+
     const next = removeDistributionSegment(segments, "0");
+
     expect(next.every(({ value }) => value >= 0)).toBe(true);
     expect(getDistributionTotal(next)).toBeCloseTo(0.6, 10);
   });

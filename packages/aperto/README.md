@@ -4,6 +4,7 @@ Opinionated, styled thumbnail-to-expanded media transitions for React.
 
 ```tsx
 import { Aperto, type ApertoMediaItem } from "@patternmode/aperto";
+
 import "@patternmode/aperto/styles.css";
 
 const media: ApertoMediaItem[] = [

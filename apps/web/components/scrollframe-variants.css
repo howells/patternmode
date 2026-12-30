@@ -3,7 +3,7 @@
 /* Each frame is sized to sit inside a 328 x 160 preview with room to spare, and
    holds more than it shows so the fades and scrollbars have something to do. */
 .sfv-card {
-  @apply h-[112px] shrink-0 overflow-hidden rounded-lg border border-border bg-card;
+  @apply border-border bg-card h-[112px] shrink-0 overflow-hidden rounded-lg border;
 }
 
 .sfv-card-narrow {
@@ -19,7 +19,7 @@
 }
 
 .sfv-line {
-  @apply block h-1.5 shrink-0 rounded-[3px] bg-border;
+  @apply bg-border block h-1.5 shrink-0 rounded-[3px];
 }
 
 .sfv-strip {

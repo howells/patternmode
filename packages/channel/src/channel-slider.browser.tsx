@@ -1,8 +1,10 @@
-import { page, userEvent } from "vitest/browser";
-import { render } from "vitest-browser-react";
 import { describe, expect, it, vi } from "vitest";
-import { ChannelSlider } from "./index";
+import { render } from "vitest-browser-react";
+import { page, userEvent } from "vitest/browser";
+
 import { ControlledChannelSlider } from "./controlled-channel-slider.browser-fixture";
+import { ChannelSlider } from "./index";
+
 import "../dist/styles.css";
 
 const background = "linear-gradient(to right, white, black)";
@@ -62,9 +64,11 @@ describe("ChannelSlider in the browser", () => {
     );
     const form = page.getByRole("form", { name: "Colour form" }).element();
     expect(form).toBeInstanceOf(HTMLFormElement);
+
     if (!(form instanceof HTMLFormElement)) {
-      throw new Error("Expected form");
+      throw new TypeError("Expected form");
     }
+
     expect(new FormData(form).get("warmth")).toBe("65");
     expect(new FormData(form).has("lightness")).toBe(false);
   });

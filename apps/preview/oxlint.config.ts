@@ -1,8 +1,9 @@
+import { ignorePatterns } from "@howells/lint/oxlint/core";
 import next from "@howells/lint/oxlint/next";
 import { componentSourceOverride } from "@howells/lint/oxlint/shadcn";
 
 /**
- * Mirrors the repo-root oxlint config (the Howells Next.js preset) and adds one
+ * Uses the Howells Next.js preset and adds one
  * exclusion: `components/ui` holds unmodified stock shadcn components generated
  * by `shadcn add`. They follow shadcn's own house style (function declarations,
  * no semicolons) rather than this repo's, and are regenerated on demand, so
@@ -12,8 +13,9 @@ import { componentSourceOverride } from "@howells/lint/oxlint/shadcn";
  * what catches generator regressions in them.
  */
 export default {
+  env: next.env,
   extends: [next],
-  ignorePatterns: ["components/ui/**"],
+  ignorePatterns: [...ignorePatterns, "components/ui/**"],
   // `components/patternmode` is the vendored design-system tree: every file
   // is a forwarding wrapper around a shadcn component. The shared override
   // stops the shadcn call-site rules there, including

@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { isPackageJson } from "./json-guards";
 
@@ -19,15 +19,17 @@ const root = path.resolve(import.meta.dirname, "../../..");
 /** @typedef {import("./json-guards").PackageJson} PackageJson */
 
 /**
- * @param {string} filePath Manifest file path.
+ * @param {string} filePath - Manifest file path.
  * @returns {PackageJson} Parsed package manifest.
  */
 const readPackageJson = (filePath) => {
   /** @type {unknown} */
   const parsed = JSON.parse(readFileSync(filePath, "utf-8"));
+
   if (!isPackageJson(parsed)) {
     throw new Error(`${path.relative(root, filePath)} is not a package manifest.`);
   }
+
   return parsed;
 };
 
@@ -39,6 +41,7 @@ const workspaceManifests = () =>
       .filter((entry) => entry.isDirectory())
       .map((entry) => {
         const packagePath = path.join(workspaceDir, entry.name);
+
         return {
           manifestPath: path.join(packagePath, "package.json"),
           packagePath,
@@ -48,7 +51,7 @@ const workspaceManifests = () =>
   );
 
 /**
- * @param {string} dir Directory to walk.
+ * @param {string} dir - Directory to walk.
  * @returns {string[]} Matching source files.
  */
 const walk = (dir) => {
@@ -59,10 +62,12 @@ const walk = (dir) => {
   for (const entry of entries) {
     const filePath = path.join(dir, entry);
     const stats = statSync(filePath);
+
     if (stats.isDirectory()) {
       if (entry === "dist" || entry === "node_modules" || entry === ".turbo") {
         continue;
       }
+
       files.push(...walk(filePath));
       continue;
     }
@@ -82,34 +87,39 @@ const manifests = workspaceManifests().map(({ manifestPath, packagePath }) => ({
 }));
 
 const privatePackages = manifests.filter(({ packageJson }) => packageJson.private === true);
+
 const publicPackages = manifests.filter(
   ({ packageJson, packagePath }) =>
     packagePath.startsWith("packages/") && packageJson.private !== true,
 );
 
-it("has private packages to police and public packages to police them in", () => {
-  expect(privatePackages.length).toBeGreaterThan(0);
-  expect(publicPackages.length).toBeGreaterThan(0);
-});
+describe("package boundaries", () => {
+  it("has private packages to police and public packages to police them in", () => {
+    expect(privatePackages.length).toBeGreaterThan(0);
+    expect(publicPackages.length).toBeGreaterThan(0);
+  });
 
-it("keeps every private workspace surface out of published source", () => {
-  const forbidden = privatePackages.flatMap(({ packageJson, packagePath }) => [
-    packageJson.name,
-    packagePath,
-  ]);
+  it("keeps every private workspace surface out of published source", () => {
+    const forbidden = privatePackages.flatMap(({ packageJson, packagePath }) => [
+      packageJson.name,
+      packagePath,
+    ]);
 
-  /** @type {string[]} */
-  const references = [];
-  for (const { packagePath } of publicPackages) {
-    for (const file of walk(path.join(root, packagePath, "src"))) {
-      const source = readFileSync(file, "utf-8");
-      for (const name of forbidden) {
-        if (source.includes(name)) {
-          references.push(`${path.relative(root, file)} references ${name}`);
+    /** @type {string[]} */
+    const references = [];
+
+    for (const { packagePath } of publicPackages) {
+      for (const file of walk(path.join(root, packagePath, "src"))) {
+        const source = readFileSync(file, "utf-8");
+
+        for (const name of forbidden) {
+          if (source.includes(name)) {
+            references.push(`${path.relative(root, file)} references ${name}`);
+          }
         }
       }
     }
-  }
 
-  expect(references).toEqual([]);
+    expect(references).toStrictEqual([]);
+  });
 });

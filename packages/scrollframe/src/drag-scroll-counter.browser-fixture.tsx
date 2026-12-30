@@ -1,4 +1,5 @@
 import { useState } from "react";
+
 import { ScrollFrame } from "./index";
 
 const Rail = ({ onActivate }: { onActivate: () => void }) => (
@@ -21,6 +22,7 @@ const Rail = ({ onActivate }: { onActivate: () => void }) => (
 /** A drag-scrollable rail of buttons beside a count of activations; shipped code never imports it. */
 export const Counter = () => {
   const [count, setCount] = useState(0);
+
   return (
     <div>
       <output data-slot="activations">{count}</output>

@@ -23,15 +23,19 @@ const scrollBehavior = (event: MouseEvent<HTMLAnchorElement>): ScrollBehavior =>
 /** On Home the pane scrolls, not the window, so going to the top is the pane's job. */
 const scrollHomeToTop = (event: MouseEvent<HTMLAnchorElement>) => {
   const pane = document.querySelector<HTMLElement>(HOME_PANE);
+
   if (pane === null) {
     return;
   }
+
   event.preventDefault();
   pane.scrollTo({ behavior: scrollBehavior(event), top: 0 });
+
   // Leaving a section is a step Back can undo, like the contents links.
   if (window.location.hash !== "") {
     history.pushState(history.state, "", "/");
   }
+
   pane.focus({ preventScroll: true });
 };
 
@@ -39,15 +43,23 @@ const scrollHomeToTop = (event: MouseEvent<HTMLAnchorElement>) => {
  * On Home a contents link moves the pane directly, so a second click on the
  * section already in the address bar still goes there.
  */
-const scrollHomeToSection = (event: MouseEvent<HTMLAnchorElement>, href: string) => {
+const scrollHomeToSection = (event: MouseEvent<HTMLAnchorElement>) => {
   const pane = document.querySelector<HTMLElement>(HOME_PANE);
-  const hash = href.slice(href.indexOf("#"));
-  const section = pane?.querySelector<HTMLElement>(hash);
-  if (pane === null || section === null || section === undefined) {
+
+  if (pane === null) {
     return;
   }
+
+  const { hash } = event.currentTarget;
+  const section = pane.querySelector<HTMLElement>(`#${CSS.escape(hash.slice(1))}`);
+
+  if (section === null) {
+    return;
+  }
+
   event.preventDefault();
   section.scrollIntoView({ behavior: scrollBehavior(event), block: "start" });
+
   if (window.location.hash !== hash) {
     history.pushState(history.state, "", `/${hash}`);
   }
@@ -65,6 +77,7 @@ const currentItem = ({
   if (onComponent) {
     return "components";
   }
+
   return onHome ? activeSection : null;
 };
 
@@ -79,6 +92,7 @@ export const SiteHeader = () => {
   const activeSection = useActiveSection();
   const onHome = pathname === "/";
   const firstSegment = pathname.split("/")[1] ?? "";
+
   const onComponent = firstSegment === "components" || isComponentSlug(firstSegment);
 
   const currentId = currentItem({ activeSection, onComponent, onHome });
@@ -106,13 +120,7 @@ export const SiteHeader = () => {
                     aria-current={currentId === item.id ? currentKind : undefined}
                     className="site-nav-link"
                     href={item.href}
-                    onClick={
-                      onHome && item.href.startsWith("/#")
-                        ? (event) => {
-                            scrollHomeToSection(event, item.href);
-                          }
-                        : undefined
-                    }
+                    onClick={onHome && item.href.startsWith("/#") ? scrollHomeToSection : undefined}
                   >
                     {item.label}
                   </Link>

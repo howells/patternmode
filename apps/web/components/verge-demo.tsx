@@ -2,9 +2,11 @@
 
 import { Verge } from "@patternmode/verge";
 import { useRef, useState } from "react";
+
 import { CheckIcon, CopyIcon } from "./copy-icons";
 import { useClipboard } from "./use-clipboard";
 import { ActionIcon } from "./verge-action";
+
 import "@patternmode/verge/styles.css";
 import "./verge-demo.css";
 
@@ -54,10 +56,13 @@ const ColourRow = ({
             ) {
               return;
             }
+
             event.preventDefault();
+
             if (event.key === "Escape") {
               event.currentTarget.value = name;
             }
+
             pencil.current?.focus();
           }}
           ref={selectName}
@@ -105,6 +110,7 @@ const ColourRow = ({
 
 export const VergeDemo = () => {
   const { copied, copy, failed } = useClipboard();
+
   return (
     <>
       <ul className="verge-demo-list">

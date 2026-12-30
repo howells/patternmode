@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 
 import { SheetStage } from "@/components/sheet-stage";
 import { VariantCell, VariantsBlock } from "@/components/variant-cells";
+
 import "@patternmode/stacksheet/styles.css";
 import "./stacksheet-demo.css";
 
@@ -102,6 +103,7 @@ const cell = (
       </StacksheetProvider>
     );
   };
+
   return Cell;
 };
 
@@ -109,25 +111,30 @@ const SIDE_INSET: [number, number, number, number] = [10, 10, 10, 10];
 const BOTTOM_INSET: [number, number, number, number] = [10, 10, 0, 10];
 
 const RightSide = cell({ side: "right", width: 92 }, SideContent, SIDE_INSET, "cell-panel");
+
 const LeftSide = cell({ side: "left", width: 92 }, SideContent, SIDE_INSET, "cell-panel");
+
 const BottomSheet = cell(
   { side: "bottom", snapPoints: [96] },
   BottomContent,
   BOTTOM_INSET,
   "cell-panel cell-panel-bottom",
 );
+
 const SnapPoints = cell(
   { side: "bottom", snapPoints: [44, 78, 120] },
   Guides,
   BOTTOM_INSET,
   "cell-panel cell-panel-bottom",
 );
+
 const FittedHeight = cell(
   { height: "fit", side: "bottom" },
   Fitted,
   BOTTOM_INSET,
   "cell-panel cell-panel-bottom",
 );
+
 const NonModal = cell({ side: "right", width: 92 }, SideContent, SIDE_INSET, "cell-panel");
 
 export const StacksheetVariants = () => (

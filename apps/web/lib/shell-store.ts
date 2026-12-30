@@ -15,6 +15,7 @@ const listeners = new Set<() => void>();
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
+
   return () => {
     listeners.delete(listener);
   };
@@ -24,7 +25,9 @@ export const setActiveSection = (next: HomeSectionId | null) => {
   if (next === activeSection) {
     return;
   }
+
   activeSection = next;
+
   for (const listener of listeners) {
     listener();
   }
@@ -50,21 +53,27 @@ const ENTRY_KEY = "patternmodeScrollEntry";
 
 const readEntryToken = (): number | null => {
   const state: unknown = history.state;
+
   if (!(state instanceof Object) || !(ENTRY_KEY in state)) {
     return null;
   }
+
   const token = Number(state[ENTRY_KEY]);
+
   return Number.isNaN(token) ? null : token;
 };
 
 const claimEntryToken = (): number => {
   const existing = readEntryToken();
+
   if (existing !== null) {
     return existing;
   }
+
   const token = Math.floor(Math.random() * Number.MAX_SAFE_INTEGER);
   // Keep the router's own state: it tells the app router the entry is its own.
   history.replaceState({ ...history.state, [ENTRY_KEY]: token }, "");
+
   return token;
 };
 
@@ -72,6 +81,7 @@ const storageKey = (token: number, key: string) => `patternmode:scroll:${token}:
 
 export const saveScroll = (key: string, top: number) => {
   const token = claimEntryToken();
+
   try {
     sessionStorage.setItem(storageKey(token, key), String(Math.round(top)));
   } catch {
@@ -82,11 +92,14 @@ export const saveScroll = (key: string, top: number) => {
 /** The offset saved on this history entry, or null on a fresh navigation. */
 export const readRestorableScroll = (key: string): number | null => {
   const token = readEntryToken();
+
   if (token === null) {
     return null;
   }
+
   try {
     const value = sessionStorage.getItem(storageKey(token, key));
+
     return value === null ? null : Number(value);
   } catch {
     return null;

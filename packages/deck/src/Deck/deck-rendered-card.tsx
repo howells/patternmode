@@ -57,6 +57,7 @@ type PointerLikeEvent = MouseEvent | TouchEvent | PointerEvent;
 const useCardDirection = (present: boolean, current: AdvanceDirection | null) => {
   const latest: unknown = usePresenceData();
   const [departure, setDeparture] = useState<AdvanceDirection | null>();
+
   if (!present && departure === undefined) {
     if (
       // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Motion returns untyped presence data. Guard the record before validating the direction.
@@ -67,11 +68,14 @@ const useCardDirection = (present: boolean, current: AdvanceDirection | null) =>
     ) {
       throw new Error("Deck exit is missing its direction.");
     }
+
     setDeparture(latest.direction);
   }
+
   if (present && departure !== undefined) {
     setDeparture(undefined);
   }
+
   return departure === undefined ? current : departure;
 };
 
@@ -105,13 +109,16 @@ const useDragResponse = (dragOffset: MotionValue<number>, depth: number, stack: 
   const rest = getRestPose(depth, stack);
   const promoted = getRestPose(depth - 1, stack);
   const responds = depth > 0 && !stack.reduceMotion;
+
   const progress = useTransform(dragOffset, (offset) =>
     responds ? Math.min(1, Math.abs(offset) / BG_RESPONSE_RAMP) * BG_RESPONSE_FACTOR : 0,
   );
+
   const scale = useSpring(
     useTransform(progress, (value) => 1 + ((promoted.scale - rest.scale) * value) / rest.scale),
     CARD_SCALE_SPRING,
   );
+
   const lift = useSpring(
     useTransform(progress, (value) => (promoted.y - rest.y) * value),
     CARD_Y_SPRING,
@@ -159,12 +166,13 @@ const useCardDrag = (consumerRef: DeckCardProps["ref"], active: boolean, reduceM
   // release position until we know whether this card stays or exits.
   useMotionValueEvent(dragX, "change", (offset) => {
     const releasing = dragWidth.current > 0 && dragX.isAnimating();
+
     if (active && !releasing) {
       x.set(offset);
     }
   });
 
-  // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization -- an inline ref callback makes React 19 call ref(null) then ref(node) on every render; the library build does not run React Compiler.
+  // An inline callback would detach and reattach the ref on every render.
   const attachCardRef = useCallback(
     (node: HTMLDivElement | null) => {
       cardRef.current = node;
@@ -187,7 +195,9 @@ const useCardDrag = (consumerRef: DeckCardProps["ref"], active: boolean, reduceM
       width: dragWidth.current,
       x: reduceMotion ? null : x,
     };
+
     dragWidth.current = 0;
+
     return release;
   };
 
@@ -213,15 +223,20 @@ export const DeckRenderedCard = ({
   const front = depth === 0;
   const active = present && front;
   const cardProps = item.element.props;
+
   const idleRotate = reduceMotion ? 0 : resolveCardRotation(item.id, stack.rotation);
+
   const tilt = useMotionValue(0);
+
   const { attachCardRef, dragX, handleDragStart, takeRelease, x } = useCardDrag(
     cardProps.ref,
     active,
     reduceMotion,
   );
+
   const response = useDragResponse(interactions.dragOffset, depth, stack);
   const depthVariable = { "--deck-depth": depth };
+
   const style: MotionStyle = {
     ...cardProps.style,
     ...depthVariable,
@@ -232,6 +247,7 @@ export const DeckRenderedCard = ({
     x,
     zIndex: front && !present ? stack.visibleCount + 1 : stack.visibleCount - depth,
   };
+
   if (reduceMotion) {
     style.scale = response.rest.scale;
     style.y = response.rest.y;

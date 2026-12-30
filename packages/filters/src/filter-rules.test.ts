@@ -43,7 +43,10 @@ describe("filter rules", () => {
     expect(matchesRule(april15, { operator: "after", value: "2026-04-14" })).toBe(true);
     expect(matchesRule(april15, { operator: "before", value: "2026-04-16" })).toBe(true);
     expect(
-      matchesRule(april15, { operator: "between_dates", value: ["2026-04-01", "2026-04-30"] }),
+      matchesRule(april15, {
+        operator: "between_dates",
+        value: ["2026-04-01", "2026-04-30"],
+      }),
     ).toBe(true);
   });
 
@@ -73,9 +76,11 @@ describe("filter rules", () => {
   it("returns fresh objects from initialRule and caches compiled predicates", () => {
     const first = initialRule("option");
     const second = initialRule("option");
+
     expect(first).not.toBe(second);
 
     const rule = { operator: "any_of", value: ["ready"] } as const;
+
     expect(compileRule(rule)).toBe(compileRule(rule));
   });
 
@@ -100,7 +105,10 @@ describe("filter rules", () => {
 
   it("normalizes raw cell values and summarizes rules", () => {
     expect(readCellValue("")).toStrictEqual({ kind: "blank" });
-    expect(readCellValue([1, 2])).toStrictEqual({ kind: "list", values: ["1", "2"] });
+    expect(readCellValue([1, 2])).toStrictEqual({
+      kind: "list",
+      values: ["1", "2"],
+    });
     expect(readCellValue(true)).toStrictEqual({ kind: "boolean", value: true });
     expect(
       ruleSummary(

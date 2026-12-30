@@ -34,22 +34,28 @@ const keyDelta = (key: string, total: number, step: number) => {
     case "ArrowDown": {
       return -step;
     }
+
     case "ArrowRight":
     case "ArrowUp": {
       return step;
     }
+
     case "PageDown": {
       return -10 * step;
     }
+
     case "PageUp": {
       return 10 * step;
     }
+
     case "Home": {
       return -total;
     }
+
     case "End": {
       return total;
     }
+
     default: {
       return null;
     }
@@ -66,19 +72,26 @@ const dragWeights = (
   dragStep: number | undefined,
 ) => {
   const { pointer, index, start: initial } = edit;
+
   if (!pointer || pointer.width <= 0) {
     return initial;
   }
+
   const { total, sanitized } = deriveDistribution(initial);
   const delta = ((clientX - pointer.x) / pointer.width) * total;
+
   if (!delta) {
     return initial;
   }
+
   let amount = delta;
+
   if (dragStep !== undefined && dragStep > 0) {
     const edge = sanitized.slice(0, index + 1).reduce((sum, weight) => sum + weight, 0);
+
     amount = Math.round((edge + delta) / dragStep) * dragStep - edge;
   }
+
   return moveWeights(initial, index, amount, minValue);
 };
 
@@ -103,6 +116,7 @@ export const useDistributionBar = <Track extends HTMLElement = HTMLDivElement>({
     active.current = edit;
     setKeyAdjusting(pointer === null);
     setDraft(initial);
+
     return edit;
   };
 
@@ -117,9 +131,11 @@ export const useDistributionBar = <Track extends HTMLElement = HTMLDivElement>({
   const finish = (edit: Edit, cancel: boolean) => {
     active.current = null;
     setDraft(null);
+
     if (edit.current[edit.index] === edit.start[edit.index]) {
       return;
     }
+
     if (cancel) {
       onChange?.(edit.start);
     } else {
@@ -130,6 +146,7 @@ export const useDistributionBar = <Track extends HTMLElement = HTMLDivElement>({
   const getHandleProps = (index: number) => {
     const cancel = (event: PointerEvent<HTMLElement>) => {
       const edit = dragFor(active.current, index, event.pointerId);
+
       if (edit) {
         finish(edit, true);
       }
@@ -137,8 +154,10 @@ export const useDistributionBar = <Track extends HTMLElement = HTMLDivElement>({
 
     const drag = (event: PointerEvent<HTMLElement>) => {
       const edit = dragFor(active.current, index, event.pointerId);
+
       if (edit) {
         preview(edit, dragWeights(edit, event.clientX, minValue, dragStep));
+
         if (event.type === "pointerup") {
           finish(edit, false);
         }
@@ -147,6 +166,7 @@ export const useDistributionBar = <Track extends HTMLElement = HTMLDivElement>({
 
     const endKeys = () => {
       const edit = active.current;
+
       if (edit?.pointer === null && edit.index === index) {
         finish(edit, false);
       }
@@ -162,16 +182,21 @@ export const useDistributionBar = <Track extends HTMLElement = HTMLDivElement>({
       onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
         setPointerFocus(null);
         const edit = active.current;
+
         if (event.key === "Escape" && edit) {
           event.preventDefault();
           event.stopPropagation();
           finish(edit, true);
+
           return;
         }
+
         const delta = keyDelta(event.key, deriveDistribution([...weights]).total, step);
+
         if (delta === null || edit?.pointer || (edit && edit.index !== index)) {
           return;
         }
+
         event.preventDefault();
         const current = edit ?? start(index, null);
         preview(current, moveWeights(current.current, index, delta, minValue));
@@ -187,6 +212,7 @@ export const useDistributionBar = <Track extends HTMLElement = HTMLDivElement>({
         if (event.button !== 0 || active.current?.pointer) {
           return;
         }
+
         endKeys();
         // WebKit otherwise focuses the page, so the handle never receives Escape.
         event.preventDefault();

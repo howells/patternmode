@@ -24,13 +24,16 @@ const options: TagItem[] = [
   { id: "duplicate-b", label: "Duplicate" },
   { disabled: true, id: "locked", label: "Locked" },
 ];
+
 const EMPTY_TAGS: TagItem[] = [];
 
 const getOption = (index: number): TagItem => {
   const option = options[index];
+
   if (option === undefined) {
     throw new Error(`Missing test option at index ${index}.`);
   }
+
   return option;
 };
 
@@ -69,10 +72,30 @@ const ControlledTagSelector = ({
    The class is the published styling contract, so query that instead. */
 const bySelectedScroll = (): HTMLElement => {
   const element = document.querySelector<HTMLElement>(".patternmode-tag-selector__scroll");
+
   if (!element) {
     throw new Error("expected the selected-tag scroll region");
   }
+
   return element;
+};
+
+const ComposableTags = ({ visible = options }: { visible?: TagItem[] }) => {
+  const [value, setValue] = useState<TagItem[]>([]);
+
+  return (
+    <TagSelector.Root aria-label="Project tags" onChange={setValue} options={options} value={value}>
+      <TagSelector.Trigger placeholder="Pick tags" />
+      <TagSelector.Content>
+        <TagSelector.Search />
+        <TagSelector.List>
+          {visible.map((item) => (
+            <TagSelector.Option item={item} key={item.id} />
+          ))}
+        </TagSelector.List>
+      </TagSelector.Content>
+    </TagSelector.Root>
+  );
 };
 
 describe(TagSelector, () => {
@@ -109,7 +132,9 @@ describe(TagSelector, () => {
 
     expect(screen.getByText("Badge")).toHaveAttribute("data-slot", "badge");
     expect(screen.getByText("Badge")).toHaveAttribute("data-variant", "outline");
+
     const tag = screen.getByText("Needs review").closest("[data-slot='tag']");
+
     expect(tag).toHaveAttribute("data-slot", "tag");
     expect(tag).toHaveAttribute("data-variant", "destructive");
   });
@@ -125,6 +150,7 @@ describe(TagSelector, () => {
 
   it("commits on Enter and on each configured separator, and only those", async () => {
     const user = userEvent.setup();
+
     const onCreateItem = vi.fn<(label: string) => TagItem>((label) => ({
       id: label.toLowerCase(),
       label,
@@ -133,7 +159,11 @@ describe(TagSelector, () => {
     render(<ControlledTagSelector onCreateItem={onCreateItem} separators={[";"]} />);
 
     await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
-    const search = screen.getByRole("combobox", { name: "Search Project tags" });
+
+    const search = screen.getByRole("combobox", {
+      name: "Search Project tags",
+    });
+
     await user.type(search, "Indoor;Out,door{Enter}");
 
     expect(onCreateItem.mock.calls).toStrictEqual([["Indoor"], ["Out,door"]]);
@@ -142,9 +172,11 @@ describe(TagSelector, () => {
   it("reports a failed creation and keeps the draft for a retry", async () => {
     const user = userEvent.setup();
     const failure = new Error("Tag service unavailable");
+
     const onCreateItem = vi.fn<(label: string) => Promise<TagItem>>(async () => {
       throw failure;
     });
+
     const onCreateItemError = vi.fn<(error: TagCreationError) => void>();
 
     render(
@@ -152,14 +184,22 @@ describe(TagSelector, () => {
     );
 
     await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
-    const search = screen.getByRole("combobox", { name: "Search Project tags" });
+
+    const search = screen.getByRole("combobox", {
+      name: "Search Project tags",
+    });
+
     await user.type(search, "Broken{Enter}");
 
     await waitFor(() => {
       expect(onCreateItemError).toHaveBeenCalledOnce();
     });
+
     expect(onCreateItemError.mock.calls[0]?.[0]).toBeInstanceOf(TagCreationError);
-    expect(onCreateItemError.mock.calls[0]?.[0]).toMatchObject({ cause: failure, label: "Broken" });
+    expect(onCreateItemError.mock.calls[0]?.[0]).toMatchObject({
+      cause: failure,
+      label: "Broken",
+    });
     expect(search).toHaveValue("Broken");
     expect(
       within(screen.getByRole("button", { name: /^Project tags\b/u })).queryByText("Broken"),
@@ -169,12 +209,15 @@ describe(TagSelector, () => {
   it("selects the pasted labels that were created when another fails", async () => {
     const user = userEvent.setup();
     const failure = new Error("Rejected label");
+
     const onCreateItem = vi.fn<(label: string) => Promise<TagItem>>(async (label) => {
       if (label === "Broken") {
         throw failure;
       }
+
       return { id: label.toLowerCase(), label };
     });
+
     const onCreateItemError = vi.fn<(error: TagCreationError) => void>();
 
     render(
@@ -191,8 +234,12 @@ describe(TagSelector, () => {
     await waitFor(() => {
       expect(onCreateItemError).toHaveBeenCalledOnce();
     });
+
     expect(onCreateItemError.mock.calls[0]?.[0]).toBeInstanceOf(TagCreationError);
-    expect(onCreateItemError.mock.calls[0]?.[0]).toMatchObject({ cause: failure, label: "Broken" });
+    expect(onCreateItemError.mock.calls[0]?.[0]).toMatchObject({
+      cause: failure,
+      label: "Broken",
+    });
     expect(
       screen.getAllByDisplayValue(/indoor|broken/u).map((input) => input.getAttribute("value")),
     ).toStrictEqual(["indoor"]);
@@ -207,6 +254,7 @@ describe(TagSelector, () => {
     render(<ControlledTagSelector defaultValue={[getOption(0), getOption(1)]} />);
 
     const trigger = screen.getByRole("button", { name: /^Project tags\b/u });
+
     expect(trigger).toHaveAccessibleName("Project tags Accessible Command menu");
     expect(trigger).toHaveAttribute("data-slot", "tag-selector-trigger");
     expect(bySelectedScroll()).toHaveAttribute("data-slot", "scrollframe");
@@ -221,7 +269,9 @@ describe(TagSelector, () => {
     );
 
     const trigger = screen.getByRole("button", { name: /^Project tags\b/u });
+
     const removeMarks = trigger.querySelectorAll('[data-slot="tag-selector-remove"]');
+
     // The trigger is a button, so each mark is a hidden span, not a nested button.
     expect(
       [...removeMarks].map((mark) => [mark.tagName, mark.getAttribute("aria-hidden")]),
@@ -231,9 +281,11 @@ describe(TagSelector, () => {
     ]);
 
     const [firstMark] = removeMarks;
+
     if (firstMark === undefined) {
       throw new Error("expected a remove mark");
     }
+
     await user.click(firstMark);
 
     expect(trigger).toHaveAccessibleName("Project tags Command menu");
@@ -255,7 +307,10 @@ describe(TagSelector, () => {
       />,
     );
 
-    const trigger = screen.getByRole("button", { name: "Locked tags Accessible" });
+    const trigger = screen.getByRole("button", {
+      name: "Locked tags Accessible",
+    });
+
     expect(trigger.querySelector(".patternmode-tag-selector__chevron")).toHaveAttribute(
       "aria-hidden",
       "true",
@@ -276,9 +331,11 @@ describe(TagSelector, () => {
       container.ownerDocument.querySelector('[data-slot="tag-selector-list"]'),
     ).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Search Project tags" })).toBeInTheDocument();
+
     // Base UI's Popover popup defaults to role="dialog"; the combobox pattern
     // requires it stripped so the popup is a plain container.
     const content = container.ownerDocument.querySelector('[data-slot="tag-selector-content"]');
+
     expect(content).not.toBeNull();
     expect(content).not.toHaveAttribute("role", "dialog");
   });
@@ -291,14 +348,17 @@ describe(TagSelector, () => {
     await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
 
     const selectedOption = screen.getByRole("option", { name: "Accessible" });
+
     expect(selectedOption).toHaveAttribute("aria-selected", "true");
 
     await user.click(selectedOption);
+
     expect(
       within(screen.getByRole("button", { name: /^Project tags\b/u })).queryByText("Accessible"),
     ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("option", { name: "Command menu" }));
+
     expect(
       within(screen.getByRole("button", { name: /^Project tags\b/u })).getByText("Command menu"),
     ).toBeInTheDocument();
@@ -306,6 +366,7 @@ describe(TagSelector, () => {
 
   it("creates items through the create option after matching options", async () => {
     const user = userEvent.setup();
+
     const onCreateItem = vi.fn<(label: string) => TagItem>((label) => ({
       id: label.toLowerCase().replaceAll(/\s+/gu, "-"),
       label,
@@ -319,6 +380,7 @@ describe(TagSelector, () => {
     const optionTexts = screen
       .getAllByRole("option")
       .map((option) => option.textContent?.replaceAll(/\s+/gu, " ").trim());
+
     expect(optionTexts.at(-1)).toBe('Create "a"');
 
     await user.click(screen.getByRole("option", { name: 'Create "a"' }));
@@ -331,6 +393,7 @@ describe(TagSelector, () => {
 
   it("resolves exact draft matches to existing options and leaves ambiguous labels explicit", async () => {
     const user = userEvent.setup();
+
     const onCreateItem = vi.fn<(label: string) => TagItem>((label) => ({
       id: `new-${label}`,
       label,
@@ -339,9 +402,13 @@ describe(TagSelector, () => {
     render(<ControlledTagSelector onCreateItem={onCreateItem} />);
 
     await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
-    const search = screen.getByRole("combobox", { name: "Search Project tags" });
+
+    const search = screen.getByRole("combobox", {
+      name: "Search Project tags",
+    });
 
     await user.type(search, "Accessible{Enter}");
+
     expect(onCreateItem).not.toHaveBeenCalled();
     expect(
       within(screen.getByRole("button", { name: /^Project tags\b/u })).getByText("Accessible"),
@@ -349,6 +416,7 @@ describe(TagSelector, () => {
 
     await user.clear(search);
     await user.type(search, "Duplicate{Enter}");
+
     expect(onCreateItem).not.toHaveBeenCalled();
     expect(
       within(screen.getByRole("button", { name: /^Project tags\b/u })).queryByText("Duplicate"),
@@ -357,6 +425,7 @@ describe(TagSelector, () => {
 
   it("creates multiple pasted labels through onCreateItem and serializes selected ids", async () => {
     const user = userEvent.setup();
+
     const onCreateItem = vi.fn<(label: string) => TagItem>((label) => ({
       id: label.toLowerCase(),
       label,
@@ -407,10 +476,12 @@ describe(TagSelector, () => {
     expect(screen.getByText("Custom tag Command menu")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
+
     expect(screen.getByText("Custom option Keyboard first")).toBeInTheDocument();
     expect(screen.queryByText("Custom option Accessible")).not.toBeInTheDocument();
 
     await user.type(screen.getByRole("combobox", { name: "Search Project tags" }), "s");
+
     expect(onSearchChange).toHaveBeenCalledWith("keys");
   });
 
@@ -421,42 +492,22 @@ describe(TagSelector, () => {
 
     await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
     await user.type(screen.getByRole("combobox", { name: "Search Project tags" }), "locked");
+
     expect(screen.getByRole("option", { name: "Locked" })).toBeDisabled();
   });
 
   it("supports TagSelector parts for composable layouts", async () => {
     const user = userEvent.setup();
 
-    const ComposableExample = () => {
-      const [value, setValue] = useState<TagItem[]>([]);
+    render(<ComposableTags />);
 
-      return (
-        <TagSelector.Root
-          aria-label="Project tags"
-          onChange={setValue}
-          options={options}
-          value={value}
-        >
-          <TagSelector.Trigger placeholder="Pick tags" />
-          <TagSelector.Content>
-            <TagSelector.Search />
-            <TagSelector.List>
-              {options.map((item) => (
-                <TagSelector.Option item={item} key={item.id} />
-              ))}
-            </TagSelector.List>
-          </TagSelector.Content>
-        </TagSelector.Root>
-      );
-    };
-
-    render(<ComposableExample />);
     expect(screen.getByRole("button", { name: "Project tags Pick tags" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
     await user.keyboard("{ArrowDown}");
 
     const activeOption = screen.getByRole("option", { name: "Accessible" });
+
     expect(activeOption).toHaveAttribute("data-active", "true");
     expect(screen.getByRole("combobox", { name: "Search Project tags" })).toHaveAttribute(
       "aria-activedescendant",
@@ -478,13 +529,18 @@ describe(TagSelector, () => {
     await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
 
     const listbox = screen.getByRole("listbox");
+
     expect(listbox).toHaveAttribute("data-slot", "tag-selector-list");
 
-    const search = screen.getByRole("combobox", { name: "Search Project tags" });
+    const search = screen.getByRole("combobox", {
+      name: "Search Project tags",
+    });
+
     expect(search).toHaveAttribute("aria-expanded", "true");
     expect(search).toHaveAttribute("aria-controls", listbox.id);
 
     const listedOptions = within(listbox).getAllByRole("option");
+
     expect(listedOptions.length).toBeGreaterThan(0);
     expect(listedOptions[0]).toHaveAttribute("aria-selected", "false");
   });
@@ -492,45 +548,29 @@ describe(TagSelector, () => {
   it("lets consumer-provided TagSelector.List children replace the generated options", async () => {
     const user = userEvent.setup();
 
-    const ComposableExample = () => {
-      const [value, setValue] = useState<TagItem[]>([]);
-
-      return (
-        <TagSelector.Root
-          aria-label="Project tags"
-          onChange={setValue}
-          options={options}
-          value={value}
-        >
-          <TagSelector.Trigger placeholder="Pick tags" />
-          <TagSelector.Content>
-            <TagSelector.Search />
-            <TagSelector.List>
-              <TagSelector.Option item={getOption(2)} />
-            </TagSelector.List>
-          </TagSelector.Content>
-        </TagSelector.Root>
-      );
-    };
-
-    render(<ComposableExample />);
+    render(<ComposableTags visible={[getOption(2)]} />);
 
     await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
 
-    const consumerOption = screen.getByRole("option", { name: "Keyboard first" });
+    const consumerOption = screen.getByRole("option", {
+      name: "Keyboard first",
+    });
+
     expect(consumerOption).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: "Accessible" })).not.toBeInTheDocument();
 
     const listbox = screen.getByRole("listbox");
+
     expect(consumerOption).toHaveAttribute("id", `${listbox.id}-option-keyboard`);
   });
 
   it("keeps selections made while an async onCreateItem is resolving", async () => {
     const user = userEvent.setup();
     const resolvers: (() => void)[] = [];
+
     const onCreateItem = vi.fn<(label: string) => Promise<TagItem>>(
       async (label) =>
-        // eslint-disable-next-line promise/avoid-new -- a deferred promise keeps creation in flight while the user selects another option.
+        // Keep creation in flight while the user selects another option.
         await new Promise<TagItem>((resolve) => {
           resolvers.push(() => {
             resolve({ id: label.toLowerCase(), label });
@@ -542,10 +582,12 @@ describe(TagSelector, () => {
 
     await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
     await user.paste("Indoor, Outdoor");
+
     expect(onCreateItem).toHaveBeenCalledTimes(2);
 
     await user.click(screen.getByRole("option", { name: "Accessible" }));
     const trigger = screen.getByRole("button", { name: /^Project tags\b/u });
+
     expect(within(trigger).getByText("Accessible")).toBeInTheDocument();
 
     for (const resolveCreate of resolvers) {
@@ -553,6 +595,7 @@ describe(TagSelector, () => {
     }
 
     const indoor = await within(trigger).findByText("Indoor");
+
     expect(indoor).toBeInTheDocument();
     expect(within(trigger).getByText("Outdoor")).toBeInTheDocument();
     expect(within(trigger).getByText("Accessible")).toBeInTheDocument();
@@ -561,8 +604,10 @@ describe(TagSelector, () => {
   it("dedupes pasted duplicate labels before creating items", async () => {
     const user = userEvent.setup();
     let createdCount = 0;
+
     const onCreateItem = vi.fn<(label: string) => TagItem>((label) => {
       createdCount += 1;
+
       return { id: `created-${createdCount}`, label };
     });
 
@@ -579,6 +624,7 @@ describe(TagSelector, () => {
 
   it("ignores Enter and separator commits during IME composition", async () => {
     const user = userEvent.setup();
+
     const onCreateItem = vi.fn<(label: string) => TagItem>((label) => ({
       id: label.toLowerCase(),
       label,
@@ -587,11 +633,16 @@ describe(TagSelector, () => {
     render(<ControlledTagSelector onCreateItem={onCreateItem} />);
 
     await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
-    const search = screen.getByRole("combobox", { name: "Search Project tags" });
+
+    const search = screen.getByRole("combobox", {
+      name: "Search Project tags",
+    });
+
     await user.type(search, "kanji");
 
     fireEvent.keyDown(search, { isComposing: true, key: "Enter" });
     fireEvent.keyDown(search, { isComposing: true, key: "," });
+
     expect(onCreateItem).not.toHaveBeenCalled();
 
     fireEvent.keyDown(search, { key: "Enter" });

@@ -164,6 +164,7 @@ const TagSelectorTrigger = ({
 }: TagSelectorTriggerProps) => {
   const context = useTagSelectorContext();
   const emptyLabel = placeholder ?? context.placeholder;
+
   const selection =
     context.value.length > 0 ? context.value.map((item) => item.label).join(" ") : emptyLabel;
 
@@ -201,6 +202,7 @@ const TagSelectorTrigger = ({
               onClick: (event: MouseEvent<HTMLSpanElement>) => {
                 event.preventDefault();
                 event.stopPropagation();
+
                 if (!context.disabled) {
                   context.removeItem(item);
                 }
@@ -261,7 +263,6 @@ const TagSelectorContent = ({
         // Base UI's Popup defaults to role="dialog"; passing role={undefined}
         // strips it (Base UI's prop merge honours the explicit undefined) so the
         // hand-built combobox/listbox pattern inside isn't wrapped in a dialog.
-        // oxlint-disable-next-line jsx-a11y/aria-role, react-doctor/aria-role -- role is intentionally removed, not set to an invalid value.
         role={undefined}
       />
     </Popover.Positioner>
@@ -277,6 +278,7 @@ const TagSelectorSearch = ({
   ...searchProps
 }: TagSelectorSearchProps) => {
   const context = useTagSelectorContext();
+
   const searchLabel =
     ariaLabel ??
     (context.ariaLabel !== undefined && context.ariaLabel !== ""
@@ -285,6 +287,7 @@ const TagSelectorSearch = ({
 
   const handleKeyDownAsync = async (event: KeyboardEvent<HTMLInputElement>): Promise<void> => {
     onKeyDown?.(event);
+
     if (event.defaultPrevented) {
       return;
     }
@@ -292,12 +295,14 @@ const TagSelectorSearch = ({
     if (event.key === "ArrowDown") {
       event.preventDefault();
       context.moveActiveOption("next");
+
       return;
     }
 
     if (event.key === "ArrowUp") {
       event.preventDefault();
       context.moveActiveOption("previous");
+
       return;
     }
 
@@ -307,18 +312,21 @@ const TagSelectorSearch = ({
 
     if (event.key === "Enter" && context.selectActiveOption()) {
       event.preventDefault();
+
       return;
     }
 
     if (isCommitKey(event.key, context.separators)) {
       event.preventDefault();
       await context.resolveDraft(context.query);
+
       return;
     }
 
     if (event.key === "Backspace" && context.query === "" && context.value.length > 0) {
       event.preventDefault();
       const lastItem = context.value.at(-1);
+
       if (lastItem !== undefined) {
         context.removeItem(lastItem);
       }
@@ -327,11 +335,13 @@ const TagSelectorSearch = ({
 
   const handlePasteAsync = async (event: ClipboardEvent<HTMLInputElement>): Promise<void> => {
     onPaste?.(event);
+
     if (event.defaultPrevented) {
       return;
     }
 
     const pastedTags = splitPastedTags(event.clipboardData.getData("text"), context.separators);
+
     if (pastedTags.length <= 1) {
       return;
     }
@@ -356,11 +366,9 @@ const TagSelectorSearch = ({
       aria-activedescendant={context.activeOptionId ?? undefined}
       aria-autocomplete="list"
       aria-controls={context.listboxId}
-      // eslint-disable-next-line jsx-a11y/role-supports-aria-props, react-doctor/role-supports-aria-props -- the explicit combobox role below makes aria-expanded valid.
       aria-expanded={context.open}
       aria-label={searchLabel}
       // The search mounts only while the popup is open; focus it synchronously on mount.
-      // eslint-disable-next-line jsx-a11y/no-autofocus -- the popup exists to type in this input.
       autoFocus
       className={joinClassNames("patternmode-tag-selector__search", className)}
       disabled={context.disabled}
@@ -371,7 +379,6 @@ const TagSelectorSearch = ({
       onKeyDown={handleKeyDown}
       onPaste={handlePaste}
       ref={ref}
-      // eslint-disable-next-line react-doctor/no-redundant-roles -- a bare text input is a textbox, not a combobox; the role is required for listbox popup semantics.
       role="combobox"
       type="text"
       value={context.query}
@@ -410,12 +417,16 @@ const TagSelectorCommandOption = ({ option }: { option: CommandOption }) => {
   const context = useTagSelectorContext();
   const isCreate = option.type === "create";
   const optionItem = isCreate ? undefined : option.item;
+
   const selected =
     optionItem === undefined
       ? false
       : context.value.some((selectedItem) => selectedItem.id === optionItem.id);
+
   const disabled = context.disabled || (selected ? false : optionItem?.disabled === true);
+
   const active = context.activeOptionId === option.id;
+
   const optionProps = {
     "aria-disabled": disabled || undefined,
     "aria-selected": selected,
@@ -432,6 +443,7 @@ const TagSelectorCommandOption = ({ option }: { option: CommandOption }) => {
     role: "option",
     tabIndex: -1,
   };
+
   let optionIcon: ReactNode = null;
 
   if (isCreate) {
@@ -493,7 +505,10 @@ const TagSelectorList = ({ children, className, ref, ...listProps }: TagSelector
 
   // Drop a highlight whose option is no longer rendered (options or search changed).
   useLayoutEffect(() => {
-    if (activeOptionId !== null && document.querySelector(`#${activeOptionId}`) === null) {
+    if (
+      activeOptionId !== null &&
+      document.querySelector(`#${CSS.escape(activeOptionId)}`) === null
+    ) {
       setActiveOptionId(null);
     }
   });
@@ -502,8 +517,8 @@ const TagSelectorList = ({ children, className, ref, ...listProps }: TagSelector
     if (activeOptionId === null) {
       return;
     }
-    // eslint-disable-next-line unicorn/prefer-query-selector -- ids from useId contain ":" which is invalid inside a CSS selector.
-    document.getElementById(activeOptionId)?.scrollIntoView({ block: "nearest" });
+
+    document.querySelector(`#${CSS.escape(activeOptionId)}`)?.scrollIntoView({ block: "nearest" });
   }, [activeOptionId]);
 
   const generatedChildren =

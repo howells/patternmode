@@ -1,4 +1,5 @@
 "use client";
+
 "use no memo";
 
 import { Menu } from "@base-ui/react/menu";
@@ -158,8 +159,11 @@ export interface DataGridSortProps<TData extends RowData> {
  */
 export const DataGridSort = <TData extends RowData>({ specs, table }: DataGridSortProps<TData>) => {
   const { sorting } = table.state;
+
   const sortable = table.getAllLeafColumns().filter((column) => column.getCanSort());
+
   const unused = sortable.filter((column) => !sorting.some((sort) => sort.id === column.id));
+
   const ids = sorting.map((sort) => sort.id);
 
   const applyOrder = (nextIds: readonly string[]) => {

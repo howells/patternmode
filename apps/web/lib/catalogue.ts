@@ -41,7 +41,10 @@ export const catalogue: CatalogueEntry[] = [
     access: {
       intro: HANDLES,
       rows: [
-        { description: "Pops the top sheet. Turn off with closeOnEscape: false.", name: "Escape" },
+        {
+          description: "Pops the top sheet. Turn off with closeOnEscape: false.",
+          name: "Escape",
+        },
         {
           description:
             "Each sheet is a dialog. Focus moves in on open and returns to the opener on close.",
@@ -137,10 +140,22 @@ export const catalogue: CatalogueEntry[] = [
       intro:
         "Finished areas are announced. Moving and resizing leave the original photo unchanged.",
       rows: [
-        { description: "Starts an area or chooses the point at its centre.", name: "Enter" },
-        { description: "Move the area 1%. Hold Shift for 10%.", name: "Arrow keys" },
-        { description: "Steps through the four edges. Each is a slider.", name: "Tab" },
-        { description: "Cancels the edit and restores the last area.", name: "Escape" },
+        {
+          description: "Starts an area or chooses the point at its centre.",
+          name: "Enter",
+        },
+        {
+          description: "Move the area 1%. Hold Shift for 10%.",
+          name: "Arrow keys",
+        },
+        {
+          description: "Steps through the four edges. Each is a slider.",
+          name: "Tab",
+        },
+        {
+          description: "Cancels the edit and restores the last area.",
+          name: "Escape",
+        },
         { description: "Clears the area.", name: "Delete" },
       ],
       title: "Keyboard and accessibility",
@@ -416,7 +431,10 @@ export const catalogue: CatalogueEntry[] = [
         { description: "Spin the sphere.", name: "Arrow keys" },
         { description: "Selects the facet facing you.", name: "Enter" },
         { description: "Clears the value.", name: "Escape" },
-        { description: 'Names the sphere. Defaults to "Color".', name: "label" },
+        {
+          description: 'Names the sphere. Defaults to "Color".',
+          name: "label",
+        },
         {
           description: "No idle drift, inertia or morphs. Only direct moves remain.",
           name: "Reduced motion",
@@ -453,7 +471,10 @@ export const catalogue: CatalogueEntry[] = [
           name: "Enter",
         },
         { description: "Commits what you've typed as a tag.", name: "Comma" },
-        { description: "In an empty search, removes the last tag.", name: "Backspace" },
+        {
+          description: "In an empty search, removes the last tag.",
+          name: "Backspace",
+        },
       ],
       title: "Keyboard and accessibility",
     },
@@ -473,7 +494,10 @@ export const catalogue: CatalogueEntry[] = [
       intro: "The / and F shortcuts pause while you type or use a menu, listbox or another dialog.",
       rows: [
         { description: "Moves focus to search.", name: "/" },
-        { description: "Opens AddFilter to pick a field and start a rule.", name: "F" },
+        {
+          description: "Opens AddFilter to pick a field and start a rule.",
+          name: "F",
+        },
         {
           description: "Move through fields or options inside any filter popover.",
           name: "ArrowUp, ArrowDown",
@@ -502,7 +526,10 @@ export const catalogue: CatalogueEntry[] = [
     access: {
       intro: "A real HTML table with keyboard-accessible menus, popovers and shortcuts.",
       rows: [
-        { description: "Jumps to search or opens the Filter picker.", name: "/, F" },
+        {
+          description: "Jumps to search or opens the Filter picker.",
+          name: "/, F",
+        },
         {
           description: "The primary sorted column header exposes aria-sort automatically.",
           name: "aria-sort",
@@ -534,16 +561,22 @@ export const catalogue: CatalogueEntry[] = [
 
 export const findEntry = (slug: string): CatalogueEntry => {
   const entry = catalogue.find((item) => item.slug === slug);
+
   if (entry === undefined) {
     throw new Error(`No catalogue entry for "${slug}"`);
   }
+
   return entry;
 };
 
 /** A component page's title and meta description. */
 export const componentMetadata = (slug: string): Metadata => {
   const entry = findEntry(slug);
-  return { description: entry.description, title: `${entry.name} | Patternmode` };
+
+  return {
+    description: entry.description,
+    title: `${entry.name} | Patternmode`,
+  };
 };
 
 export const isComponentSlug = (slug: string): boolean =>

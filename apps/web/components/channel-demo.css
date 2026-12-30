@@ -18,18 +18,18 @@
 }
 
 .channel-demo-value {
-  @apply flex items-center gap-2 type-row type-mono text-muted-foreground;
+  @apply type-row type-mono text-muted-foreground flex items-center gap-2;
 }
 
 /* The size scale: one column of rows, swatch and channel side by side at their
    true heights. Fixed label and swatch columns line up from row to row. Both
    classes outrank the frame's .variant-cells grid whatever the load order. */
 .variant-cells.channel-demo-sizes {
-  @apply w-full max-w-[640px] gap-4 [grid-template-columns:minmax(0,1fr)];
+  @apply w-full max-w-[640px] [grid-template-columns:minmax(0,1fr)] gap-4;
 }
 
 .channel-demo-size-row {
-  @apply grid items-center gap-3 [grid-template-columns:2.5rem_6rem_minmax(0,1fr)];
+  @apply grid [grid-template-columns:2.5rem_6rem_minmax(0,1fr)] items-center gap-3;
 }
 
 .channel-demo-size-swatch {

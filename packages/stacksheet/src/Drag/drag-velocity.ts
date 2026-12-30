@@ -22,9 +22,11 @@ export const appendVelocitySample = (
 ): VelocitySample[] => {
   samples.push(sample);
   const cutoff = sample.time - VELOCITY_WINDOW_MS;
+
   while (samples.length > MAX_SAMPLES || (samples.length > 2 && (samples[0]?.time ?? 0) < cutoff)) {
     samples.shift();
   }
+
   return samples;
 };
 
@@ -41,8 +43,10 @@ export const getReleaseVelocity = (samples: VelocitySample[], releaseTime: numbe
   const recent = samples.filter((sample) => sample.time >= cutoff);
   const [first] = recent;
   const last = recent.at(-1);
+
   if (first === undefined || last === undefined || last.time <= first.time) {
     return 0;
   }
+
   return (last.offset - first.offset) / (last.time - first.time);
 };

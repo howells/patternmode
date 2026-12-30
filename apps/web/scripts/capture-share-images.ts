@@ -18,20 +18,25 @@ import { catalogue } from "../lib/catalogue.ts";
  */
 
 const [base] = globalThis.process.argv.slice(2);
+
 if (base === undefined) {
   throw new Error("usage: node scripts/capture-share-images.ts <running site URL>");
 }
 
 const appDir = path.resolve(import.meta.dirname, "../app");
 const SIZE = { height: 630, width: 1200 };
+
 /** The drawings that stand for the whole catalogue on the Components image. */
 const CATALOGUE_SLUGS = ["swatch", "parquet", "halo", "deck"];
+
 /** What to frame when it isn't the whole drawing: Stacksheet's sheets, not the page behind them. */
 const SUBJECTS = new Map([["stacksheet", ".bg-card"]]);
+
 /** Use the phone layout to keep these wide controls readable in the card. */
 const NARROW = new Set(["datagrid", "filters"]);
 
 const browser = await chromium.launch();
+
 const context = await browser.newContext({
   colorScheme: "light",
   deviceScaleFactor: 2,
@@ -64,8 +69,10 @@ const capture = async (page: Page, image: ShareImage) => {
       const element = document.createElement("div");
       element.textContent = content;
       element.style.cssText = css;
+
       return element;
     };
+
     const frame = document.createElement("div");
     frame.dataset.shareImage = "";
     frame.style.cssText =
@@ -90,56 +97,78 @@ const capture = async (page: Page, image: ShareImage) => {
     );
     const CLEAR = "rgba(0, 0, 0, 0)";
     const isGrid = art.length > 1;
+
     const room = isGrid ? { height: 200, width: 206 } : { height: 450, width: 436 };
+
     const panel = document.createElement("div");
     panel.style.cssText = `width:540px;height:630px;flex:none;overflow:hidden;background:var(--muted);display:grid;${isGrid ? "padding:40px 28px;grid-template:repeat(2,1fr)/repeat(2,1fr)" : ""}`;
+
     const frameDrawing = ({ narrow, selector, subject }: Drawing) => {
       const source = document.querySelector<HTMLElement>(selector);
+
       if (source === null) {
         throw new Error(`Nothing on the page matches ${selector}`);
       }
+
       const figure = source.closest<HTMLElement>(".bento-figure");
+
       if (narrow) {
         if (figure === null) {
           throw new Error(`No catalogue figure contains ${selector}`);
         }
+
         figure.style.width = "342px";
       }
+
       // Tiles may shrink a drawing to fit; the image starts from its real size.
       source.style.zoom = "1";
       const box = source.getBoundingClientRect();
+
       const drawn = [...source.children].flatMap((part) =>
         part.matches(subject) ? [part.getBoundingClientRect()] : [],
       );
+
       if (drawn.length === 0) {
         throw new Error(`No ${subject} in ${selector} to frame`);
       }
+
       const left = Math.min(...drawn.map((part) => part.left));
       const right = Math.max(...drawn.map((part) => part.right));
       const top = Math.min(...drawn.map((part) => part.top));
       const bottom = Math.max(...drawn.map((part) => part.bottom));
+
       const scale = Math.min(room.width / (right - left), room.height / (bottom - top));
+
       // A drawing on its own ground, like Aperto's dark viewer, brings that ground with it.
       const ground = figure === null ? CLEAR : getComputedStyle(figure).backgroundColor;
+
       if (!isGrid && ground !== CLEAR) {
         panel.style.background = ground;
       }
+
       const clone = document.importNode(source, true);
+
       for (const part of [...clone.children].filter((child) => !child.matches(subject))) {
         part.remove();
       }
+
       for (const img of clone.querySelectorAll("img")) {
         img.loading = "eager";
       }
+
       clone.style.cssText = `position:absolute;left:${-(left - box.left)}px;top:${-(top - box.top)}px;width:${box.width}px;height:${box.height}px;overflow:visible;background:none`;
       const subjectBox = document.createElement("div");
       subjectBox.style.cssText = `position:relative;place-self:center;width:${right - left}px;height:${bottom - top}px;zoom:${scale}`;
+
       if (narrow) {
         subjectBox.style.containerType = "inline-size";
       }
+
       subjectBox.append(clone);
+
       return subjectBox;
     };
+
     panel.append(...art.map(frameDrawing));
     frame.append(copy, panel);
     document.body.append(frame);
@@ -170,7 +199,10 @@ const capture = async (page: Page, image: ShareImage) => {
 
 try {
   const page = await context.newPage();
-  await page.goto(new URL("/components", base).href, { waitUntil: "networkidle" });
+  await page.goto(new URL("/components", base).href, {
+    waitUntil: "networkidle",
+  });
+
   const drawing = (slug: string): Drawing => ({
     narrow: NARROW.has(slug),
     selector: `.bento-tile[data-slug="${slug}"] .preview-stage`,
@@ -184,6 +216,7 @@ try {
     line: "Small React packages, each doing one job.",
     title: "Components",
   });
+
   for (const { name, packageName, relatedLine, slug } of catalogue) {
     // oxlint-disable-next-line eslint/no-await-in-loop -- the images take turns on one page
     await capture(page, {

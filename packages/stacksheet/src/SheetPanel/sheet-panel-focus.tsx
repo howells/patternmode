@@ -28,29 +28,38 @@ const subscribeToFocusTarget = (onStoreChange: () => void): (() => void) => {
     // Re-evaluate after the browser updates `document.activeElement` (e.g. when a popup unmounts).
     queueMicrotask(onStoreChange);
   };
+
   document.addEventListener("focusin", onStoreChange, true);
   document.addEventListener("focusout", onFocusOut, true);
+
   return () => {
     document.removeEventListener("focusin", onStoreChange, true);
     document.removeEventListener("focusout", onFocusOut, true);
   };
 };
+
 const getServerLayeredModalFocused = (): boolean => false;
+
 const isLayeredModalFocused = (panel: HTMLElement | null): boolean => {
   if (typeof document === "undefined") {
     return false;
   }
+
   const target = document.activeElement;
+
   if (!(target instanceof Element) || target === document.body) {
     return false;
   }
+
   if (target.closest(LAYERED_MODAL_SELECTORS) !== null) {
     return true;
   }
+
   // A Base UI or Radix floating layer rendered outside this panel (such as a
   // Popover whose Popup strips `role="dialog"` to host a combobox/listbox).
   return panel !== null && !panel.contains(target) && target.closest("[data-open]") !== null;
 };
+
 const useLayeredModalFocused = (
   active: boolean,
   panelRef: RefObject<HTMLElement | null>,
@@ -60,6 +69,7 @@ const useLayeredModalFocused = (
     () => (active ? isLayeredModalFocused(panelRef.current) : false),
     getServerLayeredModalFocused,
   );
+
   return active && layered;
 };
 
@@ -75,9 +85,11 @@ const getInitialFocus = (
 ): HTMLElement | undefined => {
   const panel = fallbackRef.current;
   const restore = restoreRef?.current;
+
   if (panel !== null && restore?.isConnected === true && panel.contains(restore)) {
     return restore;
   }
+
   return panel ?? undefined;
 };
 
@@ -96,9 +108,11 @@ export const ModalFocusTrap = ({
   children: ReactNode;
 }): ReactNode => {
   const paused = useLayeredModalFocused(enabled && active, fallbackRef);
+
   if (!enabled) {
     return children;
   }
+
   return (
     <FocusTrap
       active={active}
@@ -109,6 +123,7 @@ export const ModalFocusTrap = ({
           if (fallbackRef.current !== null) {
             return fallbackRef.current;
           }
+
           return document.body;
         },
         initialFocus: () => getInitialFocus(fallbackRef, restoreRef),

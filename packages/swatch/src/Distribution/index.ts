@@ -7,4 +7,5 @@ export {
   removeDistributionSegment,
   updateDistributionSegment,
 } from "./distribution-math";
+
 export { DistributionSegmentLegend, DistributionSegments } from "./distribution-parts";

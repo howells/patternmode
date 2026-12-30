@@ -1,4 +1,5 @@
 import { useState } from "react";
+
 import { useStageHeight } from "./renderer-effects";
 import { resolveSnapPoints } from "./snap-points";
 import type { ResolvedConfig, SheetItem, Side } from "./types";
@@ -14,9 +15,11 @@ const getDefaultSnapIndex = (snapCount: number, configuredIndex: number | undefi
   if (snapCount === 0) {
     return 0;
   }
+
   if (configuredIndex === undefined) {
     return snapCount - 1;
   }
+
   return Math.max(0, Math.min(snapCount - 1, configuredIndex));
 };
 
@@ -36,18 +39,24 @@ export const useSnapState = (
     isOpen && side === "bottom" && config.snapPoints.length > 0,
     container,
   );
+
   const snapHeights = getResolvedSnapHeights(side, config.snapPoints, stageHeight);
+
   const snapContext = isOpen ? stack.map((item) => item.id).join("\u0000") : "";
+
   const defaultSnapIndex = getDefaultSnapIndex(snapHeights.length, config.snapPointIndex);
+
   const [internalSnap, setInternalSnap] = useState({
     context: "",
     index: defaultSnapIndex,
     snapCount: snapHeights.length,
   });
+
   const activeSnapIndex =
     internalSnap.context === snapContext && internalSnap.snapCount === snapHeights.length
       ? internalSnap.index
       : defaultSnapIndex;
+
   const handleSnap = (index: number) => {
     setInternalSnap({
       context: snapContext,
@@ -56,5 +65,6 @@ export const useSnapState = (
     });
     config.onSnapPointChange?.(index);
   };
+
   return { activeSnapIndex, handleSnap, snapHeights };
 };

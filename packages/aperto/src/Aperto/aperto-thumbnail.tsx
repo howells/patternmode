@@ -12,7 +12,8 @@ export const ApertoThumbnail = ({ children, className, index }: ApertoThumbnailP
   const group = useApertoGroup();
   const media = group.media[index];
   const { registerThumbnail } = group;
-  // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization -- an inline ref callback makes React 19 call ref(null) then ref(node) on every render; the library build does not run React Compiler.
+
+  // An inline callback would detach and reattach the ref on every render.
   const setRef = useCallback(
     (node: HTMLButtonElement | null) => {
       registerThumbnail(index, node);

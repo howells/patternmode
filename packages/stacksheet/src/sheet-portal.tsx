@@ -27,8 +27,10 @@ export const SheetPortal = ({
     () => true,
     () => false,
   );
+
   if (!mounted || typeof document === "undefined" || container === null) {
     return null;
   }
+
   return createPortal(children, container ?? document.body);
 };

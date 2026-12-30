@@ -16,6 +16,7 @@ export const REDUCED_FADE_IN: ValueAnimationTransition<number> = {
   duration: 0.2,
   ease: easings.snappy,
 };
+
 export const REDUCED_FADE_OUT: ValueAnimationTransition<number> = {
   duration: 0.15,
   ease: easings.snappy,
@@ -44,6 +45,7 @@ const readTranslateY = (panel: HTMLElement): number => {
   const [, y] = getComputedStyle(panel).translate.split(" ");
   // `translate` computes to px ("0px 12.5px"); Number() rejects the unit.
   const value = y === undefined ? 0 : Number(y.replace("px", ""));
+
   return Number.isFinite(value) ? value : 0;
 };
 
@@ -66,16 +68,20 @@ const animateHeightChange = (
   if (!("animate" in panel)) {
     return;
   }
+
   let from = delta;
   const running = runtime.current.heightChange;
+
   if (running !== null) {
     from += readTranslateY(panel);
     running.cancel();
   }
+
   const animation = panel.animate([{ translate: `0 ${from}px` }, { translate: "0 0" }], {
     duration: HEIGHT_CHANGE_MS,
     easing: EASE_SHEET,
   });
+
   runtime.current.heightChange = animation;
   animation.addEventListener("finish", () => {
     if (runtime.current.heightChange === animation) {
@@ -90,12 +96,15 @@ const takeHeightChange = (
   runtime: RefObject<{ heightChange: Animation | null }>,
 ): number => {
   const animation = runtime.current.heightChange;
+
   if (panel === null || animation === null) {
     return 0;
   }
+
   const offset = readTranslateY(panel);
   animation.cancel();
   runtime.current.heightChange = null;
+
   return offset;
 };
 
@@ -167,15 +176,18 @@ interface MotionState {
 
 const entryOf = ({ runtime }: MotionState): StackMotionEntry => {
   const { entry } = runtime.current;
+
   if (entry === null) {
     throw new Error("Stacksheet: a Panel moved before it joined its Sheet Stack.");
   }
+
   return entry;
 };
 
 /** The first time the Sheet comes to rest after opening, however it got there. */
 const markOpened = ({ runtime }: MotionState) => {
   const { current } = runtime;
+
   if (!current.opened && current.latest.isPresent) {
     current.opened = true;
     current.latest.onEntered();
@@ -199,11 +211,14 @@ const springTravel = (state: MotionState, to: number, velocity?: number) => {
   const { runtime } = state;
   const entry = entryOf(state);
   const { stack } = runtime.current.latest;
+
   if (runtime.current.target === to && stack.isGliding(entry) && velocity === undefined) {
     // Already heading there (a Snap Point that became the rest, a new side).
     resample(state);
+
     return;
   }
+
   runtime.current.target = to;
   stack.glide(entry, {
     firm: velocity === undefined,
@@ -230,12 +245,14 @@ const settle = (state: MotionState, to: number, velocity?: number) => {
   const { fade, runtime, travel } = state;
   runtime.current.exiting = false;
   runtime.current.remove = null;
+
   // Any fade out, even one that hasn't drawn a frame yet.
   if (runtime.current.fadeTarget === 0 || (fade.get() < 1 && runtime.current.fadeTarget !== 1)) {
     runtime.current.fadeTarget = 1;
     // Also an entrance's fade that stopped off screen, so it still reports opening.
     void fadeIn(state);
   }
+
   if (
     runtime.current.latest.reduced &&
     velocity === undefined &&
@@ -245,8 +262,10 @@ const settle = (state: MotionState, to: number, velocity?: number) => {
     runtime.current.target = null;
     runtime.current.latest.stack.release(entryOf(state));
     travel.jump(to);
+
     return;
   }
+
   springTravel(state, to, velocity);
 };
 
@@ -255,11 +274,14 @@ const enter = async (state: MotionState): Promise<void> => {
   const { reduced, rest } = runtime.current.latest;
   runtime.current.exiting = false;
   runtime.current.fadeTarget = 1;
+
   if (reduced) {
     travel.jump(rest);
     await fadeIn(state);
+
     return;
   }
+
   fade.jump(1);
   travel.jump(runtime.current.size);
   springTravel(state, rest);
@@ -269,9 +291,11 @@ const enter = async (state: MotionState): Promise<void> => {
 const glideOut = (state: MotionState, velocity?: number) => {
   const { current } = state.runtime;
   const { remove } = current;
+
   if (remove === null) {
     throw new Error("Stacksheet: a Panel glided out before it started leaving.");
   }
+
   const hidden = current.size;
   const to = hidden + EXIT_OVERSHOOT_PX;
   current.target = to;
@@ -293,6 +317,7 @@ const glideOut = (state: MotionState, velocity?: number) => {
  */
 const reaim = (state: MotionState) => {
   const { current } = state.runtime;
+
   // A reduced-motion exit fades where it is, even if the setting changes meanwhile.
   if (current.exiting && current.fadeTarget !== 0) {
     if (current.latest.stack.isGliding(entryOf(state))) {
@@ -300,8 +325,10 @@ const reaim = (state: MotionState) => {
     } else {
       state.travel.jump(Math.max(state.travel.get(), current.size));
     }
+
     return;
   }
+
   resample(state);
 };
 
@@ -313,27 +340,34 @@ const reaim = (state: MotionState) => {
  */
 const exit = async (state: MotionState) => {
   const { fade, runtime } = state;
+
   if (runtime.current.exiting) {
     // Already leaving, and its size, rest or side changed.
     reaim(state);
+
     return;
   }
+
   runtime.current.exiting = true;
   runtime.current.heightChange?.cancel();
   runtime.current.heightChange = null;
   const swipe = runtime.current.releaseVelocity;
   runtime.current.releaseVelocity = 0;
   runtime.current.dragging = false;
+
   const remove = () => {
     // Only this exit, still under way: not one a re-present or an off-screen
     // stop replaced (a stopped fade can still resolve after a long frame).
     if (runtime.current.remove !== remove || runtime.current.latest.isPresent) {
       return;
     }
+
     runtime.current.remove = null;
     runtime.current.latest.safeToRemove?.();
   };
+
   runtime.current.remove = remove;
+
   if (runtime.current.latest.reduced) {
     // Stop any rebound here. Keep the backdrop following the live fade even
     // if reduced motion switches off before this Panel leaves the stack.
@@ -342,8 +376,10 @@ const exit = async (state: MotionState) => {
     runtime.current.fadeTarget = 0;
     await animate(fade, 0, REDUCED_FADE_OUT).finished;
     remove();
+
     return;
   }
+
   glideOut(state, swipe === 0 ? undefined : swipe);
 };
 
@@ -354,15 +390,19 @@ const createDragTarget = (state: MotionState): DragTarget => ({
     runtime.current.target = null;
     // Catch the Panel where it is on screen, mid-glide or not.
     runtime.current.latest.stack.hold(entryOf(state));
+
     const caught =
       travel.get() + takeHeightChange(runtime.current.latest.panelRef.current, runtime);
+
     travel.jump(caught);
+
     return caught;
   },
   end: (outcome: DragOutcome, velocity: number) => {
     const { runtime } = state;
     runtime.current.dragging = false;
     const { latest } = runtime.current;
+
     if (outcome.kind === "dismiss") {
       runtime.current.releaseVelocity = velocity;
       latest.onDismiss();
@@ -370,6 +410,7 @@ const createDragTarget = (state: MotionState): DragTarget => ({
       runtime.current.settleFrame = requestAnimationFrame(() => {
         const { current } = runtime;
         current.settleFrame = null;
+
         if (
           current.latest.isPresent &&
           !current.dragging &&
@@ -379,13 +420,17 @@ const createDragTarget = (state: MotionState): DragTarget => ({
           settle(state, current.latest.rest, velocity);
         }
       });
+
       return;
     }
+
     if (outcome.kind === "snap") {
       springTravel(state, latest.snapTravel(outcome.index), velocity);
       latest.onSnap(outcome.index);
+
       return;
     }
+
     springTravel(state, latest.rest, velocity);
   },
   move: (travel: number) => {
@@ -404,11 +449,13 @@ const round = (value: number): number => Math.round(value * 1000) / 1000;
 const dropUnfinished = (current: MotionRuntime, fade: MotionValue<number>) => {
   // Motion would stop it a frame later; a reveal before then must not inherit it.
   fade.stop();
+
   if (current.settleFrame !== null) {
     cancelAnimationFrame(current.settleFrame);
     current.settleFrame = null;
     current.releaseVelocity = 0;
   }
+
   current.dragging = false;
   current.exiting = false;
   current.remove = null;
@@ -427,6 +474,7 @@ const panelFrame = (
   const stacked = getStackTransform(depth, stacking);
   const along = round(sign * (travel - stacked.offset));
   const translate = axis === "x" ? "translateX" : "translateY";
+
   return {
     opacity: fade * stacked.opacity,
     transform: `${translate}(${along}px) scale(${round(stacked.scale)})`,
@@ -441,6 +489,7 @@ const createStackEntry = ({ depth, fade, runtime, travel }: MotionState): StackM
   presenceAt: (at) => {
     const { latest, size } = runtime.current;
     const span = Math.max(1, size - latest.rest);
+
     return fade.get() * (1 - clampUnit((at - latest.rest) / span));
   },
   travel,
@@ -451,8 +500,10 @@ const useStackPresence = (state: MotionState, stack: StackMotion) => {
   const { depth, fade, runtime, travel } = state;
   useLayoutEffect(() => {
     const unregister = stack.register(entryOf({ depth, fade, runtime, travel }));
+
     const unsubscribeTravel = travel.on("change", stack.update);
     const unsubscribeFade = fade.on("change", stack.update);
+
     return () => {
       unsubscribeTravel();
       unsubscribeFade();
@@ -470,11 +521,13 @@ const useStackPresence = (state: MotionState, stack: StackMotion) => {
  */
 export const usePanelMotion = (options: PanelMotionOptions): PanelMotion => {
   const { dragEnabled, isPresent, panelRef, reduced, rest, side, stack, stacking } = options;
+
   const { axis } = getDismissAxis(side);
   // Off screen until the first measurement, so the first frame never flashes the Sheet at rest.
   const travel = useMotionValue(reduced ? rest : guessHiddenTravel(axis));
   const fade = useMotionValue(reduced ? 0 : 1);
   const depth = useMotionValue(0);
+
   const runtime = useRef<MotionRuntime>({
     dragging: false,
     entered: false,
@@ -493,7 +546,9 @@ export const usePanelMotion = (options: PanelMotionOptions): PanelMotion => {
 
   useLayoutEffect(() => {
     runtime.current.latest = options;
+
     const entry = runtime.current.entry ?? createStackEntry({ depth, fade, runtime, travel });
+
     runtime.current.entry = entry;
   });
 
@@ -502,32 +557,43 @@ export const usePanelMotion = (options: PanelMotionOptions): PanelMotion => {
   useLayoutEffect(() => {
     const panel = panelRef.current;
     const currentRuntime = runtime.current;
+
     const measure = (): boolean => {
       const measured = getPanelDimension(panel, axis);
+
       if (panel === null || measured <= 0) {
         return false;
       }
+
       const delta = measured - currentRuntime.size;
       const { dragging, entered, latest } = currentRuntime;
       const settled = entered && latest.isPresent && !dragging;
+
       if (latest.fitted && settled && !latest.reduced && delta !== 0) {
         animateHeightChange(panel, delta, runtime);
       }
+
       currentRuntime.size = measured;
+
       return delta !== 0;
     };
+
     measure();
+
     const onResize = () => {
       if (measure()) {
         reaim({ depth, fade, runtime, travel });
       }
     };
+
     const canObserve = panel !== null && "ResizeObserver" in globalThis;
     const observer = canObserve ? new ResizeObserver(onResize) : undefined;
+
     if (panel !== null) {
       // The border box, which is what `offsetWidth` and `offsetHeight` measure.
       observer?.observe(panel, { box: "border-box" });
     }
+
     return () => {
       observer?.disconnect();
       currentRuntime.heightChange?.cancel();
@@ -550,9 +616,11 @@ export const usePanelMotion = (options: PanelMotionOptions): PanelMotion => {
   useLayoutEffect(() => {
     const state = { depth, fade, runtime, travel };
     const { current } = runtime;
+
     if (current.size <= 0) {
       current.size = guessHiddenTravel(getDismissAxis(side).axis);
     }
+
     if (!isPresent) {
       void exit(state);
     } else if (current.entered) {
@@ -568,8 +636,10 @@ export const usePanelMotion = (options: PanelMotionOptions): PanelMotion => {
   // Covered by a push mid-drag: let go of the gesture and rest.
   useEffect(() => {
     const { current } = runtime;
+
     if (!dragEnabled && current.dragging) {
       current.dragging = false;
+
       if (current.latest.isPresent) {
         settle({ depth, fade, runtime, travel }, current.latest.rest);
       }
@@ -577,9 +647,11 @@ export const usePanelMotion = (options: PanelMotionOptions): PanelMotion => {
   }, [dragEnabled, depth, fade, travel]);
 
   const frame = { side, stacking };
+
   const transform = useTransform(
     () => panelFrame(travel.get(), depth.get(), fade.get(), frame).transform,
   );
+
   const opacity = useTransform(
     () => panelFrame(travel.get(), depth.get(), fade.get(), frame).opacity,
   );

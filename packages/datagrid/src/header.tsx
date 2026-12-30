@@ -1,4 +1,5 @@
 "use client";
+
 "use no memo";
 
 import type { FilterSpec } from "@patternmode/filters";
@@ -24,7 +25,10 @@ const LeafName = <TData extends RowData>({
   column,
   name,
   ...props
-}: DataGridHeaderProps<TData> & { column: DataGridColumn<TData>; name: ReactNode }) => {
+}: DataGridHeaderProps<TData> & {
+  column: DataGridColumn<TData>;
+  name: ReactNode;
+}) => {
   const spec = props.specs.get(column.id);
   const filterSpec = props.onOpenFilter === undefined ? undefined : spec;
 
@@ -71,12 +75,17 @@ const ResizeHandle = <TData extends RowData>({
         }
 
         event.preventDefault();
+
         const delta = (event.shiftKey ? 48 : 16) * (event.key === "ArrowRight" ? 1 : -1);
+
         const min = column.columnDef.minSize ?? 48;
         const max = column.columnDef.maxSize ?? 1200;
         const nextSize = Math.min(Math.max(column.getSize() + delta, min), max);
 
-        table.setColumnSizing((current) => ({ ...current, [column.id]: nextSize }));
+        table.setColumnSizing((current) => ({
+          ...current,
+          [column.id]: nextSize,
+        }));
       }}
       onMouseDown={header.getResizeHandler()}
       onTouchStart={header.getResizeHandler()}

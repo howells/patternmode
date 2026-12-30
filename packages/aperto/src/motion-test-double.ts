@@ -4,9 +4,9 @@
  * props are stripped, `drag`/`layout`/`layoutId` are surfaced as data
  * attributes, and the transition clone reports its animation complete at once.
  */
+import type { TargetAndTransition } from "motion/react";
 import { createElement, Fragment, useEffect } from "react";
 import type { HTMLAttributes, ReactNode, Ref } from "react";
-import type { TargetAndTransition } from "motion/react";
 
 interface CloneAnimation {
   complete: (() => void) | undefined;
@@ -17,7 +17,10 @@ interface CloneAnimation {
  * Set `manual` to hold the transition clone in flight; `complete` then plays
  * the moment Motion reports the animation finished. Reset after each test.
  */
-export const cloneAnimation: CloneAnimation = { complete: undefined, manual: false };
+export const cloneAnimation: CloneAnimation = {
+  complete: undefined,
+  manual: false,
+};
 
 export const resetCloneAnimation = () => {
   cloneAnimation.complete = undefined;
@@ -44,8 +47,14 @@ type MotionTestProps = HTMLAttributes<HTMLElement> & {
   ref?: Ref<HTMLElement>;
   transition?: unknown;
 };
-type MotionDivTestProps = Omit<MotionTestProps, "ref"> & { ref?: Ref<HTMLDivElement> };
-type MotionButtonTestProps = Omit<MotionTestProps, "ref"> & { ref?: Ref<HTMLButtonElement> };
+
+type MotionDivTestProps = Omit<MotionTestProps, "ref"> & {
+  ref?: Ref<HTMLDivElement>;
+};
+
+type MotionButtonTestProps = Omit<MotionTestProps, "ref"> & {
+  ref?: Ref<HTMLButtonElement>;
+};
 
 const getMotionDataValue = (value: boolean | undefined): string | undefined =>
   value === undefined ? undefined : String(value);
@@ -69,7 +78,6 @@ const stripMotionProps = ({
   onDrag: _onDrag,
   onDragEnd: _onDragEnd,
   onLayoutAnimationComplete: _onLayoutAnimationComplete,
-  ref: _ref,
   transition: _transition,
   ...props
 }: MotionTestProps) => ({
@@ -79,16 +87,15 @@ const stripMotionProps = ({
   "data-layout-id": layoutId,
 });
 
-// oxlint-disable-next-line react/only-export-components -- test-only module; never fast-refreshed.
 const PassThrough = ({ children }: { children?: ReactNode }) =>
   createElement(Fragment, null, children);
 
-// oxlint-disable-next-line react/only-export-components -- test-only module; never fast-refreshed.
-const MotionDiv = ({ ref, ...props }: MotionDivTestProps) => {
+const MotionDiv = (props: MotionDivTestProps) => {
   useEffect(() => {
     if (props["data-slot"] !== "aperto-transition-media" || !isAnimationConfigured(props.animate)) {
       return;
     }
+
     if (cloneAnimation.manual) {
       cloneAnimation.complete = props.onAnimationComplete;
     } else {
@@ -96,13 +103,11 @@ const MotionDiv = ({ ref, ...props }: MotionDivTestProps) => {
     }
   }, [props]);
 
-  return <div ref={ref} {...stripMotionProps(props)} />;
+  return createElement("div", stripMotionProps(props));
 };
 
-// oxlint-disable-next-line react/only-export-components -- test-only module; never fast-refreshed.
-const MotionButton = ({ ref, ...props }: MotionButtonTestProps) => (
-  <button ref={ref} type="button" {...stripMotionProps(props)} />
-);
+const MotionButton = (props: MotionButtonTestProps) =>
+  createElement("button", { type: "button", ...stripMotionProps(props) });
 
 const motionComponents = { button: MotionButton, div: MotionDiv };
 

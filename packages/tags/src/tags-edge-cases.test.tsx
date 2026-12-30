@@ -23,13 +23,42 @@ const OPTIONS: TagItem[] = [
 
 const getItem = (index: number): TagItem => {
   const item = OPTIONS[index];
+
   if (item === undefined) {
     throw new Error(`Missing option at ${index}`);
   }
+
   return item;
 };
 
-const onCreateItemById = (label: string): TagItem => ({ id: label.toLowerCase(), label });
+const onCreateItemById = (label: string): TagItem => ({
+  id: label.toLowerCase(),
+  label,
+});
+
+const Composable = () => {
+  const [value, setValue] = useState<TagItem[]>([]);
+
+  return (
+    <TagSelector.Root aria-label="Custom list" onChange={setValue} options={OPTIONS} value={value}>
+      <TagSelector.Trigger />
+      <TagSelector.Content>
+        <TagSelector.Search />
+        <TagSelector.List>
+          <TagSelector.Option item={getItem(2)} />
+        </TagSelector.List>
+      </TagSelector.Content>
+    </TagSelector.Root>
+  );
+};
+
+const WithSelectedTag = () => {
+  const [value, setValue] = useState<TagItem[]>([getItem(0)]);
+
+  return (
+    <TagSelector aria-label="Project tags" onChange={setValue} options={OPTIONS} value={value} />
+  );
+};
 
 describe("TagSelector edge cases", () => {
   beforeEach(() => {
@@ -52,27 +81,36 @@ describe("TagSelector edge cases", () => {
     vi.restoreAllMocks();
   });
 
+  it("navigates and selects tags whose IDs contain CSS punctuation", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn<(items: TagItem[]) => void>();
+    const option = { id: "surface:stone[2]", label: "Stone" };
+
+    render(
+      <TagSelector
+        aria-label="Finishes"
+        id="spec:finishes"
+        onChange={onChange}
+        options={[option]}
+        value={[]}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /^Finishes\b/u }));
+    await user.keyboard("{ArrowDown}");
+
+    expect(screen.getByRole("combobox")).toHaveAttribute(
+      "aria-activedescendant",
+      screen.getByRole("option", { name: "Stone" }).id,
+    );
+
+    await user.keyboard("{Enter}");
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith([option]);
+  });
+
   it("navigates and selects consumer-provided TagSelector.List options with keyboard", async () => {
     const user = userEvent.setup();
-    const Composable = () => {
-      const [value, setValue] = useState<TagItem[]>([]);
-      return (
-        <TagSelector.Root
-          aria-label="Custom list"
-          onChange={setValue}
-          options={OPTIONS}
-          value={value}
-        >
-          <TagSelector.Trigger />
-          <TagSelector.Content>
-            <TagSelector.Search />
-            <TagSelector.List>
-              <TagSelector.Option item={getItem(2)} />
-            </TagSelector.List>
-          </TagSelector.Content>
-        </TagSelector.Root>
-      );
-    };
 
     render(<Composable />);
     await user.click(screen.getByRole("button", { name: /^Custom list\b/u }));
@@ -85,12 +123,15 @@ describe("TagSelector edge cases", () => {
 
   it("splits pasted tags using configured custom separators", async () => {
     const user = userEvent.setup();
+
     const onCreateItem = vi.fn<(label: string) => TagItem>((label) => ({
       id: label.toLowerCase(),
       label,
     }));
+
     const Controlled = () => {
       const [value, setValue] = useState<TagItem[]>([]);
+
       return (
         <TagSelector
           aria-label="Semicolon tags"
@@ -112,21 +153,14 @@ describe("TagSelector edge cases", () => {
 
   it("clears the search query when committing an already-selected tag", async () => {
     const user = userEvent.setup();
-    const Controlled = () => {
-      const [value, setValue] = useState<TagItem[]>([getItem(0)]);
-      return (
-        <TagSelector
-          aria-label="Project tags"
-          onChange={setValue}
-          options={OPTIONS}
-          value={value}
-        />
-      );
-    };
 
-    render(<Controlled />);
+    render(<WithSelectedTag />);
     await user.click(screen.getByRole("button", { name: /^Project tags\b/u }));
-    const search = screen.getByRole("combobox", { name: "Search Project tags" });
+
+    const search = screen.getByRole("combobox", {
+      name: "Search Project tags",
+    });
+
     await user.type(search, "Accessible{Enter}");
 
     expect(search).toHaveValue("");
@@ -134,16 +168,19 @@ describe("TagSelector edge cases", () => {
 
   it("sets tabIndex=-1 on options and disables the trigger natively when disabled", async () => {
     const user = userEvent.setup();
+
     const { rerender } = render(
       <TagSelector aria-label="Tags" onChange={() => {}} options={OPTIONS} value={[]} />,
     );
 
     await user.click(screen.getByRole("button", { name: /^Tags\b/u }));
+
     expect(screen.getByRole("option", { name: "Accessible" })).toHaveAttribute("tabindex", "-1");
 
     rerender(
       <TagSelector aria-label="Tags" disabled onChange={() => {}} options={OPTIONS} value={[]} />,
     );
+
     expect(screen.getByRole("button", { name: /^Tags\b/u })).toBeDisabled();
   });
 
@@ -173,6 +210,7 @@ describe("TagSelector edge cases", () => {
     const trigger = screen.getByRole("button", { name: /^Tags\b/u });
 
     expect(trigger.querySelector("button")).toBeNull();
+
     fireEvent.click(within(trigger).getByText("Accessible"));
 
     expect(onChange).toHaveBeenCalledWith([]);
@@ -180,12 +218,15 @@ describe("TagSelector edge cases", () => {
 
   it("drops the active option when options change and it is no longer listed", async () => {
     const user = userEvent.setup();
+
     const { rerender } = render(
       <TagSelector aria-label="Tags" onChange={() => {}} options={OPTIONS} value={[]} />,
     );
+
     await user.click(screen.getByRole("button", { name: /^Tags\b/u }));
     const search = screen.getByRole("combobox", { name: "Search Tags" });
     await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
+
     expect(search).toHaveAttribute(
       "aria-activedescendant",
       screen.getByRole("option", { name: "Keyboard first" }).id,
@@ -196,7 +237,9 @@ describe("TagSelector edge cases", () => {
     );
 
     expect(search).not.toHaveAttribute("aria-activedescendant");
+
     await user.keyboard("{Enter}");
+
     expect(screen.getAllByRole("option")).toHaveLength(1);
   });
 

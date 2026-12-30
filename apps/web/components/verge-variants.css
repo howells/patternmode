@@ -5,7 +5,7 @@
 }
 
 .vv-row {
-  @apply relative flex h-10 w-full items-center gap-2.5 rounded-lg bg-card pr-1.5 pl-3;
+  @apply bg-card relative flex h-10 w-full items-center gap-2.5 rounded-lg pr-1.5 pl-3;
 }
 
 .vv-details-stage {
@@ -37,15 +37,15 @@
 }
 
 .vv-touch .verge-action {
-  @apply size-12 rounded-md border border-dashed border-ring;
+  @apply border-ring size-12 rounded-md border border-dashed;
 }
 
 .vv-more {
-  @apply grid size-7 cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-foreground outline-none;
+  @apply text-foreground grid size-7 cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 outline-none;
 }
 
 .vv-more:focus-visible {
-  @apply outline-2 outline-offset-2 outline-solid outline-ring;
+  @apply outline-ring outline-2 outline-offset-2 outline-solid;
 }
 
 .vv-more[aria-expanded="true"] {
@@ -53,7 +53,7 @@
 }
 
 .vv-details {
-  @apply type-row absolute top-[calc(100%+4px)] right-1.5 z-10 m-0 grid w-[140px] grid-cols-[auto_1fr] gap-x-2 gap-y-1 rounded-lg border border-border bg-card px-3 py-2 shadow-md;
+  @apply type-row border-border bg-card absolute top-[calc(100%+4px)] right-1.5 z-10 m-0 grid w-[140px] grid-cols-[auto_1fr] gap-x-2 gap-y-1 rounded-lg border px-3 py-2 shadow-md;
 }
 
 .vv-details dt {
@@ -65,5 +65,5 @@
 }
 
 .vv-spinner {
-  @apply grid size-7 place-items-center text-muted-foreground motion-safe:animate-spin;
+  @apply text-muted-foreground grid size-7 place-items-center motion-safe:animate-spin;
 }

@@ -20,9 +20,11 @@ const getDragDistance = (
   if (axis === "horizontal") {
     return Math.abs(offset.x);
   }
+
   if (axis === "vertical") {
     return Math.abs(offset.y);
   }
+
   return Math.hypot(offset.x, offset.y);
 };
 
@@ -34,9 +36,11 @@ const resolveDragAxis = (
   if (configAxis !== "auto") {
     return configAxis;
   }
+
   if (contextAxes !== "both") {
     return contextAxes;
   }
+
   return Math.abs(offset.x) >= Math.abs(offset.y) ? "horizontal" : "vertical";
 };
 
@@ -52,6 +56,7 @@ const clearPageSelection = () => {
   if (typeof window === "undefined") {
     return;
   }
+
   window.getSelection()?.removeAllRanges();
 };
 
@@ -65,6 +70,7 @@ const scrollViewportTo = (viewport: HTMLElement, left: number | null, top: numbe
   if (left !== null) {
     viewport.scrollLeft = left;
   }
+
   if (top !== null) {
     viewport.scrollTop = top;
   }
@@ -79,14 +85,18 @@ const useDragScrollHandlers = ({
   const sessionRef = useRef<DragScrollSession | null>(null);
   const committedRef = useRef(false);
   const suppressClickRef = useRef(false);
+
   const suppressClickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const detachRef = useRef<(() => void) | null>(null);
+
   // The move handler is recreated every render and closes over `axes`,
   // `dragScroll` and `viewport`; the window listener must always call the
   // current one rather than the one captured when the gesture began.
   const trackRef = useRef<(event: globalThis.PointerEvent) => void>(() => {
     // Replaced on every render; only a no-op before the first one.
   });
+
   const endRef = useRef<(event: globalThis.PointerEvent) => void>(() => {
     // As above.
   });
@@ -103,18 +113,22 @@ const useDragScrollHandlers = ({
     detachRef.current = null;
   };
 
+  const onMove = (event: globalThis.PointerEvent) => {
+    trackRef.current(event);
+  };
+
+  const onEnd = (event: globalThis.PointerEvent) => {
+    endRef.current(event);
+  };
+
   const attachWindowTracking = () => {
     detachWindowTracking();
+
     if (typeof window === "undefined") {
       return;
     }
-    const onMove = (event: globalThis.PointerEvent) => {
-      trackRef.current(event);
-    };
-    const onEnd = (event: globalThis.PointerEvent) => {
-      endRef.current(event);
-    };
-    // oxlint-disable-next-line react-doctor/effect-needs-cleanup -- detachRef removes every listener when dragging ends or the component unmounts.
+
+    // detachRef removes the listeners when dragging ends or the viewport unmounts.
     window.addEventListener("pointermove", onMove, { capture: true });
     window.addEventListener("pointerup", onEnd, { capture: true });
     window.addEventListener("pointercancel", onEnd, { capture: true });
@@ -127,10 +141,13 @@ const useDragScrollHandlers = ({
 
   const endDrag = (event: globalThis.PointerEvent) => {
     const session = sessionRef.current;
+
     if (session === null || event.pointerId !== session.pointerId) {
       return;
     }
+
     detachWindowTracking();
+
     if (committedRef.current) {
       setDragging(false);
       // The click that follows a drag has not been dispatched yet, so the
@@ -145,6 +162,7 @@ const useDragScrollHandlers = ({
         suppressClickRef.current = false;
       }, 0);
     }
+
     sessionRef.current = null;
     committedRef.current = false;
   };
@@ -154,12 +172,14 @@ const useDragScrollHandlers = ({
     suppressClickRef.current = false;
     const activeDragScroll = dragScroll;
     const activeViewport = viewport;
+
     if (
       activeDragScroll === null ||
       activeViewport === null ||
       !canStartDrag(event, activeDragScroll)
     ) {
       sessionRef.current = null;
+
       return;
     }
 
@@ -194,14 +214,13 @@ const useDragScrollHandlers = ({
    */
   const trackDrag = (event: globalThis.PointerEvent) => {
     const session = sessionRef.current;
-    if (
-      !(
-        dragScroll !== null &&
-        viewport !== null &&
-        session !== null &&
-        event.pointerId === session.pointerId
-      )
-    ) {
+
+    if (!(
+      dragScroll !== null &&
+      viewport !== null &&
+      session !== null &&
+      event.pointerId === session.pointerId
+    )) {
       return;
     }
 
@@ -209,11 +228,15 @@ const useDragScrollHandlers = ({
       x: event.clientX - session.startX,
       y: event.clientY - session.startY,
     };
+
     const axis = resolveDragAxis(offset, axes, dragScroll.axis);
+
     const canScrollHorizontally =
       (axis === "horizontal" || axis === "both") && supportsAxis(axes, "horizontal");
+
     const canScrollVertically =
       (axis === "vertical" || axis === "both") && supportsAxis(axes, "vertical");
+
     if (!(canScrollHorizontally || canScrollVertically)) {
       return;
     }
@@ -222,6 +245,7 @@ const useDragScrollHandlers = ({
       if (getDragDistance(offset, axis) < dragScroll.activationDistance) {
         return;
       }
+
       committedRef.current = true;
       suppressClickRef.current = true;
       setDragging(true);
@@ -242,6 +266,7 @@ const useDragScrollHandlers = ({
     if (!suppressClickRef.current) {
       return;
     }
+
     // Left set until the macrotask scheduled in `endDrag`, so a gesture that
     // ends without producing a click cannot strand it.
     event.preventDefault();
@@ -258,6 +283,7 @@ const useDragScrollHandlers = ({
     () => () => {
       detachRef.current?.();
       detachRef.current = null;
+
       if (suppressClickTimerRef.current !== null) {
         clearTimeout(suppressClickTimerRef.current);
         suppressClickTimerRef.current = null;
@@ -283,15 +309,18 @@ export const ScrollFrameViewport = ({
   ...props
 }: ScrollFrameViewportProps) => {
   const context = useScrollFrame();
+
   const { axes, dragScroll, edgeState, fadeMode, fades, registerViewport, setDragging, viewport } =
     context;
+
   const { handleClickCapture, handlePointerDownCapture } = useDragScrollHandlers({
     axes,
     dragScroll,
     setDragging,
     viewport,
   });
-  // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization -- an inline ref callback makes React 19 call ref(null) then ref(node) on every render, resetting the viewport state each time; the library build does not run React Compiler.
+
+  // Reattaching the ref on every render would reset the viewport state.
   const attachViewport = useCallback(
     (node: HTMLDivElement | null) => {
       registerViewport(node);
@@ -300,6 +329,7 @@ export const ScrollFrameViewport = ({
     },
     [ref, registerViewport, viewportRef],
   );
+
   const maskStyle = fadeMode === "mask" ? getMaskVars(axes, edgeState, fades) : undefined;
 
   return (

@@ -1,3 +1,4 @@
+import type { useRender } from "@base-ui/react/use-render";
 import type {
   ButtonHTMLAttributes,
   ComponentProps,
@@ -9,8 +10,6 @@ import type {
 } from "react";
 
 import type { TagCreationError } from "./tag-creation-error";
-
-import type { useRender } from "@base-ui/react/use-render";
 
 export type BadgeVariant = "default" | "secondary" | "destructive" | "outline" | "ghost" | "link";
 

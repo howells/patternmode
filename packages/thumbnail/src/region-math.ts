@@ -12,7 +12,9 @@ export interface ImageRegionValue extends ImagePoint {
 }
 
 export type RegionCorner = "nw" | "ne" | "sw" | "se";
+
 export type ImageRegionEdge = "Left" | "Top" | "Right" | "Bottom";
+
 export type ImageRegionAction = "draw" | "move" | "resize" | "clear";
 
 export const MIN_EDGE = 0.03;
@@ -40,19 +42,21 @@ export const getEdge = ({ x, y, w, h }: ImageRegionValue, edge: ImageRegionEdge)
     case "Left": {
       return { max: x + w - MIN_EDGE, min: 0, value: x };
     }
+
     case "Right": {
       return { max: 1, min: x + MIN_EDGE, value: x + w };
     }
+
     case "Top": {
       return { max: y + h - MIN_EDGE, min: 0, value: y };
     }
+
     case "Bottom": {
       return { max: 1, min: y + MIN_EDGE, value: y + h };
     }
-    default: {
-      throw new Error("Unknown region edge");
-    }
   }
+
+  throw new Error("Unknown region edge");
 };
 
 /** Move one edge to a fraction of the original image while keeping the opposite edge fixed. */
@@ -63,23 +67,26 @@ export const setRegionEdge = (
 ): ImageRegionValue => {
   const { min, max } = getEdge(area, edge);
   const at = clamp(value, min, max);
+
   switch (edge) {
     case "Left": {
       return { ...area, w: area.x + area.w - at, x: at };
     }
+
     case "Right": {
       return { ...area, w: at - area.x };
     }
+
     case "Top": {
       return { ...area, h: area.y + area.h - at, y: at };
     }
+
     case "Bottom": {
       return { ...area, h: at - area.y };
     }
-    default: {
-      throw new Error("Unknown region edge");
-    }
   }
+
+  throw new Error("Unknown region edge");
 };
 
 export const resizeArea = (
@@ -90,7 +97,9 @@ export const resizeArea = (
 ): ImageRegionValue => {
   const horizontal = corner.endsWith("w") ? "Left" : "Right";
   const vertical = corner.startsWith("n") ? "Top" : "Bottom";
+
   const next = setRegionEdge(area, horizontal, getEdge(area, horizontal).value + dx);
+
   return setRegionEdge(next, vertical, getEdge(area, vertical).value + dy);
 };
 

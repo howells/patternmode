@@ -1,3 +1,4 @@
+import type { useRender } from "@base-ui/react/use-render";
 import type {
   ButtonHTMLAttributes,
   ComponentPropsWithRef,
@@ -7,18 +8,22 @@ import type {
   Ref,
 } from "react";
 
-import type { useRender } from "@base-ui/react/use-render";
-
 export const SCROLL_FRAME_AXES = ["vertical", "horizontal", "both"] as const;
 export const SCROLL_FRAME_EDGES = ["start", "end"] as const;
 export const SCROLL_FRAME_FADE_MODES = ["color", "mask"] as const;
+
 export const SCROLL_FRAME_SCROLLBARS = ["auto", "always", "hover", "hidden"] as const;
+
 export const SCROLL_FRAME_CONTROL_VISIBILITY = ["auto", "disabled", "hidden"] as const;
 
 export type ScrollFrameAxis = "vertical" | "horizontal";
+
 export type ScrollFrameAxes = (typeof SCROLL_FRAME_AXES)[number];
+
 export type ScrollFrameEdge = (typeof SCROLL_FRAME_EDGES)[number];
+
 export type ScrollFrameScrollbarVisibility = (typeof SCROLL_FRAME_SCROLLBARS)[number];
+
 export type ScrollFrameControlVisibility = (typeof SCROLL_FRAME_CONTROL_VISIBILITY)[number];
 
 /**
@@ -53,6 +58,7 @@ export type ScrollFrameScrollStep =
   | "page"
   | number
   | ((state: ScrollFrameContextValue, axis: ScrollFrameAxis) => number);
+
 export type ScrollFrameScrollBehavior = ScrollBehavior;
 
 /** Current scrollability and edge position for one axis. */

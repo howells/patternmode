@@ -1,5 +1,4 @@
 import type { ApiSection } from "@/components/docs-blocks";
-
 import { HaloDemo, HaloVariants } from "@/components/halo-demo";
 import { PackageDocs } from "@/components/package-docs";
 import { componentMetadata } from "@/lib/catalogue";

@@ -4,6 +4,7 @@ Animated discrete progress marks for React.
 
 ```tsx
 import { StatusMark } from "@patternmode/status";
+
 import "@patternmode/status/styles.css";
 
 export function Example() {

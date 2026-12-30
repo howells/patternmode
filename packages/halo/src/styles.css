@@ -29,7 +29,7 @@
   .patternmode-halo-picker {
     --patternmode-halo-color: #d99a81;
     border: 0;
-    @apply m-0 inline-flex w-max min-inline-0 flex-col gap-3 p-0 align-top;
+    @apply m-0 inline-flex w-max flex-col gap-3 p-0 align-top min-inline-0;
   }
 
   .patternmode-halo-picker__legend {
@@ -44,7 +44,7 @@
 
   .patternmode-halo-picker__pad {
     border: 1px solid rgb(17 24 39 / 12%);
-    @apply absolute touch-none cursor-crosshair overflow-hidden rounded-[999px];
+    @apply absolute cursor-crosshair touch-none overflow-hidden rounded-[999px];
   }
 
   .patternmode-halo-picker__pad:focus-visible {

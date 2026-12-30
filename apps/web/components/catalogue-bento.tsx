@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CatalogueDrawing } from "@/components/catalogue-previews";
 import type { BentoTile } from "@/lib/bento";
 import { findEntry } from "@/lib/catalogue";
+
 import "./catalogue-bento.css";
 
 /**
@@ -13,6 +14,7 @@ export const CatalogueBento = ({ tiles }: { tiles: readonly BentoTile[] }) => (
   <ul className="bento">
     {tiles.map(({ size, slug }) => {
       const entry = findEntry(slug);
+
       return (
         <li className="bento-tile" data-size={size} data-slug={slug} key={slug}>
           <Link className="bento-link" href={`/${slug}`}>

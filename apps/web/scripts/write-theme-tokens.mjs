@@ -7,7 +7,7 @@ const root = path.resolve(import.meta.dirname, "../../..");
 const dest = path.join(root, "apps/web/app/theme-tokens.css");
 
 /**
- * @param {Record<string, string>} tokens One mode's tokens from item.json.
+ * @param {Record<string, string>} tokens - One mode's tokens from item.json.
  * @returns {string} One custom property declaration per token.
  */
 const tokenLines = (tokens) =>

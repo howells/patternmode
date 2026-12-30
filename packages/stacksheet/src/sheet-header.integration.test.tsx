@@ -35,6 +35,7 @@ describe("Sheet.Header", () => {
       </SheetPanelContext>,
     );
     const title = screen.getByRole("heading", { name: "Settings" });
+
     expect(title.parentElement).toHaveClass("patternmode-stacksheet__header");
     expect(title).toHaveAttribute("data-stacksheet-title");
     expect(screen.getByRole("button", { name: "Back" })).toHaveAttribute("data-stacksheet-back");

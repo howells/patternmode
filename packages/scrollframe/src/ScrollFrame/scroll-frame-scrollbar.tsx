@@ -17,12 +17,15 @@ export const ScrollFrameScrollbar = ({
   ...props
 }: ScrollFrameScrollbarProps) => {
   const { axes, scrollbars } = useScrollFrame();
+
   const resolvedOrientation = orientation ?? (axes === "horizontal" ? "horizontal" : "vertical");
+
   // `hidden` and `always` keep the scrollbar mounted regardless of overflow
   // (mirrors the old Radix `type="always"` mapping and the mounted-plumbing
   // contract); `auto` and `hover` let Base UI mount it only when there is
   // overflow, with CSS revealing it on scroll / hover.
   const keepMounted = scrollbars === "hidden" || scrollbars === "always";
+
   return (
     <ScrollArea.Scrollbar
       {...props}

@@ -1,6 +1,5 @@
 import { ApiTable, CodeBlock, ReferenceSection } from "@/components/docs-blocks";
 import type { ApiSection } from "@/components/docs-blocks";
-
 import { PackageDocs } from "@/components/package-docs";
 import { VergeDemo } from "@/components/verge-demo";
 import { VergeVariants } from "@/components/verge-variants";

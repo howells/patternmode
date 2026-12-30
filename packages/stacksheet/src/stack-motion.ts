@@ -90,12 +90,14 @@ export const layoutStack = (presences: number[], stepped: boolean): StackLayout 
   const depths = Array.from<number>({ length: presences.length });
   let above = 0;
   let visible = 0;
+
   for (let index = presences.length - 1; index >= 0; index -= 1) {
     depths[index] = above;
     const presence = clampUnit(presences[index] ?? 0);
     above += stepped ? Math.ceil(presence) : presence;
     visible = Math.max(visible, presence);
   }
+
   return { backdrop: visible, depths };
 };
 
@@ -105,16 +107,20 @@ export const createStackMotion = (): StackMotion => {
   const backdrop = motionValue(0);
   let backdropElement: HTMLElement | null = null;
   let stepped = false;
+
   const update = () => {
     const layout = layoutStack(
       entries.map((entry) => entry.presenceAt(entry.travel.get())),
       stepped,
     );
+
     for (const [index, entry] of entries.entries()) {
       entry.depth.set(layout.depths[index] ?? 0);
     }
+
     backdrop.set(layout.backdrop);
   };
+
   const playback = createStackPlayback({
     backdropElement: () => backdropElement,
     entries: () => entries,
@@ -122,6 +128,7 @@ export const createStackMotion = (): StackMotion => {
     stepped: () => stepped,
     update,
   });
+
   return {
     backdrop,
     glide: playback.glide,
@@ -131,11 +138,14 @@ export const createStackMotion = (): StackMotion => {
     register: (entry) => {
       entries.push(entry);
       update();
+
       return () => {
         const index = entries.indexOf(entry);
+
         if (index === -1) {
           throw new Error("Stacksheet: a Panel left its Sheet Stack twice.");
         }
+
         entries.splice(index, 1);
         playback.forget(entry);
         update();
@@ -149,6 +159,7 @@ export const createStackMotion = (): StackMotion => {
       if (stepped === value) {
         return;
       }
+
       stepped = value;
       // A run in flight restarts in the new mode, from where it is on screen.
       playback.refresh();

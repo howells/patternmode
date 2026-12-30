@@ -48,7 +48,9 @@ export const PackageDocs = ({
   variants?: ReactNode;
 }) => {
   const { packageName } = findEntry(slug);
+
   const peers = readPackageFacts(packageName).needs.filter((name) => !HOST_PEERS.has(name));
+
   // The grid example imports the Filters stylesheet directly, so it must
   // resolve from the app even with an isolated dependency layout.
   const styles = slug === "datagrid" ? ["@patternmode/filters"] : [];

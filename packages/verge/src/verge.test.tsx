@@ -47,11 +47,13 @@ describe("Verge reveal contract", () => {
       );
 
       await user.tab();
+
       expect(screen.getByRole("button", { name: "Before" })).toHaveFocus();
 
       // The reveal is driven by :focus-within, so a slot its children cannot be
       // tabbed into can never open. `hidden`/`display:none` would break this.
       await user.tab();
+
       expect(screen.getByRole("button", { name: "Edit" })).toHaveFocus();
     });
 
@@ -63,6 +65,7 @@ describe("Verge reveal contract", () => {
       );
 
       const slot = screen.getByRole("button", { name: "Edit" }).parentElement;
+
       expect(slot).not.toHaveAttribute("hidden");
       expect(slot).not.toHaveAttribute("inert");
       expect(slot).not.toHaveAttribute("aria-hidden");
@@ -72,9 +75,11 @@ describe("Verge reveal contract", () => {
   describe("VergeSlot props", () => {
     it("marks itself visible only when asked", () => {
       const { rerender } = render(<VergeSlot data-testid="slot" />);
+
       expect(screen.getByTestId("slot")).not.toHaveAttribute("data-visible");
 
       rerender(<VergeSlot data-testid="slot" visible />);
+
       expect(screen.getByTestId("slot")).toHaveAttribute("data-visible");
     });
 
@@ -108,7 +113,9 @@ describe("Verge reveal contract", () => {
     it("keeps a caller's own inline styles alongside the reserved width", () => {
       render(<VergeSlot data-testid="slot" slots={1} style={{ marginInlineStart: "8px" }} />);
 
-      expect(screen.getByTestId("slot")).toHaveStyle({ marginInlineStart: "8px" });
+      expect(screen.getByTestId("slot")).toHaveStyle({
+        marginInlineStart: "8px",
+      });
     });
   });
 
@@ -133,9 +140,17 @@ describe("Verge reveal contract", () => {
     });
 
     it("renders the slot as a given element", () => {
-      render(<VergeSlot as="td" data-testid="slot" />);
+      render(
+        <table>
+          <tbody>
+            <tr>
+              <VergeSlot as="td" />
+            </tr>
+          </tbody>
+        </table>,
+      );
 
-      expect(screen.getByTestId("slot").tagName).toBe("TD");
+      expect(screen.getByRole("cell").tagName).toBe("TD");
     });
 
     it("defaults both parts to a div", () => {

@@ -2,6 +2,7 @@
 
 import { ScrollFrame } from "@patternmode/scrollframe";
 import Image from "next/image";
+
 import "@patternmode/scrollframe/styles.css";
 import "./scrollframe-demo.css";
 

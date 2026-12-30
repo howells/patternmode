@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { setTimeout as sleep } from "node:timers/promises";
+
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -18,16 +19,19 @@ vi.mock(import("focus-trap-react"), () => ({
 const FirstSheet = () => <p>First sheet content</p>;
 const SecondSheet = () => <p>Second sheet content</p>;
 const ThirdSheet = () => <p>Third sheet content</p>;
+
 const HandleSheet = () => (
   <>
     <Sheet.Handle />
     <Sheet.Close />
   </>
 );
+
 const AutoFocusSheet = () => {
   useEffect(() => {
     screen.getByRole("button", { name: "Inside sheet" }).focus();
   }, []);
+
   return <button type="button">Inside sheet</button>;
 };
 
@@ -56,17 +60,21 @@ class MockCloseWatcher {
 
 const getBackdrop = (): HTMLElement => {
   const backdrop = document.querySelector<HTMLElement>(".patternmode-stacksheet__backdrop");
+
   if (backdrop === null) {
     throw new Error("No backdrop is rendered");
   }
+
   return backdrop;
 };
 
 const getPanel = (): HTMLElement => {
   const panel = document.querySelector<HTMLElement>("[data-stacksheet-panel]");
+
   if (panel === null) {
     throw new Error("No panel is rendered");
   }
+
   return panel;
 };
 
@@ -77,9 +85,18 @@ const getPanel = (): HTMLElement => {
  */
 const dragPanel = (panel: HTMLElement) => {
   const setPointerCapture = vi.fn<(pointerId: number) => void>();
-  Object.defineProperty(panel, "setPointerCapture", { value: setPointerCapture });
+  Object.defineProperty(panel, "setPointerCapture", {
+    value: setPointerCapture,
+  });
+
   const pointer = (type: string, clientX: number) => {
-    const event = new MouseEvent(type, { bubbles: true, button: 0, clientX, clientY: 100 });
+    const event = new MouseEvent(type, {
+      bubbles: true,
+      button: 0,
+      clientX,
+      clientY: 100,
+    });
+
     Object.defineProperty(event, "pointerId", { value: 7 });
     Object.defineProperty(event, "isPrimary", { value: true });
     Object.defineProperty(event, "pointerType", { value: "mouse" });
@@ -87,8 +104,10 @@ const dragPanel = (panel: HTMLElement) => {
       panel.dispatchEvent(event);
     });
   };
+
   pointer("pointerdown", 100);
   pointer("pointermove", 140);
+
   return setPointerCapture;
 };
 
@@ -107,13 +126,17 @@ const inActivity = (
 interface SuspenseGate {
   pending: Promise<null> | null;
 }
+
 const suspense: SuspenseGate = { pending: null };
+
 const MaySuspend = () => {
   if (suspense.pending !== null) {
     use(suspense.pending);
   }
+
   return <p>App</p>;
 };
+
 const inSuspense = (Provider: (props: { children: ReactNode }) => ReactNode) => (
   <Suspense fallback={<p>Loading</p>}>
     <Provider>
@@ -129,17 +152,21 @@ const renderStack = (config?: Parameters<typeof createStacksheet>[0]) => {
       <p>App</p>
     </StacksheetProvider>,
   );
+
   const open = (...args: Parameters<ReturnType<typeof store.getState>["open"]>) => {
     act(() => {
       store.getState().open(...args);
     });
   };
+
   const push = (...args: Parameters<ReturnType<typeof store.getState>["push"]>) => {
     act(() => {
       store.getState().push(...args);
     });
   };
+
   const depth = () => store.getState().stack.length;
+
   return { depth, open, push, store };
 };
 
@@ -151,6 +178,7 @@ describe("useSheet", () => {
       removeEventListener: vi.fn<MediaQueryList["removeEventListener"]>(),
     }));
   });
+
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
@@ -158,15 +186,34 @@ describe("useSheet", () => {
 
   it("returns the same actions object on every render", () => {
     const { StacksheetProvider, useSheet } = createStacksheet();
+
     const { rerender, result } = renderHook(() => useSheet(), {
       wrapper: ({ children }) => <StacksheetProvider>{children}</StacksheetProvider>,
     });
+
     const first = result.current;
     rerender();
+
     expect(result.current).toBe(first);
     expect(Object.isFrozen(first)).toBe(true);
   });
 });
+
+const renderContained = (container: HTMLElement | null) => {
+  const { StacksheetProvider, store } = createStacksheet({ modal: false });
+
+  const view = render(
+    <StacksheetProvider container={container}>
+      <p>App</p>
+    </StacksheetProvider>,
+  );
+
+  act(() => {
+    store.getState().open(FirstSheet, {}, { ariaLabel: "Contained" });
+  });
+
+  return view;
+};
 
 describe("container", () => {
   beforeEach(() => {
@@ -176,38 +223,31 @@ describe("container", () => {
       removeEventListener: vi.fn<MediaQueryList["removeEventListener"]>(),
     }));
   });
+
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
   });
-
-  const renderContained = (container: HTMLElement | null) => {
-    const { StacksheetProvider, store } = createStacksheet({ modal: false });
-    const view = render(
-      <StacksheetProvider container={container}>
-        <p>App</p>
-      </StacksheetProvider>,
-    );
-    act(() => {
-      store.getState().open(FirstSheet, {}, { ariaLabel: "Contained" });
-    });
-    return view;
-  };
 
   it("renders the stack inside the container, positioned within it", () => {
     const stage = document.createElement("div");
     document.body.append(stage);
     renderContained(stage);
     const panel = screen.getByRole("dialog", { name: "Contained" });
+
     expect(stage).toContainElement(panel);
     expect(panel).toHaveStyle({ position: "absolute" });
+
     const layer = stage.querySelector(".patternmode-stacksheet__layer");
+
     expect(layer).toHaveAttribute("data-stacksheet-contained");
+
     stage.remove();
   });
 
   it("renders nothing while the container is null", () => {
     renderContained(null);
+
     expect(screen.queryByRole("dialog", { name: "Contained" })).not.toBeInTheDocument();
   });
 });
@@ -220,6 +260,7 @@ describe("per-Sheet width", () => {
       removeEventListener: vi.fn<MediaQueryList["removeEventListener"]>(),
     }));
   });
+
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
@@ -228,13 +269,27 @@ describe("per-Sheet width", () => {
   it("sizes each side Sheet to its own width, else the stack's", () => {
     const { open, push } = renderStack();
     open(FirstSheet, {}, { ariaLabel: "Wide", width: 560 });
-    expect(screen.getByRole("dialog", { name: "Wide" })).toHaveStyle({ width: "560px" });
+
+    expect(screen.getByRole("dialog", { name: "Wide" })).toHaveStyle({
+      width: "560px",
+    });
+
     push(SecondSheet, {}, { ariaLabel: "Narrow", width: 400 });
-    expect(screen.getByRole("dialog", { name: "Narrow" })).toHaveStyle({ width: "400px" });
+
+    expect(screen.getByRole("dialog", { name: "Narrow" })).toHaveStyle({
+      width: "400px",
+    });
+
     push(ThirdSheet, {}, { ariaLabel: "Default" });
-    expect(screen.getByRole("dialog", { name: "Default" })).toHaveStyle({ width: "420px" });
+
+    expect(screen.getByRole("dialog", { name: "Default" })).toHaveStyle({
+      width: "420px",
+    });
   });
 });
+
+const liveWatcherCount = () =>
+  MockCloseWatcher.instances.filter((watcher) => !watcher.destroyed).length;
 
 describe("per-Sheet dismissible", () => {
   beforeEach(() => {
@@ -246,6 +301,7 @@ describe("per-Sheet dismissible", () => {
       removeEventListener: vi.fn<MediaQueryList["removeEventListener"]>(),
     }));
   });
+
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
@@ -255,13 +311,18 @@ describe("per-Sheet dismissible", () => {
     const user = userEvent.setup();
     const { depth, open, store } = renderStack();
     open(FirstSheet, {}, { dismissible: false });
+
     expect(getBackdrop().style.cursor).not.toBe("pointer");
+
     await user.keyboard("{Escape}");
     await user.click(getBackdrop());
+
     expect(depth()).toBe(1);
+
     act(() => {
       store.getState().close();
     });
+
     expect(depth()).toBe(0);
   });
 
@@ -269,11 +330,16 @@ describe("per-Sheet dismissible", () => {
     const user = userEvent.setup();
     const { depth, open } = renderStack();
     open(FirstSheet, {}, { dismissible: true });
+
     expect(getBackdrop().style.cursor).toBe("pointer");
+
     await user.keyboard("{Escape}");
+
     expect(depth()).toBe(0);
+
     open(FirstSheet, {}, { dismissible: true });
     await user.click(getBackdrop());
+
     expect(depth()).toBe(0);
   });
 
@@ -282,6 +348,7 @@ describe("per-Sheet dismissible", () => {
     const { depth, open } = renderStack({ dismissible: false });
     open(FirstSheet, {}, { dismissible: true });
     await user.keyboard("{Escape}");
+
     expect(depth()).toBe(0);
   });
 
@@ -291,9 +358,12 @@ describe("per-Sheet dismissible", () => {
     open(FirstSheet, {}, { dismissible: false });
     push(SecondSheet, {}, { dismissible: true });
     await user.keyboard("{Escape}");
+
     expect(depth()).toBe(1);
+
     // Back on the non-dismissible Sheet, Escape does nothing.
     await user.keyboard("{Escape}");
+
     expect(depth()).toBe(1);
   });
 
@@ -304,44 +374,59 @@ describe("per-Sheet dismissible", () => {
     push(SecondSheet, {}, { dismissible: false });
     await user.keyboard("{Escape}");
     await user.click(getBackdrop());
+
     expect(depth()).toBe(2);
+
     act(() => {
       store.getState().pop();
     });
     await user.keyboard("{Escape}");
+
     expect(depth()).toBe(0);
   });
 
   it("starts a dismissal drag on a dismissible Sheet", () => {
     const { open } = renderStack({ dismissible: false });
     open(FirstSheet, {}, { dismissible: true });
+
     expect(dragPanel(getPanel())).toHaveBeenCalledOnce();
   });
 
   it("does not start a dismissal drag on a non-dismissible Sheet", () => {
     const { open } = renderStack();
     open(FirstSheet, {}, { dismissible: false });
+
     expect(dragPanel(getPanel())).not.toHaveBeenCalled();
   });
 
   it("holds a CloseWatcher only while the top Sheet is dismissible", () => {
     const { open, push } = renderStack();
-    const live = () => MockCloseWatcher.instances.filter((watcher) => !watcher.destroyed).length;
+
     open(FirstSheet, {}, { dismissible: false });
-    expect(live()).toBe(0);
+
+    expect(liveWatcherCount()).toBe(0);
+
     push(SecondSheet, {}, { dismissible: true });
-    expect(live()).toBe(1);
+
+    expect(liveWatcherCount()).toBe(1);
   });
 
   it("keeps passive non-modal specimens out of document dismissal", () => {
     const demo = renderStack({ modal: false });
-    const specimen = renderStack({ closeOnEscape: false, dismissible: false, modal: false });
+
+    const specimen = renderStack({
+      closeOnEscape: false,
+      dismissible: false,
+      modal: false,
+    });
+
     demo.open(FirstSheet, {}, { ariaLabel: "Palette" });
     specimen.open(SecondSheet, {}, { ariaLabel: "Specimen" });
 
     act(() => {
       MockCloseWatcher.instances.at(-1)?.requestClose();
     });
+
     expect(demo.depth()).toBe(0);
     expect(specimen.depth()).toBe(1);
   });
@@ -355,6 +440,7 @@ describe("per-Sheet dismissible", () => {
     act(() => {
       MockCloseWatcher.instances.at(-1)?.requestClose();
     });
+
     expect(modal.depth()).toBe(0);
     expect(demo.depth()).toBe(1);
   });
@@ -368,26 +454,32 @@ describe("per-Sheet dismissible", () => {
 
     expect(first?.destroyed).toBe(true);
     expect(MockCloseWatcher.instances.filter((watcher) => !watcher.destroyed)).toHaveLength(0);
+
     act(() => {
       front.store.getState().close();
     });
     const restored = MockCloseWatcher.instances.at(-1);
+
     expect(restored).not.toBe(first);
+
     act(() => {
       restored?.requestClose();
     });
+
     expect(background.depth()).toBe(0);
   });
 
   it("hides the drag handle when a Sheet is not dismissible", () => {
     const { open } = renderStack({ side: "bottom" });
     open(FirstSheet, {}, { dismissible: false });
+
     expect(screen.queryByRole("button", { name: "Dismiss" })).not.toBeInTheDocument();
   });
 
   it("hides the side handle when a side Sheet is not dismissible", () => {
     const { open } = renderStack({ side: "right" });
     open(FirstSheet, {}, { dismissible: false });
+
     expect(screen.queryByRole("button", { name: "Dismiss" })).not.toBeInTheDocument();
   });
 
@@ -402,15 +494,23 @@ describe("per-Sheet dismissible", () => {
     act(() => {
       store.getState().open(HandleSheet, {}, { dismissible: false });
     });
+
     expect(screen.queryByRole("button", { name: "Dismiss" })).not.toBeInTheDocument();
+
     const pill = document.querySelector<HTMLElement>("[data-stacksheet-handle]");
+
     expect(pill).toHaveAttribute("aria-hidden", "true");
+
     if (pill === null) {
       throw new Error("No handle is rendered");
     }
+
     await user.click(pill);
+
     expect(store.getState().stack).toHaveLength(1);
+
     await user.click(screen.getByRole("button", { name: "Close" }));
+
     expect(store.getState().stack).toHaveLength(0);
   });
 
@@ -422,21 +522,28 @@ describe("per-Sheet dismissible", () => {
     act(() => {
       nestedWatcher?.requestClose();
     });
+
     expect(depth()).toBe(1);
+
     const rootWatcher = MockCloseWatcher.instances.at(-1);
+
     expect(rootWatcher).not.toBe(nestedWatcher);
     expect(nestedWatcher?.destroyed).toBe(true);
+
     act(() => {
       rootWatcher?.requestClose();
     });
+
     expect(depth()).toBe(0);
   });
 
   it("restores focus to the opener even when the Sheet takes focus on mount", async () => {
     const user = userEvent.setup();
     const { StacksheetProvider, useSheet } = createStacksheet();
+
     const Controls = () => {
       const { open } = useSheet();
+
       return (
         <button
           onClick={() => {
@@ -448,6 +555,7 @@ describe("per-Sheet dismissible", () => {
         </button>
       );
     };
+
     render(
       <StacksheetProvider>
         <Controls />
@@ -455,8 +563,11 @@ describe("per-Sheet dismissible", () => {
     );
     const opener = screen.getByRole("button", { name: "Open sheet" });
     await user.click(opener);
+
     expect(screen.getByRole("button", { name: "Inside sheet" })).toHaveFocus();
+
     await user.keyboard("{Escape}");
+
     expect(opener).toHaveFocus();
   });
 });
@@ -469,6 +580,7 @@ describe("closing", () => {
       removeEventListener: vi.fn<MediaQueryList["removeEventListener"]>(),
     }));
   });
+
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
@@ -492,6 +604,7 @@ describe("closing", () => {
       },
       { timeout: 2000 },
     );
+
     expect(document.body).not.toHaveAttribute("data-scroll-locked");
   });
 
@@ -506,7 +619,7 @@ describe("closing", () => {
       store.getState().close();
     });
     const gate = { open: () => {} };
-    // oxlint-disable-next-line promise/avoid-new -- a deferred promise holds the boundary on its fallback until the test resolves it.
+    // Hold the boundary on its fallback until the test resolves the promise.
     suspense.pending = new Promise<null>((resolve) => {
       gate.open = () => {
         resolve(null);
@@ -516,22 +629,27 @@ describe("closing", () => {
       rerender(inSuspense(StacksheetProvider));
       await Promise.resolve();
     });
+
     expect(screen.getByText("Loading")).toBeInTheDocument();
     // The fallback can scroll while the Sheet is out of sight.
     expect(document.body).not.toHaveAttribute("data-scroll-locked");
+
     suspense.pending = null;
     await act(async () => {
       gate.open();
       await Promise.resolve();
     });
     rerender(inSuspense(StacksheetProvider));
+
     expect(screen.getByText("App")).toBeVisible();
+
     await vi.waitFor(
       () => {
         expect(onCloseComplete).toHaveBeenCalledOnce();
       },
       { timeout: 2000 },
     );
+
     expect(document.body).not.toHaveAttribute("data-scroll-locked");
   });
 
@@ -541,17 +659,22 @@ describe("closing", () => {
     act(() => {
       store.getState().close();
     });
+
     expect(document.body).not.toHaveAttribute("data-scroll-locked");
+
     open(SecondSheet, {});
     await sleep(600);
+
     expect(document.body).toHaveAttribute("data-scroll-locked");
   });
 
   it("returns focus to the opener without scrolling the page", async () => {
     const user = userEvent.setup();
     const { StacksheetProvider, useSheet } = createStacksheet();
+
     const Controls = () => {
       const { open } = useSheet();
+
       return (
         <button
           onClick={() => {
@@ -563,6 +686,7 @@ describe("closing", () => {
         </button>
       );
     };
+
     render(
       <StacksheetProvider>
         <Controls />
@@ -572,6 +696,7 @@ describe("closing", () => {
     await user.click(opener);
     const focus = vi.spyOn(opener, "focus");
     await user.keyboard("{Escape}");
+
     expect(focus).toHaveBeenCalledWith({ preventScroll: true });
     expect(opener).toHaveFocus();
   });

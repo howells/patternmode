@@ -1,7 +1,6 @@
 import type { ApiSection } from "@/components/docs-blocks";
-
-import { TagsDemo } from "@/components/tags-demo";
 import { PackageDocs } from "@/components/package-docs";
+import { TagsDemo } from "@/components/tags-demo";
 import { TagsVariants } from "@/components/tags-variants";
 import { componentMetadata } from "@/lib/catalogue";
 

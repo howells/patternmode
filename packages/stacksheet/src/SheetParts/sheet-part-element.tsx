@@ -1,5 +1,5 @@
-import type { CSSProperties, JSX, ReactNode } from "react";
 import { useRender } from "@base-ui/react/use-render";
+import type { CSSProperties, JSX, ReactNode } from "react";
 
 /** The attributes the sheet parts pass to the element they render. */
 export interface SheetPartElementProps extends Record<string, unknown> {

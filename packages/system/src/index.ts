@@ -1,4 +1,5 @@
 export { fitOklabToSrgbGamut } from "./color-gamut";
+
 export {
   hexToHsl,
   hexToOklab,
@@ -96,6 +97,7 @@ export function toCssSize(value: CssSize | undefined): string | undefined {
   if (isPixelCount(value)) {
     return `${value}px`;
   }
+
   return value;
 }
 
@@ -112,6 +114,7 @@ export type ClassNameValue = false | null | string | undefined;
 /** Joins class names and returns `undefined` when no truthy classes remain. */
 export const joinClassNames = (...parts: ClassNameValue[]): string | undefined => {
   const out = parts.filter(Boolean).join(" ").trim();
+
   return out.length > 0 ? out : undefined;
 };
 

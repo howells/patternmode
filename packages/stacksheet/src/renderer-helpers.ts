@@ -1,22 +1,27 @@
 import { easings } from "@howells/motion";
 import type { CSSProperties } from "react";
+
 import { getSnapOffset } from "./snap-points";
 import type { Side, StacksheetClassNames } from "./types";
 
 export type ResolvedClassNames = Required<StacksheetClassNames>;
+
 const EMPTY_CLASSNAMES: ResolvedClassNames = {
   backdrop: "",
   panel: "",
 };
+
 export const resolveClassNames = (cn?: StacksheetClassNames): ResolvedClassNames => {
   if (!cn) {
     return EMPTY_CLASSNAMES;
   }
+
   return {
     backdrop: cn.backdrop ?? "",
     panel: cn.panel ?? "",
   };
 };
+
 /** ARIA attributes for a sheet's dialog panel. */
 export interface DialogAriaProps {
   "aria-describedby"?: string;
@@ -46,10 +51,13 @@ export const buildAriaProps = ({
   if (!isTop) {
     return {};
   }
+
   const props: DialogAriaProps = { role: "dialog" };
+
   if (isModal) {
     props["aria-modal"] = "true";
   }
+
   if (isComposable) {
     // Only reference the title element when a Sheet.Title is actually
     // mounted — otherwise fall back to the sheet's aria-label so the
@@ -59,22 +67,28 @@ export const buildAriaProps = ({
     } else {
       props["aria-label"] = ariaLabel;
     }
+
     if (hasDescription) {
       props["aria-describedby"] = `${panelId}-desc`;
     }
   } else {
     props["aria-label"] = ariaLabel;
   }
+
   return props;
 };
+
 export const VISUAL_TWEEN = {
   duration: 0.25,
   ease: easings.snappy,
   type: "tween" as const,
 };
+
 const SHADOW_SM = "0px 1px 3px 0px rgba(0,0,0,0.06), 0px 6px 12px 0px rgba(0,0,0,0.06)";
+
 const SHADOW_LG =
   "0px 8px 24px 0px rgba(0,0,0,0.06), 0px 24px 48px 0px rgba(0,0,0,0.04), 0px 48px 96px 0px rgba(0,0,0,0.03)";
+
 export const getShadow = (isNested: boolean): string => (isNested ? SHADOW_SM : SHADOW_LG);
 
 /**
@@ -89,6 +103,7 @@ const getKeyboardClearance = (keyboardInset: number, padForKeyboard: boolean): C
   if (keyboardInset <= 0) {
     return {};
   }
+
   return padForKeyboard ? { paddingBottom: keyboardInset } : { bottom: keyboardInset };
 };
 
@@ -104,15 +119,19 @@ export const buildPanelStyle = (
     ...getKeyboardClearance(keyboardInset, padForKeyboard),
     pointerEvents: isTop ? "auto" : "none",
   };
+
   if (!isTop) {
     style.contain = "layout style paint";
   }
+
   if (!hasPanelClass) {
     style.background = "var(--background, #fff)";
     style.borderColor = "var(--border, transparent)";
   }
+
   return style;
 };
+
 export const computeSnapYOffset = (
   side: Side,
   snapHeights: number[],
@@ -122,5 +141,6 @@ export const computeSnapYOffset = (
   if (side !== "bottom" || snapHeights.length === 0 || measuredHeight <= 0) {
     return 0;
   }
+
   return getSnapOffset(activeSnapIndex, snapHeights, measuredHeight);
 };

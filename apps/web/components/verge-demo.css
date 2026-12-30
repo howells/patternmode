@@ -1,7 +1,7 @@
 @reference "../app/globals.css";
 
 .verge-demo-list {
-  @apply m-0 flex w-full max-w-[560px] list-none flex-col rounded-xl border border-border bg-card p-1.5;
+  @apply border-border bg-card m-0 flex w-full max-w-[560px] list-none flex-col rounded-xl border p-1.5;
 }
 
 /* The row's only change on hover or focus is this tint; verge itself moves
@@ -31,7 +31,7 @@
 }
 
 .verge-demo-input {
-  @apply type-body -ml-2 h-8 min-w-0 flex-1 rounded-md border-0 bg-card px-2 text-foreground outline-2 outline-offset-0 outline-solid outline-ring;
+  @apply type-body bg-card text-foreground outline-ring -ml-2 h-8 min-w-0 flex-1 rounded-md border-0 px-2 outline-2 outline-offset-0 outline-solid;
 }
 
 @media (pointer: coarse) {

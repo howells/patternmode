@@ -14,6 +14,7 @@ import type {
 } from "./status-mark-types";
 
 type StatusMarkStyle = CSSProperties & Record<`--${string}`, string | number | undefined>;
+
 interface MotionPartProps {
   hasReducedMotion: boolean;
   motion: StatusMarkMotion;
@@ -21,14 +22,18 @@ interface MotionPartProps {
 
 const STATUS_MARK_RADIUS = 8;
 const STATUS_MARK_STROKE_WIDTH = 1.8;
+
 const BORDERLESS_STATUS_MARK_RADIUS = STATUS_MARK_RADIUS + STATUS_MARK_STROKE_WIDTH / 2;
+
 /*
  * Known-zero progress is outlined in the mark's own colour, at a lighter weight
  * than a full border ring so it reads as an empty outline rather than a closed
  * one. The radius keeps its outer edge on the same circle as every other state.
  */
 const EMPTY_STATUS_MARK_STROKE_WIDTH = 1.2;
+
 const EMPTY_STATUS_MARK_RADIUS = BORDERLESS_STATUS_MARK_RADIUS - EMPTY_STATUS_MARK_STROKE_WIDTH / 2;
+
 const STATUS_MARK_CENTER = 12;
 const STATUS_MARK_START_ANGLE = -90;
 const STATUS_MARK_FULL_PROGRESS = 100;
@@ -67,9 +72,13 @@ const getFillPath = (progress: number, radius: number) => {
   }
 
   const endAngle = STATUS_MARK_START_ANGLE + (360 * progress) / STATUS_MARK_FULL_PROGRESS;
+
   const radians = (endAngle * Math.PI) / 180;
+
   const x = Number((STATUS_MARK_CENTER + radius * Math.cos(radians)).toFixed(3));
+
   const y = Number((STATUS_MARK_CENTER + radius * Math.sin(radians)).toFixed(3));
+
   const largeArcFlag = progress > 50 ? 1 : 0;
 
   return [
@@ -109,56 +118,55 @@ const StatusFillSweep = ({
   radius,
 }: MotionPartProps & { progress: StatusMarkProgressValue; radius: number }) => {
   const pathRef = useRef<SVGPathElement>(null);
-  const animationFrameRef = useRef<number | null>(null);
   const renderedProgressRef = useRef<number>(progress);
+
   const [settledPath, setSettledPath] = useState(() => getFillPath(progress, radius));
 
   useEffect(() => {
-    const cancelFillAnimation = () => {
-      if (animationFrameRef.current !== null) {
-        cancelAnimationFrame(animationFrameRef.current);
-        animationFrameRef.current = null;
-      }
-    };
     const writePath = (value: number) => {
       const nextPath = getFillPath(value, radius);
       pathRef.current?.setAttribute("d", nextPath);
+
       return nextPath;
     };
+
     const duration = getFillMotionDuration(motion, hasReducedMotion);
     const startProgress = renderedProgressRef.current;
     const progressDelta = progress - startProgress;
 
-    cancelFillAnimation();
-
     if (duration === 0 || progressDelta === 0) {
       renderedProgressRef.current = progress;
       setSettledPath(writePath(progress));
-      return cancelFillAnimation;
+
+      return;
     }
 
     const startTime = performance.now();
+    let frame: number;
 
     const tick = (now: number) => {
       const elapsed = Math.min((now - startTime) / duration, 1);
+
       const nextProgress = startProgress + progressDelta * easeFillProgress(elapsed);
 
       renderedProgressRef.current = nextProgress;
       const nextPath = writePath(nextProgress);
 
       if (elapsed < 1) {
-        animationFrameRef.current = requestAnimationFrame(tick);
+        frame = requestAnimationFrame(tick);
+
         return;
       }
 
       renderedProgressRef.current = progress;
-      animationFrameRef.current = null;
       setSettledPath(nextPath);
     };
 
-    animationFrameRef.current = requestAnimationFrame(tick);
+    frame = requestAnimationFrame(tick);
 
-    return cancelFillAnimation;
+    return () => {
+      cancelAnimationFrame(frame);
+    };
   }, [hasReducedMotion, motion, progress, radius]);
 
   return (

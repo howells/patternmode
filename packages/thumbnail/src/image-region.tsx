@@ -37,11 +37,17 @@ const AreaFrame = ({ area, drawing }: { area: ImageRegionValue; drawing: boolean
     <span
       aria-hidden="true"
       className="patternmode-image-region__frame"
-      style={{ height: css(area.h), left: css(area.x), top: css(area.y), width: css(area.w) }}
+      style={{
+        height: css(area.h),
+        left: css(area.x),
+        top: css(area.y),
+        width: css(area.w),
+      }}
     />
     {!drawing &&
       corners.map((corner) => {
         const { x, y } = cornerPosition(area, corner);
+
         return (
           <span
             aria-hidden="true"
@@ -74,6 +80,7 @@ const EdgeControls = ({
 }) =>
   edges.map((edge) => {
     const limits = getEdge(keys.preview?.area ?? value, edge);
+
     return (
       <input
         {...keys.handlers(edge)}
@@ -86,6 +93,7 @@ const EdgeControls = ({
         min={limits.min * 100}
         onChange={(event) => {
           const next = setRegionEdge(value, edge, event.currentTarget.valueAsNumber / 100);
+
           if (!sameArea(value, next)) {
             onCommit(next, "resize");
           }
@@ -103,7 +111,9 @@ const helpText = (value: ImageRegionValue | null, canSample: boolean) => {
       ? "Enter chooses the middle. Arrow keys start an area."
       : "Enter creates an area.";
   }
+
   const edit = "Arrow keys move the area. Tab to adjust each edge. Delete clears it.";
+
   return canSample ? `${edit} Enter chooses the middle.` : edit;
 };
 
@@ -113,12 +123,14 @@ const helpText = (value: ImageRegionValue | null, canSample: boolean) => {
  */
 export const ImageRegion = (props: ImageRegionProps) => {
   const { buttonRef, className, drawOnTouch = true, label, onCommit, onPoint, value } = props;
+
   const instructions = useId();
   const status = useId();
   const pointer = useRegionPointer(props);
   const keys = useRegionKeys(props);
   const area = pointer.preview?.area ?? keys.preview?.area ?? value;
   const drawing = pointer.preview?.kind === "draw";
+
   const buttonStyle =
     props.fit === "cover"
       ? {
@@ -145,6 +157,7 @@ export const ImageRegion = (props: ImageRegionProps) => {
           // Pointer results are delivered at release. Only keyboard and
           // assistive-technology clicks should activate the button again.
           event.stopPropagation();
+
           if (event.detail === 0) {
             keys.activate();
           }

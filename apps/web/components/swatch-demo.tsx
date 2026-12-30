@@ -5,6 +5,7 @@ import type { DistributionSegment, SwatchDefaultProps } from "@patternmode/swatc
 import { useState } from "react";
 
 import { VariantCell, VariantsBlock } from "@/components/variant-cells";
+
 import "@patternmode/swatch/styles.css";
 import "./swatch-demo.css";
 
@@ -38,7 +39,11 @@ const options: { id: string; name: string; swatch: SwatchDefaultProps }[] = [
       variant: "pill",
     },
   },
-  { id: "square", name: "Saffron square", swatch: { color: saffron, variant: "square" } },
+  {
+    id: "square",
+    name: "Saffron square",
+    swatch: { color: saffron, variant: "square" },
+  },
   { id: "selected", name: "Oxblood circle", swatch: { color: oxblood } },
   {
     id: "unavailable",
@@ -93,6 +98,7 @@ const SwatchButton = ({
 
 export const SwatchDemo = () => {
   const [selected, setSelected] = useState<string>("selected");
+
   const [distribution, setDistribution] = useState<DistributionSegment[]>(startingDistribution);
 
   return (

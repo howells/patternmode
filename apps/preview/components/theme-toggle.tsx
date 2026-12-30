@@ -14,7 +14,11 @@ const readIsDarkOnServer = () => false;
 /** The `dark` class on <html> is the stored state; observe it so the button follows any change. */
 const subscribeToDarkClass = (onChange: () => void) => {
   const observer = new MutationObserver(onChange);
-  observer.observe(document.documentElement, { attributeFilter: ["class"], attributes: true });
+  observer.observe(document.documentElement, {
+    attributeFilter: ["class"],
+    attributes: true,
+  });
+
   return () => {
     observer.disconnect();
   };
@@ -36,9 +40,11 @@ export const ThemeToggle = () => {
 
   useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY);
+
     const prefersDark =
       stored === "dark" ||
       (stored === null && window.matchMedia("(prefers-color-scheme: dark)").matches);
+
     document.documentElement.classList.toggle("dark", prefersDark);
   }, []);
 

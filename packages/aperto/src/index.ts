@@ -53,6 +53,7 @@ const Aperto = Object.assign(ApertoSingle, {
 
 // Preset system
 export { PRESETS, resolvePreset } from "./presets";
+
 // Types
 export type {
   ApertoClassNames,
@@ -68,20 +69,36 @@ export type {
   RenderImage,
   RenderVideo,
 } from "./types";
+
 // Named exports for tree-shaking
 export { Aperto, ApertoPrimitive };
+
 export { ApertoGroup, ApertoThumbnail } from "./aperto";
+
 export type { ApertoGroupProps, ApertoProps, ApertoThumbnailProps } from "./aperto";
+
 export { ApertoClose } from "./aperto-close";
+
 export { ApertoContent } from "./aperto-content";
+
 export type { ApertoContentProps } from "./aperto-content";
+
 export { ApertoDescription } from "./aperto-description";
+
 export { ApertoOverlay } from "./aperto-overlay";
+
 export type { ApertoOverlayProps } from "./aperto-overlay";
+
 export { ApertoPortal } from "./aperto-portal";
+
 export type { ApertoPortalProps } from "./aperto-portal";
+
 export { ApertoRoot } from "./aperto-root";
+
 export type { ApertoRootProps } from "./aperto-root";
+
 export { ApertoTitle } from "./aperto-title";
+
 export { ApertoTrigger } from "./aperto-trigger";
+
 export type { ApertoTriggerProps } from "./aperto-trigger";

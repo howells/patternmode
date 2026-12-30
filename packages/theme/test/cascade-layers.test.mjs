@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { exportsStylesheet, isPackageJson } from "./json-guards";
 
@@ -37,14 +37,14 @@ const TAILWIND_PROPERTY_FALLBACK =
   /^\*\s*,\s*:?:?before\s*,\s*:?:?after(?<backdrop>\s*,\s*:?:?backdrop)?$/u;
 
 /**
- * @param {string} css Stylesheet source.
+ * @param {string} css - Stylesheet source.
  * @returns {string} The same CSS with comments removed, so a leading banner
  *   cannot be mistaken for part of the next rule's prelude.
  */
 const stripComments = (css) => css.replaceAll(/\/\*[\S\s]*?\*\//gu, "");
 
 /**
- * @param {string} css Built stylesheet.
+ * @param {string} css - Built stylesheet.
  * @returns {string[]} Preludes of style rules that sit outside every layer.
  */
 const findLayerlessRules = (css) => {
@@ -71,9 +71,11 @@ const findLayerlessRules = (css) => {
       ) {
         layerless.push(prelude);
       }
+
       if (isLayerBlock && layerDepth === null) {
         layerDepth = depth + 1;
       }
+
       depth += 1;
       start = index + 1;
       continue;
@@ -81,9 +83,11 @@ const findLayerlessRules = (css) => {
 
     if (character === "}") {
       depth -= 1;
+
       if (layerDepth !== null && depth < layerDepth) {
         layerDepth = null;
       }
+
       start = index + 1;
       continue;
     }
@@ -97,25 +101,30 @@ const findLayerlessRules = (css) => {
 };
 
 /**
- * @param {string} directory Directory to walk.
+ * @param {string} directory - Directory to walk.
  * @returns {string[]} Every `.css` file beneath it.
  */
 const collectStylesheets = (directory) => {
   if (!existsSync(directory)) {
     return [];
   }
+
   /** @type {string[]} */
   const found = [];
+
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const full = path.join(directory, entry.name);
+
     if (entry.isDirectory()) {
       found.push(...collectStylesheets(full));
       continue;
     }
+
     if (entry.name.endsWith(".css")) {
       found.push(full);
     }
   }
+
   return found;
 };
 
@@ -128,24 +137,30 @@ const publishedStylesheets = () => {
     if (!entry.isDirectory()) {
       continue;
     }
+
     /** @type {unknown} */
     const manifest = JSON.parse(
       readFileSync(path.join(packagesDirectory, entry.name, "package.json"), "utf-8"),
     );
+
     if (!isPackageJson(manifest)) {
       throw new Error(`packages/${entry.name}/package.json has no name.`);
     }
+
     if (exportsStylesheet(manifest)) {
       // A package that exports a stylesheet must have built it; skipping a
       // missing one would pass a package this test never read.
       const built = path.join(packagesDirectory, entry.name, "dist", "styles.css");
+
       if (!existsSync(built)) {
         throw new Error(
           `${manifest.name} exports ./styles.css but ${path.relative(root, built)} is missing. Add it to @patternmode/theme's devDependencies so turbo builds it first.`,
         );
       }
+
       stylesheets.push(built);
     }
+
     /*
      * The registry ships CSS that is not a package build output — `theme.css`
      * lands in every consumer through the registry rather than through a
@@ -159,24 +174,28 @@ const publishedStylesheets = () => {
   return stylesheets;
 };
 
-it("ships no style rule outside a cascade layer", () => {
-  const stylesheets = publishedStylesheets();
+describe("published stylesheets", () => {
+  it("ships no style rule outside a cascade layer", () => {
+    const stylesheets = publishedStylesheets();
 
-  // A pass over nothing is not a pass: without built CSS this would approve
-  // every stylesheet in the workspace.
-  expect(stylesheets.length).toBeGreaterThan(0);
+    // A pass over nothing is not a pass: without built CSS this would approve
+    // every stylesheet in the workspace.
+    expect(stylesheets.length).toBeGreaterThan(0);
 
-  /** @type {Record<string, string[]>} */
-  const layerlessByStylesheet = {};
-  for (const stylesheet of stylesheets) {
-    const layerless = findLayerlessRules(stripComments(readFileSync(stylesheet, "utf-8")));
-    if (layerless.length > 0) {
-      layerlessByStylesheet[path.relative(root, stylesheet)] = layerless;
+    /** @type {Record<string, string[]>} */
+    const layerlessByStylesheet = {};
+
+    for (const stylesheet of stylesheets) {
+      const layerless = findLayerlessRules(stripComments(readFileSync(stylesheet, "utf-8")));
+
+      if (layerless.length > 0) {
+        layerlessByStylesheet[path.relative(root, stylesheet)] = layerless;
+      }
     }
-  }
 
-  // A layerless rule outranks every rule in a named layer regardless of
-  // specificity, so a consumer cannot override it. Wrap the rules in
-  // `@layer components`.
-  expect(layerlessByStylesheet).toEqual({});
+    // A layerless rule outranks every rule in a named layer regardless of
+    // specificity, so a consumer cannot override it. Wrap the rules in
+    // `@layer components`.
+    expect(layerlessByStylesheet).toStrictEqual({});
+  });
 });

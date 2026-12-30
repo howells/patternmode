@@ -1,6 +1,7 @@
 "use client";
+
 "use no memo";
-// oxlint-disable react-doctor/react-compiler-no-manual-memoization -- "use no memo" opts out of React Compiler for TanStack Table instance identity, so manual useMemo is load-bearing
+// Keep the table instance stable while the compiler is off.
 
 import { useTable } from "@tanstack/react-table";
 import type {
@@ -256,7 +257,9 @@ export interface DataGridController<TData extends RowData> {
 const useGridAuxState = (initialPinned: ColumnPinningState) => {
   const [expanded, setExpanded] = useState<ExpandedState>(true);
   const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({});
+
   const [localRowSelection, setLocalRowSelection] = useState<RowSelectionState>({});
+
   const [columnPinning, setColumnPinning] = useState<ColumnPinningState>(() => initialPinned);
 
   return {
@@ -315,6 +318,7 @@ const assembleTableOptions = <TData extends RowData>({
       onExpandedChange: aux.setExpanded,
       onRowSelectionChange: (updater) => {
         options.onRowSelectionChange?.(updater);
+
         if (options.rowSelection === undefined) {
           aux.setLocalRowSelection(updater);
         }
@@ -351,9 +355,11 @@ export const useDataGrid = <TData extends RowData>(
     maxPageSize: config.effectiveMaxPageSize,
     prefix: options.urlPrefix,
   });
+
   const activeAddress = options.address ?? (options.urlState === true ? browserAddress : null);
 
   const flags = useColumnFlags(options.columns, config.selectionEnabled, lastSelectedIdRef);
+
   const aux = useGridAuxState(flags.initialPinned);
   const isMobile = useIsMobile();
 
@@ -361,6 +367,7 @@ export const useDataGrid = <TData extends RowData>(
     () => ensureSelectionPinned(aux.columnPinning, config.selectionEnabled),
     [aux.columnPinning, config.selectionEnabled],
   );
+
   const nonHideableIds = useMemo(
     () => computeNonHideableIds(flags.explicitNonHideableIds, mergedPinning),
     [flags.explicitNonHideableIds, mergedPinning],
@@ -386,6 +393,7 @@ export const useDataGrid = <TData extends RowData>(
       options.data.length > config.initialPageSize ||
       options.data.length > state.pagination.pageSize ||
       state.pagination.pageIndex > 0);
+
   const mergedVisibility = useMemo(
     () => ({ ...state.columnVisibility, ...flags.filterOnly }),
     [flags.filterOnly, state.columnVisibility],
@@ -414,10 +422,12 @@ export const useDataGrid = <TData extends RowData>(
   );
 
   const specs = useFilterSpecs(table);
+
   const pageSizes = useMemo(
     () => computePageSizes(options.pageSizes, config.initialPageSize, config.effectiveMaxPageSize),
     [config.effectiveMaxPageSize, config.initialPageSize, options.pageSizes],
   );
+
   const queryState: GridQueryState = useMemo(
     () => ({
       columnFilters: state.columnFilters,
@@ -427,6 +437,7 @@ export const useDataGrid = <TData extends RowData>(
     }),
     [state.columnFilters, state.globalFilter, state.pagination, state.sorting],
   );
+
   const selectedModel = config.selectionEnabled ? table.getSelectedRowModel().flatRows : [];
 
   return {

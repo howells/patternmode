@@ -38,12 +38,16 @@ export const useDebouncedDraft = <T>({
 
   if (!equals(given, value)) {
     setGiven(value);
+
     // An older reply can arrive even after the latest one. While there
     // is no edit in flight, the same value can be a deliberate Back.
     const editing = !equals(given, committed) || !equals(normalize(draft), committed);
+
     const echo = pending.some((entry) => equals(value, entry.value));
+
     if (!echo || !editing) {
       setPending([]);
+
       if (!equals(value, normalize(draft))) {
         setDraft(value);
       }
@@ -92,6 +96,7 @@ export const useDebouncedDraft = <T>({
 
     return () => {
       clearTimeout(timer);
+
       if (timerRef.current === timer) {
         timerRef.current = null;
       }

@@ -19,9 +19,11 @@ class TrackingResizeObserver {
 
 const bySlot = (slot: string): HTMLElement => {
   const element = document.querySelector<HTMLElement>(`[data-slot="${slot}"]`);
+
   if (!element) {
     throw new Error(`expected an element with [data-slot="${slot}"]`);
   }
+
   return element;
 };
 
@@ -29,6 +31,7 @@ describe("ScrollFrame edge cases", () => {
   beforeEach(() => {
     observedTargets.length = 0;
     vi.stubGlobal("ResizeObserver", TrackingResizeObserver);
+
     if (!("getAnimations" in Element.prototype)) {
       Element.prototype.getAnimations = () => [];
     }
@@ -49,6 +52,7 @@ describe("ScrollFrame edge cases", () => {
 
     const viewport = bySlot("scrollframe-viewport");
     const content = bySlot("scrollframe-content");
+
     expect(observedTargets).toContain(viewport);
     expect(observedTargets).toContain(content);
   });
@@ -73,16 +77,19 @@ describe("ScrollFrame edge cases", () => {
       fireEvent.pointerDown(content, { button: 0, clientX: 0, pointerId: 1 });
       fireEvent(window, new PointerEvent("pointermove", { clientX: -20, pointerId: 1 }));
     });
+
     expect(root).toHaveAttribute("data-dragging", "true");
 
     act(() => {
       fireEvent(window, new PointerEvent("pointerup", { pointerId: 2 }));
     });
+
     expect(root).toHaveAttribute("data-dragging", "true");
 
     act(() => {
       fireEvent(window, new PointerEvent("pointerup", { pointerId: 1 }));
     });
+
     expect(root).not.toHaveAttribute("data-dragging", "true");
   });
 
@@ -101,13 +108,21 @@ describe("ScrollFrame edge cases", () => {
     });
 
     act(() => {
-      fireEvent.pointerDown(bySlot("scrollframe-content"), { button: 0, clientX: 0, pointerId: 1 });
+      fireEvent.pointerDown(bySlot("scrollframe-content"), {
+        button: 0,
+        clientX: 0,
+        pointerId: 1,
+      });
     });
     removeAllRanges.mockClear();
     act(() => {
       fireEvent(
         bySlot("scrollframe-content"),
-        new PointerEvent("pointermove", { bubbles: true, clientX: -20, pointerId: 1 }),
+        new PointerEvent("pointermove", {
+          bubbles: true,
+          clientX: -20,
+          pointerId: 1,
+        }),
       );
     });
 
@@ -116,6 +131,7 @@ describe("ScrollFrame edge cases", () => {
 
   it("does not let a stale suppression timer clear a later drag's click suppression", () => {
     vi.useFakeTimers();
+
     try {
       const onClick = vi.fn<() => void>();
       render(
@@ -132,6 +148,7 @@ describe("ScrollFrame edge cases", () => {
         scrollLeft: { configurable: true, value: 40, writable: true },
         scrollWidth: { configurable: true, value: 300 },
       });
+
       const drag = (pointerId: number) => {
         fireEvent.pointerDown(content, { button: 0, clientX: 0, pointerId });
         fireEvent(window, new PointerEvent("pointermove", { clientX: -20, pointerId }));
@@ -153,11 +170,13 @@ describe("ScrollFrame edge cases", () => {
 
   it("keeps ref callbacks attached across re-renders", () => {
     const viewportRef = vi.fn<(node: HTMLDivElement | null) => void>();
+
     const view = render(
       <ScrollFrame aria-label="Stable" viewportRef={viewportRef}>
         <div>Row</div>
       </ScrollFrame>,
     );
+
     view.rerender(
       <ScrollFrame aria-label="Stable" viewportRef={viewportRef}>
         <div>Row</div>
@@ -185,6 +204,7 @@ describe("ScrollFrame edge cases", () => {
     });
 
     node.scrollLeft = -100;
+
     expect(getAxisState(node, "horizontal")).toStrictEqual({
       atEnd: false,
       atStart: false,
@@ -192,6 +212,7 @@ describe("ScrollFrame edge cases", () => {
     });
 
     node.scrollLeft = -200;
+
     expect(getAxisState(node, "horizontal")).toStrictEqual({
       atEnd: true,
       atStart: false,

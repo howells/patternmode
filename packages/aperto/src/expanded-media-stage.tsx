@@ -111,8 +111,11 @@ export const ApertoExpandedMediaStage = ({
 }) => {
   const ctx = useApertoContext();
   const preset = NAVIGATION_MOTION_PRESETS[navigationMotion];
+
   const transition = ctx.reduceMotion ? REDUCED_EXPANDED_MEDIA_TRANSITION : preset.transition;
+
   const variants = ctx.reduceMotion ? reducedExpandedMediaVariants : expandedMediaVariants;
+
   const animationCustom: NavigationAnimationCustom = {
     direction,
     offset: preset.offset,

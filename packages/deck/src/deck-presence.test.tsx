@@ -22,8 +22,10 @@ describe("Deck during exit", () => {
     );
     const slider = screen.getByRole("slider");
     slider.focus();
+
     for (const room of ["Study", "Studio", "Hall", "Study", "Studio"]) {
       fireEvent.keyDown(slider, { key: "ArrowRight" });
+
       expect(screen.getByRole("button")).toHaveAccessibleName(room);
       expect(screen.getByRole("group")).toHaveAttribute("data-active", "true");
       expect(slider).toHaveFocus();
@@ -48,9 +50,11 @@ describe("Deck during exit", () => {
 
     expect(hall).toHaveAttribute("inert");
     expect(hall).toHaveAttribute("data-active", "false");
+
     const study = screen.getByRole("group", { name: "Study" });
 
     fireEvent.keyDown(slider, { key: "ArrowLeft" });
+
     expect([hall.dataset.direction, study.dataset.direction]).toStrictEqual(["right", "left"]);
     expect(screen.queryByRole("group")).not.toBeInTheDocument();
     expect(slider).toHaveAttribute("aria-valuetext", "No cards");

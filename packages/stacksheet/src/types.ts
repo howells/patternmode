@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from "react";
-import type { SpringPreset } from "./springs";
 import type { StoreApi } from "zustand";
+
+import type { SpringPreset } from "./springs";
 
 // ── Close reason ────────────────────────────────
 

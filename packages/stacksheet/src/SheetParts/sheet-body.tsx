@@ -1,6 +1,7 @@
 import { ScrollArea } from "@base-ui/react/scroll-area";
-import { joinClassNames } from "@patternmode/system";
 import { useRender } from "@base-ui/react/use-render";
+import { joinClassNames } from "@patternmode/system";
+
 import { SAFE_BOTTOM_PADDING } from "../stacking";
 import type { SheetPartProps } from "./sheet-part-types";
 
@@ -39,6 +40,7 @@ export const SheetBody = ({ render, className, style, children }: SheetPartProps
       </SheetBodyRendered>
     );
   }
+
   return (
     <ScrollArea.Root
       className={joinClassNames("patternmode-stacksheet__body", className)}

@@ -73,18 +73,23 @@ export const Thumbnail = ({
    * declaration that would beat a consumer's stylesheet.
    */
   const frameVariables: Record<string, string> = {};
+
   if (size !== undefined && size !== null) {
     frameVariables["--patternmode-thumbnail-size"] = toCssSize(size);
   }
+
   if (radius !== undefined) {
     frameVariables["--patternmode-thumbnail-radius"] = toCssSize(radius);
   }
+
   if (position !== undefined) {
     frameVariables["--patternmode-thumbnail-position"] = position;
   }
+
   if (fit !== undefined) {
     frameVariables["--patternmode-thumbnail-fit"] = fit;
   }
+
   const frameStyle: CSSProperties = { ...frameVariables, ...style };
 
   return (
@@ -98,18 +103,7 @@ export const Thumbnail = ({
     >
       {children ??
         (src === undefined ? null : (
-          /*
-           * A plain `<img>`, and no `loading`/`decoding` defaults invented here.
-           * Those are a consumer's call — a stamp in a virtualised row wants
-           * `loading="lazy"`, a hero above the fold emphatically does not — and
-           * a component that guesses is a component that has to be fought.
-           *
-           * The optimizer rules below point at `next/image`, which a
-           * framework-agnostic package cannot import and must not require. The
-           * `children` path exists precisely so a Next consumer can hand one in;
-           * `src` is the plain case, and it stays plain.
-           */
-          // oxlint-disable-next-line react-doctor/nextjs-no-img-element, no-img-element
+          // Consumers can pass a child to choose loading, decoding or a framework image component.
           <img alt={alt} src={src} />
         ))}
     </span>

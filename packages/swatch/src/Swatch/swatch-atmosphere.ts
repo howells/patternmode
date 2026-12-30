@@ -29,13 +29,17 @@ const POOLS: readonly (readonly [number, number, number, number, number])[] = [
 
 const withAlpha = (color: string, alpha: number): string => {
   const rgb = hexToRgb(color);
+
   if (rgb !== null) {
     const suffix = Math.round(clamp(alpha, 0, 255))
       .toString(16)
       .padStart(2, "0");
+
     return `${rgbToHex(rgb.r, rgb.g, rgb.b)}${suffix}`;
   }
+
   const percent = Math.round((clamp(alpha, 0, 255) / 255) * 100);
+
   /* Mix in oklab, not srgb. This branch takes every non-hex colour, including
      the `oklch()` values a wide-gamut consumer passes — and `in srgb` narrows
      those to the sRGB gamut on the way through, silently. Nothing throws and
@@ -67,15 +71,18 @@ export const getSwatchAtmosphereBackground = (
   const layers = colors.map((stop, index) => {
     const color = isColorString(stop) ? stop : stop.color;
     const pool = POOLS[index % POOLS.length];
+
     if (pool === undefined) {
       throw new Error("Expected atmosphere pool to exist.");
     }
+
     const [x, y, baseAlpha, radiusDelta, gravitySign] = pool;
     // Each wrap past the palette length fades the extra pools further back.
     const cycle = Math.floor(index / POOLS.length);
     const alpha = Math.max(0x22, baseAlpha - cycle * 0x22);
     const focalY = clamp(y + gravitySign * gy, 0, 100);
     const radius = Math.max(8, reach + radiusDelta);
+
     return `radial-gradient(ellipse at ${x}% ${focalY}%, ${withAlpha(
       color,
       alpha,

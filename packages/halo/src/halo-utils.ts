@@ -40,6 +40,7 @@ const buildArcPath = (centerX: number, centerY: number, startDeg: number, endDeg
   const startY = centerY + HALO_ARC_RADIUS * Math.sin(startRad);
   const endX = centerX + HALO_ARC_RADIUS * Math.cos(endRad);
   const endY = centerY + HALO_ARC_RADIUS * Math.sin(endRad);
+
   return `M ${startX} ${startY} A ${HALO_ARC_RADIUS} ${HALO_ARC_RADIUS} 0 0 1 ${endX} ${endY}`;
 };
 
@@ -108,11 +109,13 @@ export interface HaloPoint {
 
 export const clampPointToCircle = (x: number, y: number, radius: number): HaloPoint => {
   const distance = Math.hypot(x, y);
+
   if (distance <= radius || distance === 0) {
     return { x, y };
   }
 
   const scale = radius / distance;
+
   return { x: x * scale, y: y * scale };
 };
 
@@ -125,11 +128,13 @@ export const haloAngleToHue = (angleDeg: number, placement: HaloPlacement = "bot
      (right: 280°–440°) read continuously. Pointers in the gap snap to the
      nearer end of the arc. */
   const delta = (((angleDeg - arcStartDeg) % 360) + 360) % 360;
+
   if (delta <= HALO_ARC_SPAN_DEG) {
     /* The arc's far end is the same red as its start — emit the canonical 0
        so consumers see one red and `aria-valuenow` stays within 0..359. */
     return wrapHue((delta / HALO_ARC_SPAN_DEG) * 360);
   }
+
   /* Pointers in the gap snap to the nearer arc end; both ends are red, so
      either way the canonical hue is 0. */
   return 0;
@@ -138,6 +143,7 @@ export const haloAngleToHue = (angleDeg: number, placement: HaloPlacement = "bot
 export const getHaloPadHandlePosition = (saturation: number, lightness: number): HaloPoint => {
   const rawX = (saturation / 100) * HALO_PAD_SIZE;
   const rawY = ((100 - lightness) / 100) * HALO_PAD_SIZE;
+
   const clamped = clampPointToCircle(
     rawX - HALO_PAD_RADIUS,
     rawY - HALO_PAD_RADIUS,
@@ -156,6 +162,7 @@ export const getHaloHueHandlePosition = (
 ): HaloPoint => {
   const { centerX, centerY } = getHaloGeometry(placement);
   const angleRad = (hueToHaloAngle(hue, placement) * Math.PI) / 180;
+
   return {
     x: centerX + HALO_ARC_RADIUS * Math.cos(angleRad),
     y: centerY + HALO_ARC_RADIUS * Math.sin(angleRad),
@@ -197,6 +204,7 @@ export const pointerToHaloHue = (
   const angleRad = Math.atan2(dy, dx);
   const angleDeg = (angleRad * 180) / Math.PI;
   const normalizedDeg = angleDeg < 0 ? angleDeg + 360 : angleDeg;
+
   return haloAngleToHue(normalizedDeg, placement);
 };
 
@@ -230,22 +238,28 @@ const HALO_HUE_GRADIENT_STEP = 10;
  */
 export const getHaloHueGradient = (placement: HaloPlacement = "bottom"): HaloHueGradient => {
   const { arcStartDeg, centerX, centerY } = getHaloGeometry(placement);
+
   const pointAt = (hue: number): HaloPoint => {
     const angleRad = ((arcStartDeg + (hue / 360) * HALO_ARC_SPAN_DEG) * Math.PI) / 180;
+
     return {
       x: centerX + HALO_ARC_RADIUS * Math.cos(angleRad),
       y: centerY + HALO_ARC_RADIUS * Math.sin(angleRad),
     };
   };
+
   const start = pointAt(0);
   const end = pointAt(360);
   const dx = end.x - start.x;
   const dy = end.y - start.y;
   const lengthSquared = dx * dx + dy * dy;
+
   const stops = Array.from({ length: 360 / HALO_HUE_GRADIENT_STEP + 1 }, (_, index) => {
     const hue = index * HALO_HUE_GRADIENT_STEP;
     const point = pointAt(hue);
+
     const offset = ((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared;
+
     return {
       color: `hsl(${hue % 360} 100% 50%)`,
       /* Rounded so the server and the browser print the same attribute: their
@@ -254,5 +268,6 @@ export const getHaloHueGradient = (placement: HaloPlacement = "bottom"): HaloHue
       offset: Math.round(offset * 10_000) / 10_000,
     };
   });
+
   return { stops, x1: start.x, x2: end.x, y1: start.y, y2: end.y };
 };

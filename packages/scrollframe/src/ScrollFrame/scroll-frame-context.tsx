@@ -27,8 +27,10 @@ export const ScrollFrameContext = createContext<ScrollFrameContextValue | null>(
  */
 export const useScrollFrame = (): ScrollFrameContextValue => {
   const context = use(ScrollFrameContext);
+
   if (!context) {
     throw new Error("useScrollFrame must be used within <ScrollFrame.Root>.");
   }
+
   return context;
 };

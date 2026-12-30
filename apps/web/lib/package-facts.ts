@@ -51,8 +51,10 @@ export const readPackageFacts = (packageName: string): PackageFacts => {
   if (!hasManifest(packageName)) {
     throw new Error(`No workspace manifest for ${packageName}`);
   }
+
   const manifest = MANIFESTS[packageName];
   const peers = Object.keys(manifest.peerDependencies);
+
   const needs = [
     ...PEER_ORDER.filter((name) => peers.includes(name)),
     ...peers.filter((name) => !PEER_ORDER.includes(name)).toSorted(),

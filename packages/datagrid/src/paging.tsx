@@ -1,4 +1,5 @@
 "use client";
+
 "use no memo";
 
 import { Menu } from "@base-ui/react/menu";
@@ -29,7 +30,9 @@ export const DataGridPaging = <TData extends RowData>({
   const total = table.getRowCount();
   const { pageIndex, pageSize } = table.state.pagination;
   const { rows } = table.getRowModel();
+
   const pageItemCount = isTree ? rows.filter((row) => row.depth === 0).length : rows.length;
+
   const start = pageItemCount === 0 ? 0 : pageIndex * pageSize + 1;
 
   return (

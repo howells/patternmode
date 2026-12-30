@@ -14,6 +14,7 @@ npm install @patternmode/thumbnail
 
 ```tsx
 import { Thumbnail } from "@patternmode/thumbnail";
+
 import "@patternmode/thumbnail/styles.css";
 
 <Thumbnail src={thumbHref} alt="" size={32} />;
@@ -34,6 +35,7 @@ Keep the photo in a positioned frame. The overlay fills the frame. It draws the 
 "use client";
 
 import { ImageRegion, type ImagePoint, type ImageRegionValue } from "@patternmode/thumbnail";
+
 import "@patternmode/thumbnail/styles.css";
 import { useState } from "react";
 

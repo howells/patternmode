@@ -1,4 +1,5 @@
 import { joinClassNames } from "@patternmode/system";
+
 import { XIcon } from "../icons";
 import { useSheetPanel } from "../panel-context";
 import { SheetPartElement } from "./sheet-part-element";
@@ -12,6 +13,7 @@ export const SheetClose = ({
 }: SheetOptionalContentPartProps) => {
   const { close } = useSheetPanel();
   const defaults = render ? undefined : "patternmode-stacksheet__close";
+
   return (
     <SheetPartElement
       defaultTagName="button"

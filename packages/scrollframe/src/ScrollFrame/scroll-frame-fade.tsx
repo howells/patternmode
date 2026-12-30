@@ -17,11 +17,14 @@ export const ScrollFrameFade = ({
 }: ScrollFrameFadeProps) => {
   const { edgeState } = useScrollFrame();
   const axisState = edgeState[axis];
+
   const hidden = !axisState.scrollable || axisState[edge === "start" ? "atStart" : "atEnd"];
+
   const fadeVariables = {
     "--patternmode-scrollframe-fade-color": color,
     "--patternmode-scrollframe-fade-size": toCssSize(size),
   };
+
   const fadeStyle: CSSProperties = { ...fadeVariables, ...style };
 
   return (

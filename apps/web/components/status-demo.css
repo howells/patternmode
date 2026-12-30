@@ -14,7 +14,7 @@
 }
 
 .status-demo-step span {
-  @apply type-body tabular-nums text-muted-foreground transition-colors duration-[140ms];
+  @apply type-body text-muted-foreground tabular-nums transition-colors duration-[140ms];
 }
 
 .status-demo-step[aria-pressed="true"] span {
@@ -22,13 +22,13 @@
 }
 
 .status-demo-step:focus-visible {
-  @apply rounded outline-2 outline-offset-4 outline-ring;
+  @apply outline-ring rounded outline-2 outline-offset-4;
 }
 
 .status-demo-list {
-  @apply m-0 flex w-full max-w-[300px] list-none flex-col rounded-xl border border-border bg-card px-4 py-1.5;
+  @apply border-border bg-card m-0 flex w-full max-w-[300px] list-none flex-col rounded-xl border px-4 py-1.5;
 }
 
 .status-demo-list li {
-  @apply type-body flex h-11 items-center gap-3 border-b border-border last:border-b-0;
+  @apply type-body border-border flex h-11 items-center gap-3 border-b last:border-b-0;
 }

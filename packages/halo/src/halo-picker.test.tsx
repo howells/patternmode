@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
+
+import type { HslColor } from "@patternmode/system";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { getHaloHueGradient } from "./halo-utils";
 import {
   getHaloGeometry,
   getHaloHueHandlePosition,
@@ -15,8 +18,6 @@ import {
   pointerToHaloHue,
   pointerToHaloPad,
 } from "./index";
-import { getHaloHueGradient } from "./halo-utils";
-import type { HslColor } from "@patternmode/system";
 
 const value = { h: 16, l: 69, s: 48 };
 
@@ -25,31 +26,43 @@ const value = { h: 16, l: 69, s: 48 };
    use `data-testid`, so the two are queried differently on purpose. */
 const bySlot = (slot: string): HTMLElement => {
   const element = document.querySelector<HTMLElement>(`[data-slot="${slot}"]`);
+
   if (!element) {
     throw new Error(`expected an element with [data-slot="${slot}"]`);
   }
+
   return element;
 };
 
 describe("HaloPicker utilities", () => {
   it("maps saturation/lightness and hue to stable handle coordinates", () => {
     expect(getHaloPadHandlePosition(50, 50)).toStrictEqual({ x: 52, y: 52 });
+
     const hueHandle = getHaloHueHandlePosition(0);
+
     expect(hueHandle.x).toBeTypeOf("number");
     expect(hueHandle.y).toBeTypeOf("number");
   });
 
   it("converts pointer positions into bounded color channels", () => {
     const padRect = new DOMRect(10, 20, 104, 104);
+
     expect(pointerToHaloPad(62, 72, padRect)).toStrictEqual({ l: 50, s: 50 });
 
     const scaledPadRect = new DOMRect(10, 20, 208, 208);
-    expect(pointerToHaloPad(114, 124, scaledPadRect)).toStrictEqual({ l: 50, s: 50 });
+
+    expect(pointerToHaloPad(114, 124, scaledPadRect)).toStrictEqual({
+      l: 50,
+      s: 50,
+    });
 
     const geometry = getHaloGeometry("bottom");
     const svgRect = new DOMRect(0, 0, geometry.width, geometry.height);
+
     const scaledSvgRect = new DOMRect(0, 0, geometry.width * 2, geometry.height * 2);
+
     const unscaledHue = pointerToHaloHue(geometry.width, 78, svgRect);
+
     expect(unscaledHue).toBeGreaterThan(0);
     expect(pointerToHaloHue(geometry.width * 2, 156, scaledSvgRect)).toBeCloseTo(unscaledHue, 6);
   });
@@ -60,6 +73,7 @@ describe("HaloPicker utilities", () => {
        bottom half. An HSV surface (white left-to-right, black bottom-to-top)
        would make a click on vivid red emit a pastel. */
     const css = readFileSync("src/styles.css", "utf-8");
+
     expect(css).toMatch(
       /pad-hue\s*\{\s*background:\s*linear-gradient\(\s*to right,\s*#808080,\s*hsl\(/u,
     );
@@ -81,6 +95,7 @@ describe("HaloPicker utilities", () => {
     /* Top/bottom share one stage box; left/right are its transpose. */
     const bottom = getHaloGeometry("bottom");
     const left = getHaloGeometry("left");
+
     expect([left.width, left.height]).toStrictEqual([bottom.height, bottom.width]);
 
     expect(hueToHaloAngle(0, "top")).toBe(190);
@@ -100,6 +115,7 @@ describe("HaloPicker utilities", () => {
       const dy = gradient.y2 - gradient.y1;
       const lengthSquared = dx * dx + dy * dy;
       const offsets = gradient.stops.map((stop) => stop.offset);
+
       expect(offsets).toStrictEqual(offsets.toSorted((a, b) => a - b));
       expect(offsets.at(0)).toBe(0);
       expect(offsets.at(-1)).toBe(1);
@@ -107,8 +123,10 @@ describe("HaloPicker utilities", () => {
       /* The far end's 360 is the same red as 0, and its handle wraps to the start. */
       for (const stop of gradient.stops.filter(({ hue }) => hue < 360)) {
         const handle = getHaloHueHandlePosition(stop.hue, placement);
+
         const projected =
           ((handle.x - gradient.x1) * dx + (handle.y - gradient.y1) * dy) / lengthSquared;
+
         expect(projected).toBeCloseTo(stop.offset, 3);
         expect(stop.color).toBe(`hsl(${stop.hue % 360} 100% 50%)`);
       }
@@ -134,6 +152,7 @@ describe(HaloPicker, () => {
     render(<HaloPicker aria-label="Accent color" onChange={() => {}} value={value} />);
 
     const picker = screen.getByRole("group", { name: "Accent color" });
+
     expect(picker).toHaveAttribute("data-slot", "halo-picker");
     expect(screen.getByRole("slider", { name: "Hue" })).toHaveAttribute("aria-valuenow", "16");
     expect(screen.getByText("#d69e8a")).toBeInTheDocument();
@@ -166,13 +185,27 @@ describe(HaloPicker, () => {
     render(<HaloPicker aria-label="Accent color" onChange={onChange} value={value} />);
 
     const pad = bySlot("halo-picker-pad");
-    fireEvent.pointerDown(pad, { button: 2, buttons: 2, clientX: 62, clientY: 72, pointerId: 1 });
+    fireEvent.pointerDown(pad, {
+      button: 2,
+      buttons: 2,
+      clientX: 62,
+      clientY: 72,
+      pointerId: 1,
+    });
 
     const arc = pad.parentElement?.querySelector("svg");
+
     if (!arc) {
       throw new Error("expected the hue arc svg");
     }
-    fireEvent.pointerDown(arc, { button: 2, buttons: 2, clientX: 64, clientY: 120, pointerId: 1 });
+
+    fireEvent.pointerDown(arc, {
+      button: 2,
+      buttons: 2,
+      clientX: 64,
+      clientY: 120,
+      pointerId: 1,
+    });
 
     // A right-click must not commit a color.
     expect(onChange).not.toHaveBeenCalled();
@@ -182,7 +215,9 @@ describe(HaloPicker, () => {
     const onChange = vi.fn<(value: HslColor) => void>();
     render(<HaloPicker aria-label="Accent color" onChange={onChange} value={value} />);
 
-    fireEvent.change(screen.getByRole("slider", { name: "Hue" }), { target: { value: "200" } });
+    fireEvent.change(screen.getByRole("slider", { name: "Hue" }), {
+      target: { value: "200" },
+    });
 
     expect(onChange).toHaveBeenCalledWith({ h: 200, l: 69, s: 48 });
   });
@@ -191,7 +226,9 @@ describe(HaloPicker, () => {
     const onChange = vi.fn<(value: HslColor) => void>();
     render(<HaloPicker aria-label="Accent color" onChange={onChange} value={value} />);
 
-    fireEvent.change(screen.getByRole("slider", { name: "Hue" }), { target: { value: "360" } });
+    fireEvent.change(screen.getByRole("slider", { name: "Hue" }), {
+      target: { value: "360" },
+    });
 
     expect(onChange).toHaveBeenCalledWith({ h: 0, l: 69, s: 48 });
   });
@@ -205,7 +242,10 @@ describe(HaloPicker, () => {
       />,
     );
 
-    const pad = screen.getByRole("slider", { name: "Saturation and lightness" });
+    const pad = screen.getByRole("slider", {
+      name: "Saturation and lightness",
+    });
+
     expect(pad).toHaveAttribute("tabindex", "0");
     expect(pad).toHaveAttribute("aria-valuenow", "48");
     expect(pad).toHaveAttribute("aria-valuetext", "Saturation 48%, Lightness 69%");
@@ -215,18 +255,24 @@ describe(HaloPicker, () => {
     const onChange = vi.fn<(value: HslColor) => void>();
     render(<HaloPicker aria-label="Accent color" onChange={onChange} value={value} />);
 
-    const pad = screen.getByRole("slider", { name: "Saturation and lightness" });
+    const pad = screen.getByRole("slider", {
+      name: "Saturation and lightness",
+    });
 
     fireEvent.keyDown(pad, { key: "ArrowRight" });
+
     expect(onChange).toHaveBeenLastCalledWith({ h: 16, l: 69, s: 49 });
 
     fireEvent.keyDown(pad, { key: "ArrowLeft", shiftKey: true });
+
     expect(onChange).toHaveBeenLastCalledWith({ h: 16, l: 69, s: 38 });
 
     fireEvent.keyDown(pad, { key: "ArrowUp" });
+
     expect(onChange).toHaveBeenLastCalledWith({ h: 16, l: 70, s: 48 });
 
     fireEvent.keyDown(pad, { key: "ArrowDown", shiftKey: true });
+
     expect(onChange).toHaveBeenLastCalledWith({ h: 16, l: 59, s: 48 });
   });
 
@@ -247,6 +293,7 @@ describe(HaloPicker, () => {
     render(<HaloPicker aria-label="Accent color" onChange={() => {}} value={value} />);
 
     const pad = bySlot("halo-picker-pad");
+
     expect(pad).not.toHaveFocus();
 
     fireEvent.pointerDown(pad, { clientX: 62, clientY: 72, pointerId: 1 });
@@ -262,10 +309,13 @@ describe(HaloPicker, () => {
     render(<HaloPicker aria-label="Accent color" onChange={() => {}} value={value} />);
 
     const arc = bySlot("halo-picker-pad").parentElement?.querySelector("svg");
+
     if (!arc) {
       throw new Error("expected the hue arc svg");
     }
+
     const hueInput = screen.getByRole("slider", { name: "Hue" });
+
     expect(hueInput).not.toHaveFocus();
 
     fireEvent.pointerDown(arc, { clientX: 64, clientY: 120, pointerId: 1 });
@@ -278,7 +328,10 @@ describe(HaloPicker, () => {
 
     const pad = bySlot("halo-picker-pad");
     const setPadCapture = vi.fn<(pointerId: number) => void>();
-    Object.defineProperty(pad, "setPointerCapture", { configurable: true, value: setPadCapture });
+    Object.defineProperty(pad, "setPointerCapture", {
+      configurable: true,
+      value: setPadCapture,
+    });
 
     fireEvent.pointerDown(pad, { clientX: 62, clientY: 72, pointerId: 4 });
 
@@ -303,13 +356,17 @@ describe(HaloPicker, () => {
       <HaloPicker aria-label="Accent color" onChange={onChange} value={{ h: 16, l: 96, s: 99 }} />,
     );
 
-    const pad = screen.getByRole("slider", { name: "Saturation and lightness" });
+    const pad = screen.getByRole("slider", {
+      name: "Saturation and lightness",
+    });
 
     fireEvent.keyDown(pad, { key: "ArrowRight", shiftKey: true });
+
     expect(onChange).toHaveBeenLastCalledWith({ h: 16, l: 96, s: 100 });
 
     // Lightness keeps the pad's 3..97 pointer clamp.
     fireEvent.keyDown(pad, { key: "ArrowUp", shiftKey: true });
+
     expect(onChange).toHaveBeenLastCalledWith({ h: 16, l: 97, s: 99 });
   });
 
@@ -319,20 +376,24 @@ describe(HaloPicker, () => {
     );
 
     const picker = screen.getByRole("group", { name: "Accent color" });
+
     expect(picker).toHaveAttribute("data-placement", "top");
 
     const geometry = getHaloGeometry("top");
     const pad = bySlot("halo-picker-pad");
+
     expect(pad.style.top).toBe(`${geometry.centerY - 52}px`);
 
     /* The readout follows the arc to the top: it precedes the stage. */
     const output = screen.getByText("#d69e8a");
     const stage = pad.parentElement;
+
     if (stage === null) {
       throw new Error("stage missing");
     }
+
     const position = output.compareDocumentPosition(stage);
-    // eslint-disable-next-line no-bitwise -- compareDocumentPosition returns a bitmask
+
     expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0);
   });
 });

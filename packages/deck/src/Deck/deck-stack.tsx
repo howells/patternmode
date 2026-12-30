@@ -21,9 +21,7 @@ const useEnteringCardIds = (
   const entering = new Set<string>();
 
   /* oxlint-disable react/refs -- the ids shown on earlier commits decide which cards animate in, so this reads the ref during render by design and records new ids after commit. */
-  if (shownIds.current === null) {
-    shownIds.current = new Set(visibleCards.map((item) => item.id));
-  } else if (enter !== "none") {
+  if (shownIds.current !== null && enter !== "none") {
     for (const item of visibleCards) {
       if (!shownIds.current.has(item.id)) {
         entering.add(item.id);
@@ -33,8 +31,10 @@ const useEnteringCardIds = (
   /* oxlint-enable react/refs */
 
   useEffect(() => {
+    shownIds.current ??= new Set();
+
     for (const item of visibleCards) {
-      shownIds.current?.add(item.id);
+      shownIds.current.add(item.id);
     }
   });
 

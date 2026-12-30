@@ -1,11 +1,11 @@
 import type { FilterKind } from "@patternmode/filters/state";
+import { filterOperators, operatorLabels } from "@patternmode/filters/state";
 
 import type { ApiSection } from "@/components/docs-blocks";
-import type { ReferenceRow } from "@/lib/catalogue";
-import { FiltersDemo } from "@/components/filters-demo";
 import { ReferenceRows } from "@/components/docs-blocks";
+import { FiltersDemo } from "@/components/filters-demo";
 import { PackageDocs } from "@/components/package-docs";
-import { filterOperators, operatorLabels } from "@patternmode/filters/state";
+import type { ReferenceRow } from "@/lib/catalogue";
 import { componentMetadata } from "@/lib/catalogue";
 
 export const metadata = componentMetadata("filters");
@@ -31,7 +31,11 @@ const filtersApi: ApiSection[] = [
     description: "Sentence-reading filter chip with an operator/value popover editor.",
     name: "FilterChip & RuleEditor",
     props: [
-      { description: "Field label: e.g. Status or Price.", name: "field", type: "string" },
+      {
+        description: "Field label: e.g. Status or Price.",
+        name: "field",
+        type: "string",
+      },
       {
         description: "Human-readable operator: e.g. is any of, is between.",
         name: "operator",

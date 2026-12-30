@@ -30,7 +30,7 @@
 @layer components {
   .patternmode-briolette {
     border: 0;
-    @apply m-0 inline-flex w-max min-inline-0 flex-col gap-3 p-0 align-top;
+    @apply m-0 inline-flex w-max flex-col gap-3 p-0 align-top min-inline-0;
   }
 
   .patternmode-briolette__stage {
@@ -44,7 +44,7 @@
   }
 
   .patternmode-briolette__svg {
-    @apply block touch-none cursor-grab select-none;
+    @apply block cursor-grab touch-none select-none;
   }
 
   .patternmode-briolette__svg[data-dragging] {

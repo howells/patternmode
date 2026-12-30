@@ -5,9 +5,11 @@ import type { VelocitySample } from "./drag-velocity";
 
 const buildSamples = (entries: [time: number, offset: number][]): VelocitySample[] => {
   const samples: VelocitySample[] = [];
+
   for (const [time, offset] of entries) {
     appendVelocitySample(samples, { offset, time });
   }
+
   return samples;
 };
 
@@ -19,6 +21,7 @@ describe(getReleaseVelocity, () => {
       [1050, 50],
       [1100, 100],
     ]);
+
     expect(getReleaseVelocity(samples, 1100)).toBeCloseTo(1);
   });
 
@@ -32,6 +35,7 @@ describe(getReleaseVelocity, () => {
       [1020, 70],
       [1040, 100],
     ]);
+
     // Whole-gesture average would be 100/1040 ≈ 0.096 px/ms.
     // Window velocity is 60px / 40ms = 1.5 px/ms.
     expect(getReleaseVelocity(samples, 1040)).toBeCloseTo(1.5);
@@ -42,6 +46,7 @@ describe(getReleaseVelocity, () => {
       [0, 0],
       [50, 80],
     ]);
+
     // Released long after the last movement — no recent samples.
     expect(getReleaseVelocity(samples, 50 + VELOCITY_WINDOW_MS + 200)).toBe(0);
   });
@@ -56,6 +61,7 @@ describe(getReleaseVelocity, () => {
       [1000, 100],
       [1050, 40],
     ]);
+
     expect(getReleaseVelocity(samples, 1050)).toBeCloseTo(-1.2);
   });
 });
@@ -69,15 +75,18 @@ describe(appendVelocitySample, () => {
       [520, 60],
       [540, 70],
     ]);
+
     expect(samples.every((sample) => sample.time >= 540 - VELOCITY_WINDOW_MS)).toBe(true);
     expect(samples.map((sample) => sample.offset)).toStrictEqual([50, 60, 70]);
   });
 
   it("caps retained samples as a memory guard", () => {
     const samples: VelocitySample[] = [];
+
     for (let i = 0; i < 100; i += 1) {
       appendVelocitySample(samples, { offset: i, time: 1000 + i });
     }
+
     expect(samples.length).toBeLessThanOrEqual(20);
     expect(samples.at(-1)?.offset).toBe(99);
   });

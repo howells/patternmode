@@ -55,7 +55,7 @@
   }
 
   .patternmode-scrollframe__viewport {
-    @apply h-full max-h-[inherit] min-h-0 w-full max-w-[inherit] min-w-0 overscroll-x-auto overscroll-y-auto scrollbar-gutter-stable;
+    @apply h-full max-h-[inherit] min-h-0 w-full max-w-[inherit] min-w-0 scrollbar-gutter-stable overscroll-x-auto overscroll-y-auto;
   }
 
   .patternmode-scrollframe[data-axis-vertical="true"] > .patternmode-scrollframe__viewport {
@@ -337,7 +337,7 @@
   /* The ring token, not the border token: a border-coloured ring measures
      about 1.3:1 on the card and is effectively invisible. */
   .patternmode-scrollframe__control:focus-visible {
-    @apply outline-2 outline-offset-2 outline-solid outline-[color:var(--ring,#315c4b)];
+    @apply outline-2 outline-offset-2 outline-[color:var(--ring,#315c4b)] outline-solid;
   }
 
   /* A 32px control is a small finger target; extend the hit area to 44px on

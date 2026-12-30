@@ -1,4 +1,5 @@
 import { joinClassNames } from "@patternmode/system";
+
 import { SheetPartElement } from "./sheet-part-element";
 import type { SheetPartProps } from "./sheet-part-types";
 
@@ -7,10 +8,15 @@ export const SheetFooter = ({ render, className, style, children }: SheetPartPro
   const defaults = render
     ? "patternmode-stacksheet__custom-footer"
     : "patternmode-stacksheet__footer";
+
   return (
     <SheetPartElement
       defaultTagName="footer"
-      props={{ children, className: joinClassNames(defaults, className), style }}
+      props={{
+        children,
+        className: joinClassNames(defaults, className),
+        style,
+      }}
       render={render}
     />
   );

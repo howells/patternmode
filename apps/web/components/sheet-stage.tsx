@@ -26,6 +26,7 @@ export const SheetStage = ({
   radius: number;
 }) => {
   const [top, right, bottom, left] = inset;
+
   return (
     <div className={className}>
       {children}

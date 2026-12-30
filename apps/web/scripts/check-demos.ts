@@ -5,6 +5,7 @@ import { chromium, webkit } from "playwright";
 import type { BrowserType, Page } from "playwright";
 
 const [base] = globalThis.process.argv.slice(2);
+
 if (base === undefined) {
   throw new Error("usage: node scripts/check-demos.ts <running site URL>");
 }
@@ -24,6 +25,7 @@ const checkSchedule = async (page: Page) => {
   await page.waitForFunction(() => {
     const table = document.querySelector(".datagrid-demo");
     const status = table?.querySelector("thead th:nth-child(3)");
+
     return (
       table !== null &&
       status?.textContent?.includes("Status") === true &&
@@ -35,19 +37,28 @@ const checkSchedule = async (page: Page) => {
   // stay anchored to that cell, even if the table itself is much wider.
   const itemResize = grid.getByRole("button", { name: "Resize Item column" });
   assert.equal(await itemResize.evaluate((el) => getComputedStyle(el).touchAction), "none");
+
   const handle = await itemResize.evaluate((button) => {
     const cell = button.closest("th");
     const bounds = button.getBoundingClientRect();
-    return { cellEnd: cell?.getBoundingClientRect().right, end: bounds.right, width: bounds.width };
+
+    return {
+      cellEnd: cell?.getBoundingClientRect().right,
+      end: bounds.right,
+      width: bounds.width,
+    };
   });
+
   assert.equal(handle.end, handle.cellEnd);
   assert.ok(handle.width >= 24, "Column resize target too narrow");
   const row = grid.getByRole("row").filter({ hasText: "Fumed oak console" });
   await row.getByRole("checkbox").tap();
+
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     grid.getByRole("button", { name: "Export CSV" }).tap(),
   ]);
+
   const csv = await readFile(await download.path(), "utf-8");
   assert.equal(download.suggestedFilename(), "schedule.csv");
   assert.match(csv, /Fumed oak console/u);
@@ -63,6 +74,7 @@ const checkSchedule = async (page: Page) => {
   await sample.press("ArrowRight", { delay: 130 });
   await page.waitForFunction(() => {
     const block = document.querySelector("pre.code-block");
+
     return block !== null && (block.scrollWidth <= block.clientWidth || block.scrollLeft > 0);
   });
 };
@@ -98,10 +110,13 @@ const checkImageRegion = async (page: Page) => {
   const box = await image.boundingBox();
   assert.ok(box);
   assert.equal(await demo.getByRole("slider").count(), 4);
+
   const cancelGesture = async (gesture: string, x: number, y: number) => {
     await page.mouse.move(box.x + box.width * x, box.y + box.height * y);
     await page.mouse.down();
-    await page.mouse.move(box.x + box.width * 0.67, box.y + box.height * 0.75, { steps: 3 });
+    await page.mouse.move(box.x + box.width * 0.67, box.y + box.height * 0.75, {
+      steps: 3,
+    });
     await demo.locator(`[data-editing="${gesture}"]`).waitFor();
     assert.equal(await result.textContent(), original);
     await page.keyboard.press("Escape");
@@ -109,6 +124,7 @@ const checkImageRegion = async (page: Page) => {
     assert.equal(await demo.locator("[data-editing]").count(), 0);
     assert.equal(await result.textContent(), original);
   };
+
   await cancelGesture("draw", 0.09, 0.12);
   await cancelGesture("move", 0.55, 0.36);
   await cancelGesture("resize", 0.313, 0.193);
@@ -137,9 +153,11 @@ const checkImageRegion = async (page: Page) => {
 
 const checkDivider = async (page: Page) => {
   await openDemo(page, "swatch");
+
   const divider = page
     .getByRole("slider", { name: "Adjust Evergreen and Saffron distribution" })
     .first();
+
   assert.equal(await divider.evaluate((el) => getComputedStyle(el).touchAction), "none");
   const start = await divider.getAttribute("aria-valuenow");
   assert.notEqual(start, null);
@@ -148,7 +166,9 @@ const checkDivider = async (page: Page) => {
   assert.ok(box);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2 + 30, box.y + box.height / 2, { steps: 3 });
+  await page.mouse.move(box.x + box.width / 2 + 30, box.y + box.height / 2, {
+    steps: 3,
+  });
   assert.notEqual(await divider.getAttribute("aria-valuenow"), start);
   await page.keyboard.press("Escape");
   await page.mouse.up();
@@ -163,12 +183,15 @@ const checkDivider = async (page: Page) => {
 
   // Shrink the middle colour. Each pin must still own its centre.
   await divider.press("End");
+
   const handles = page.locator(".patternmode-distribution-bar__track").first().getByRole("slider");
+
   assert.equal(await handles.count(), 2);
   assert.ok(
     await handles.evaluateAll((nodes) =>
       nodes.every((node) => {
         const rect = node.getBoundingClientRect();
+
         return (
           document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === node
         );
@@ -192,11 +215,15 @@ const checkSheet = async (page: Page) => {
 
   await page.getByRole("button", { name: /^Nested/u }).tap();
   await page.getByRole("button", { name: "Push another" }).tap();
+
   const actions = page.locator(".stacksheet-panel[role=dialog] .sheet-action-row");
+
   await actions.getByRole("button", { name: "Back" }).waitFor();
+
   const heights = await actions
     .locator("button")
     .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().height));
+
   assert.equal(heights.length, 2);
   assert.ok(
     heights.every((height) => height >= 44),
@@ -206,14 +233,17 @@ const checkSheet = async (page: Page) => {
 
 const checkTags = async (page: Page) => {
   await openDemo(page, "tags");
+
   const trigger = page.getByRole("button", {
     exact: true,
     name: "Project tags Accessible Keyboard first",
   });
+
   const field = trigger.locator("[data-slot=scrollframe-viewport]");
   assert.ok(await field.evaluate((el) => el.scrollWidth <= el.clientWidth), "Tag clipped");
 
   const label = "A long custom label that exceeds the space available on a phone";
+
   await trigger.locator(".patternmode-tag-selector__chevron").tap();
   await page.getByRole("combobox", { name: "Search Project tags" }).fill(label);
   const create = page.getByRole("option").filter({ hasText: label });
@@ -223,7 +253,9 @@ const checkTags = async (page: Page) => {
     const bounds = document
       .querySelector("[data-slot=tag-selector-content]")
       ?.getBoundingClientRect();
+
     const root = document.documentElement;
+
     return (
       bounds !== undefined &&
       bounds.left >= 0 &&
@@ -255,13 +287,16 @@ const checkRename = async (page: Page) => {
 
 const checkCatalogue = async (page: Page) => {
   await openDemo(page, "components");
+
   const tracks = async () =>
     await page.locator('[data-slug="status"] svg:has(path) circle').evaluateAll((circles) =>
       circles.map((circle) => {
         const { fill, stroke } = getComputedStyle(circle);
+
         return fill === "none" ? stroke : fill;
       }),
     );
+
   const light = await tracks();
   await page.getByRole("button", { name: "Dark theme" }).tap();
   await page.locator("html.dark").waitFor();
@@ -284,10 +319,12 @@ const checkCatalogue = async (page: Page) => {
 
   await page.setViewportSize({ height: 960, width: 1440 });
   const drawing = page.locator('[data-slug="scrollframe"] .preview-stage');
+
   const [label, arrow] = await Promise.all([
     drawing.getByText("Image opened").boundingBox(),
     drawing.locator("span:has(> svg)").boundingBox(),
   ]);
+
   assert.ok(
     label && arrow && label.y + label.height <= arrow.y,
     "ScrollFrame arrow overlaps a row",
@@ -316,41 +353,54 @@ const checkDeckRelease = async (page: Page, distanceInCards: number) => {
   const recording = await card.evaluateHandle((el) => {
     const demo = el.closest(".deck-demo");
     const arrows = demo?.querySelector(".deck-arrows");
+
     if (!demo || !arrows) {
       throw new Error("Missing Deck controls");
     }
+
     const controls = arrows.getBoundingClientRect();
     const shadow = getComputedStyle(el).boxShadow;
     const positions: number[] = [];
     const glitches = { lostShadow: false, overlapsControls: false };
+
     const record = () => {
       if (el.isConnected) {
         const style = getComputedStyle(el);
         positions.push(new DOMMatrix(style.transform).m41);
         glitches.lostShadow ||= style.boxShadow !== shadow;
+
         const back = demo.querySelector('.deck-card[data-depth="2"]')?.getBoundingClientRect();
+
         if (back && back.right > controls.left && back.left < controls.right) {
           glitches.overlapsControls ||= back.bottom > controls.top;
         }
+
         requestAnimationFrame(record);
       }
     };
+
     window.addEventListener("pointerup", record, { capture: true, once: true });
+
     return { glitches, positions };
   });
+
   await page.mouse.up();
   await card.waitForElementState("hidden");
   const { glitches, positions } = await recording.jsonValue();
   await recording.dispose();
   assert.deepEqual(glitches, { lostShadow: false, overlapsControls: false });
   assert.ok(positions.length > 0);
+
   const reduced = await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+
   if (!reduced && Math.abs(distanceInCards) < 1) {
     const [release, first] = positions;
     assert.ok(release !== undefined && first !== undefined);
     assert.ok((first - release) * Math.sign(distance) > 0, "Accepted swipe paused on release");
   }
+
   let furthest = 0;
+
   for (const position of positions) {
     const offset = position * Math.sign(distance);
     assert.ok(offset >= furthest - 1, "Accepted swipe moved back after release");
@@ -365,14 +415,17 @@ const checkDeck = async (page: Page) => {
   const slider = demo.getByRole("slider");
   const active = demo.locator('.deck-card[data-active="true"]');
   const announcement = demo.locator('[aria-live="polite"]');
+
   // The page requests reduced motion. Keep the resting layers and change cards in place.
   const checkStack = async () => {
     const cards = await demo.locator(".deck-card").evaluateAll((nodes) =>
       nodes.map((node) => {
         const { bottom, width } = node.getBoundingClientRect();
+
         return { bottom, opacity: getComputedStyle(node).opacity, width };
       }),
     );
+
     assert.equal(cards.length, 3);
     const [front, middle, back] = cards;
     assert.ok(front && middle && back);
@@ -380,6 +433,7 @@ const checkDeck = async (page: Page) => {
     assert.ok(front.width > middle.width && middle.width > back.width);
     assert.ok(cards.every((card) => card.opacity === "1"));
   };
+
   await checkStack();
   await slider.press("ArrowLeft");
   assert.equal(await active.count(), 1, "The old card stayed active during exit");
@@ -403,7 +457,9 @@ const checkDeck = async (page: Page) => {
   await openDemo(page, "deck");
   await checkDeckRelease(page, 0.5);
   assert.equal(await active.getAttribute("aria-label"), "Light study");
+
   const leaving = demo.locator('.deck-card[data-depth="0"][data-active="false"]:visible');
+
   const advance = async (key: string) => {
     const previous = await active.getAttribute("aria-label");
     await slider.press(key);
@@ -412,6 +468,7 @@ const checkDeck = async (page: Page) => {
     assert.equal(await leaving.count(), 1, "Departing cards piled up during rapid presses");
     assert.equal(await leaving.getAttribute("aria-label"), previous);
   };
+
   await advance("ArrowLeft");
   await advance("ArrowRight");
   await advance("ArrowLeft");
@@ -431,9 +488,11 @@ const checkPhotoStripFromCatalogue = async (page: Page) => {
   const strip = page.locator(".scrollframe-demo-strip");
   const viewport = strip.locator("[data-slot=scrollframe-viewport]");
   await strip.locator("[data-edge=start][data-hidden=false]").waitFor({ state: "attached" });
+
   const offset = await viewport.evaluate(
     (el) => el.scrollLeft - (el.scrollWidth - el.clientWidth) / 2,
   );
+
   assert.ok(Math.abs(offset) <= 1, "Photographs must start midway between both edges");
   const previous = strip.locator("[data-direction=start]");
   const next = strip.locator("[data-direction=end]");
@@ -449,6 +508,7 @@ const checkPhotoStripFromCatalogue = async (page: Page) => {
 
 const checkDemos = async (engine: BrowserType) => {
   const browser = await engine.launch();
+
   try {
     const page = await browser.newPage({
       baseURL: base,
@@ -458,6 +518,7 @@ const checkDemos = async (engine: BrowserType) => {
       reducedMotion: "reduce",
       viewport: { height: 740, width: 320 },
     });
+
     page.setDefaultTimeout(8000);
     const errors: Error[] = [];
     page.on("pageerror", (error) => {
@@ -480,4 +541,5 @@ const checkDemos = async (engine: BrowserType) => {
 };
 
 await checkDemos(chromium);
+
 await checkDemos(webkit);

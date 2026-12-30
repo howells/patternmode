@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AddFilter } from "./add-filter";
 import { FilterChip } from "./filter-chip";
+import type { FilterRule } from "./filter-rules";
 import { FilterToolbar } from "./filter-toolbar";
 import { RuleEditor } from "./rule-editor";
 import { SearchField } from "./search-field";
@@ -75,7 +76,41 @@ describe("filters UI", () => {
     expect(screen.getByText("Spec ready")).toBeDefined();
 
     fireEvent.click(screen.getByRole("button", { name: "Remove Status filter" }));
+
     expect(onRemove).toHaveBeenCalledOnce();
+  });
+
+  it("waits for text composition to finish before committing a filter", () => {
+    vi.useFakeTimers();
+    const onChange = vi.fn<(rule: FilterRule) => void>();
+
+    render(
+      <RuleEditor
+        delayMs={150}
+        label="Item"
+        onChange={onChange}
+        rule={{ operator: "contains", value: "" }}
+        spec={{ kind: "text", options: [] }}
+      />,
+    );
+
+    const input = screen.getByRole("textbox", { name: "Item contains" });
+    fireEvent.compositionStart(input);
+    fireEvent.change(input, { target: { value: "いし" } });
+    fireEvent.keyDown(input, { isComposing: true, key: "Enter" });
+    fireEvent.keyDown(input, { isComposing: true, key: "Escape" });
+    fireEvent.blur(input);
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+
+    expect(onChange).not.toHaveBeenCalled();
+
+    fireEvent.change(input, { target: { value: "石" } });
+    fireEvent.compositionEnd(input);
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith({ operator: "contains", value: "石" });
   });
 
   it("commits a draft before an outside press closes its chip", async () => {
@@ -112,6 +147,7 @@ describe("filters UI", () => {
     fireEvent.change(input, { target: { value: "oak" } });
     fireEvent.pointerDown(document.body, { button: 0, pointerType: "mouse" });
     fireEvent.click(document.body);
+
     expect(events).toStrictEqual(["oak", "close"]);
   });
 
@@ -165,6 +201,7 @@ describe("filters UI", () => {
 
     fireEvent.pointerDown(screen.getByTestId("grid-b"));
     fireEvent.keyDown(document, { key: "/" });
+
     expect(document.activeElement).toBe(screen.getByRole("searchbox", { name: "Search B" }));
 
     if (document.activeElement instanceof HTMLElement) {
@@ -174,8 +211,10 @@ describe("filters UI", () => {
     const modal = document.createElement("div");
     modal.setAttribute("aria-modal", "true");
     document.body.append(modal);
+
     try {
       fireEvent.keyDown(document, { key: "/" });
+
       expect(document.activeElement).not.toBe(screen.getByRole("searchbox", { name: "Search B" }));
     } finally {
       modal.remove();
@@ -243,6 +282,7 @@ describe("filters UI", () => {
     act(() => {
       vi.advanceTimersByTime(150);
     });
+
     expect(onSearch).toHaveBeenCalledExactlyOnceWith("oak");
 
     // User keeps typing before the async "oak" echo arrives.
@@ -256,11 +296,13 @@ describe("filters UI", () => {
         value="oak"
       />,
     );
+
     expect(input instanceof HTMLInputElement && input.value).toBe("oak table");
 
     act(() => {
       vi.advanceTimersByTime(150);
     });
+
     expect(onSearch).toHaveBeenLastCalledWith("oak table");
 
     // Parent syncs "oak table" then externally resets to "".
@@ -287,6 +329,7 @@ describe("filters UI", () => {
     act(() => {
       vi.advanceTimersByTime(300);
     });
+
     expect(input instanceof HTMLInputElement && input.value).toBe("");
     expect(onSearch).not.toHaveBeenCalled();
   });
@@ -299,7 +342,9 @@ describe("filters UI", () => {
 
     // WebKit suppresses the tap's click if pointerdown is cancelled.
     expect(fireEvent.pointerDown(option, { isPrimary: true, pointerType: "touch" })).toBe(true);
+
     fireEvent.click(option);
+
     expect(onPick).toHaveBeenCalledExactlyOnceWith("status");
   });
 
@@ -310,12 +355,15 @@ describe("filters UI", () => {
     const { rerender } = render(<AddFilter fields={fields} onPick={onPick} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Filter" }));
+
     expect(screen.getByRole("dialog", { name: "Add filter" })).toBeDefined();
 
     rerender(<AddFilter fields={[]} onPick={onPick} />);
+
     expect(screen.queryByRole("dialog", { name: "Add filter" })).toBeNull();
 
     rerender(<AddFilter fields={fields} onPick={onPick} />);
+
     expect(screen.queryByRole("dialog", { name: "Add filter" })).toBeNull();
   });
 });

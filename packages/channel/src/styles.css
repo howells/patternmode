@@ -104,7 +104,7 @@
      against the glass inside it. A band of the page colour inside the ring
      makes it two-tone, so one of its edges contrasts on any ramp. */
   .pm-channel-thumb:has(:focus-visible) .pm-channel-glass {
-    @apply -outline-offset-2 outline-2 outline-solid outline-[color:var(--ring,#53736b)];
+    @apply outline-2 -outline-offset-2 outline-[color:var(--ring,#53736b)] outline-solid;
     box-shadow:
       inset 0 0 0 4px var(--background, #fff),
       inset -2px -2px 1px -2px rgb(255 255 255 / 70%),

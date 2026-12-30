@@ -36,6 +36,7 @@ const handleStyle = (edge: number, shares: number[], index: number): CSSProperti
     "--hit-right": index === shares.length - 2 ? 0 : reach(shares[index + 1] ?? 0),
     left: `calc(${edge}% - 1.375rem)`,
   };
+
   return style;
 };
 
@@ -58,6 +59,7 @@ export const DistributionBar = ({
     step,
     weights: segments.map(({ value }) => value),
   });
+
   const shown = withWeights(segments, weights);
   const { edges, percentages } = deriveSegmentDistribution(shown);
 
@@ -73,19 +75,23 @@ export const DistributionBar = ({
         <DistributionSegments percentages={percentages} segments={shown} />
         {shown.slice(0, -1).map((segment, index) => {
           const next = shown[index + 1];
+
           if (!next) {
             return null;
           }
+
           const edge = edges[index + 1] ?? 0;
           const left = segment.label ?? segment.id;
           const right = next.label ?? next.id;
           // Slider values describe the share of the pair, even in a longer palette.
           const pair = deriveDistribution([segment.value, next.value]);
           const share = Math.round(pair.percentages[0] ?? 0);
+
           const min =
             pair.total > 0
               ? Math.round(Math.min(50, Math.max(0, (minValue / pair.total) * 100)))
               : 0;
+
           return (
             <button
               {...getHandleProps(index)}

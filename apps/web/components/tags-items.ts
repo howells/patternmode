@@ -19,8 +19,10 @@ export const createTag = (label: string): TagItem => ({
 
 export const findTagOption = (id: string): TagItem => {
   const option = tagOptions.find((item) => item.id === id);
+
   if (option === undefined) {
     throw new Error(`Missing tag option "${id}".`);
   }
+
   return option;
 };

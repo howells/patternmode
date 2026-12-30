@@ -47,9 +47,12 @@ export interface DerivedDistribution {
 export const deriveDistribution = (values: number[]): DerivedDistribution => {
   const sanitized = values.map(sanitizeWeight);
   const total = sanitized.reduce((sum, weight) => sum + weight, 0);
+
   const toPercent = (weight: number) => (total > 0 ? (weight / total) * 100 : 0);
+
   const percentages = sanitized.map(toPercent);
   let running = 0;
+
   const edges = [0, ...sanitized.map((weight) => toPercent((running += weight)))];
 
   return { edges, percentages, sanitized, total };

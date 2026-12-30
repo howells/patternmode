@@ -1,6 +1,7 @@
 "use client";
+
 "use no memo";
-// oxlint-disable react-doctor/react-compiler-no-manual-memoization -- "use no memo" opts out of React Compiler for TanStack Table column identity, so manual useMemo is load-bearing
+// Keep TanStack Table column identities stable while the compiler is off.
 
 import type { RowData } from "@tanstack/react-table";
 import type { RefObject } from "react";

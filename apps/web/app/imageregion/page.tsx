@@ -11,7 +11,11 @@ const api: ApiSection[] = [
       "Positions are fractions of the original image, measured from its top left. Multiply x and w by the image width, and y and h by its height, to get pixels.",
     name: "ImageRegion",
     props: [
-      { description: "Accessible name for the photo control.", name: "label", type: "string" },
+      {
+        description: "Accessible name for the photo control.",
+        name: "label",
+        type: "string",
+      },
       {
         description:
           "The selected area, or null for the whole photo. Each edge must span at least 3% of the image.",

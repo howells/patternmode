@@ -6,7 +6,7 @@ const source = path.join(root, "packages/theme/dist/registry");
 const dest = path.join(root, "apps/web/public/r");
 
 /**
- * @param {string} dir Directory to scan.
+ * @param {string} dir - Directory to scan.
  * @returns {string[]} Names of `.json` files directly inside `dir`.
  */
 const jsonFilesIn = (dir) =>
@@ -26,6 +26,7 @@ if (registryFiles.length === 0) {
 }
 
 rmSync(dest, { force: true, recursive: true });
+
 mkdirSync(dest, { recursive: true });
 
 for (const file of registryFiles) {

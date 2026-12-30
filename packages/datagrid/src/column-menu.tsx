@@ -1,4 +1,5 @@
 "use client";
+
 "use no memo";
 
 import { Menu } from "@base-ui/react/menu";
@@ -32,6 +33,7 @@ const moveColumn = <TData extends RowData>(
   const shown = getOrderedVisibleLeafColumns(table).filter(
     (candidate) => candidate.getIsPinned() === false,
   );
+
   const neighbour = shown[shown.indexOf(column) + step];
 
   if (neighbour !== undefined) {
@@ -232,6 +234,7 @@ const unpinnedMoveBounds = <TData extends RowData>(
   const unpinnedVisible = getOrderedVisibleLeafColumns(table).filter(
     (candidate) => candidate.getIsPinned() === false,
   );
+
   const index = unpinnedVisible.indexOf(column);
 
   return {
@@ -261,7 +264,9 @@ export const ColumnHeader = <TData extends RowData>({
   const canSort = column.getCanSort();
   const canFilter = spec !== undefined && onOpenFilter !== undefined;
   const canHide = canHideColumn(column);
+
   const { canMoveLeft, canMoveRight } = unpinnedMoveBounds(table, column, pinState);
+
   const hasLayout = column.getCanPin() || pinState === false || canHide;
 
   return (

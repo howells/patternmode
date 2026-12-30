@@ -24,6 +24,7 @@ describe("ApertoOverlay", () => {
     const user = userEvent.setup();
     render(<Aperto media={media} />);
     await user.click(screen.getByRole("button", { name: "Open Morning ridge" }));
+
     expect(document.querySelector('[data-slot="aperto-overlay"]')).not.toHaveStyle({
       pointerEvents: "none",
     });

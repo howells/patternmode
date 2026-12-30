@@ -19,9 +19,12 @@ export const splitPastedTags = (
   const tokens = [...separators.filter((separator) => separator !== ""), "\n", "\r", "\t"].map(
     (separator) => escapeRegExp(separator),
   );
+
   const pattern = new RegExp(`(?:${tokens.join("|")})+`, "u");
+
   return value.split(pattern).flatMap((part) => {
     const tag = normalizeTag(part);
+
     return tag === "" ? [] : [tag];
   });
 };
@@ -32,10 +35,13 @@ export const dedupeDrafts = (drafts: readonly string[]): string[] => {
 
   return drafts.filter((draft) => {
     const comparableDraft = normalizeComparable(draft);
+
     if (comparableDraft === "" || seen.has(comparableDraft)) {
       return false;
     }
+
     seen.add(comparableDraft);
+
     return true;
   });
 };

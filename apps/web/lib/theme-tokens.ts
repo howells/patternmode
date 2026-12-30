@@ -26,12 +26,15 @@ export const readTokenSwatches = (mode: "dark" | "light"): TokenSwatch[] =>
   SHOWN.map(([name, token]) => {
     const source = theme.cssVars[mode][token];
     const parts = OKLCH.exec(source)?.groups;
+
     if (parts === undefined) {
       throw new Error(`Theme token ${mode} ${token} is not oklch(l c h): ${source}`);
     }
+
     const lightness = Number(parts.l);
     const chroma = Number(parts.c);
     const hue = Number(parts.h);
+
     return {
       name,
       swatch: oklabToHex(oklchToOklab({ C: chroma, L: lightness, h: hue })).toUpperCase(),

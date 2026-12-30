@@ -1,5 +1,4 @@
 import type { ApiSection } from "@/components/docs-blocks";
-
 import { PackageDocs } from "@/components/package-docs";
 import { StatusDemo } from "@/components/status-demo";
 import { StatusVariants } from "@/components/status-variants";

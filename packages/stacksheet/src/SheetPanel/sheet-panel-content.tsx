@@ -1,7 +1,7 @@
 import type { ComponentType, ReactNode } from "react";
 
-import type { HeaderRenderProps, SheetData } from "../types";
 import { SAFE_BOTTOM_PADDING } from "../stacking";
+import type { HeaderRenderProps, SheetData } from "../types";
 import { DefaultHeader } from "./default-header";
 
 export const PanelInnerContent = ({

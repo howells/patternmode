@@ -5,6 +5,7 @@ Color, gradient, image, and palette swatch primitives for React.
 ```tsx
 import { DistributionBar, type DistributionSegment, Swatch } from "@patternmode/swatch";
 import { useState } from "react";
+
 import "@patternmode/swatch/styles.css";
 
 export function Example() {

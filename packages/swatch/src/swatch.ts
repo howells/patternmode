@@ -7,19 +7,25 @@ export {
   removeDistributionSegment,
   updateDistributionSegment,
 } from "./Distribution";
+
 export {
   DistributionBar,
   type DistributionBarProps,
   useDistributionBar,
   type UseDistributionBarOptions,
 } from "./DistributionBar";
+
 export { DistributionDisplay, type DistributionDisplayProps } from "./DistributionDisplay";
+
 export {
   getSwatchAtmosphereBackground,
   type SwatchAtmosphereOptions,
 } from "./Swatch/swatch-atmosphere";
+
 export { getSwatchColorsBackground } from "./Swatch/swatch-colors";
+
 export { Swatch } from "./Swatch/swatch-root";
+
 export {
   getSwatchSizeVariableStyle,
   SWATCH_VARIANTS,

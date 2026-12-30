@@ -155,6 +155,7 @@ const mergeFilterOnlyDefaults = (
   }
 
   const present = new Set(parsed.map((filter) => filter.id));
+
   const missing = defaultColumnFilters.filter(
     (filter) => filterOnlyIds.has(filter.id) && !present.has(filter.id),
   );
@@ -195,6 +196,7 @@ export const parseFiltersParam = (
   }
 
   const known = new Set(columnIds);
+
   const parsed = entries.data.flatMap(({ id, ...rule }) =>
     known.has(id) ? [{ id, value: rule }] : [],
   );
@@ -266,12 +268,14 @@ const columnsParam = (
   nonHideableIds: ReadonlySet<string>,
 ): string | null => {
   const ordered = columnOrder.length === 0 ? columnIds : columnOrder;
+
   const shown = ordered.filter((id) => nonHideableIds.has(id) || columnVisibility[id] !== false);
 
   // An explicit "show" overrides hideOnPhone even when all columns are in
   // their original order. Only Reset returns to the responsive defaults.
   const explicitlyShown = shown.some((id) => columnVisibility[id] === true);
   const cols = shown.join(",");
+
   return !explicitlyShown && cols === columnIds.join(",") ? null : cols;
 };
 
@@ -341,6 +345,7 @@ export const readGridSearchParams = (
 ): GridAddressParams => {
   const prefix = options?.prefix;
   const maxPageSize = options?.maxPageSize ?? MAX_PAGE_SIZE;
+
   const rawPageSize = parsePositiveInt(params.get(paramKey("pageSize", prefix)));
 
   return {

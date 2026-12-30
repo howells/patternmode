@@ -108,6 +108,7 @@ const onDocumentKeyDown = (event: KeyboardEvent) => {
     event.target instanceof Element
       ? event.target.closest("[role='dialog'],[role='alertdialog'],dialog[open]")
       : null;
+
   const winner = pickWinner(event.key.toLowerCase(), dialog ?? findOpenModal());
 
   if (winner !== null) {

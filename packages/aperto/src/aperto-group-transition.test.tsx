@@ -6,16 +6,17 @@ import userEvent from "@testing-library/user-event";
 import type * as MotionModule from "motion/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { Aperto } from "./index";
+import { ApertoGroupContext, useApertoGroup } from "./aperto-group-context";
 import { ApertoRoot } from "./aperto-root";
 import { ApertoThumbnail } from "./Aperto/aperto-thumbnail";
-import { ApertoGroupContext, useApertoGroup } from "./aperto-group-context";
-import { cloneAnimation, resetCloneAnimation } from "./motion-test-double";
+import { Aperto } from "./index";
 import type { ApertoMediaItem } from "./index";
+import { cloneAnimation, resetCloneAnimation } from "./motion-test-double";
 
 // oxlint-disable-next-line anti-slop/no-module-mocking, vitest/prefer-import-in-mock -- Aperto imports motion/react directly; the double (see motion-test-double) implements only the elements Aperto renders, so the full module type of an import() cannot describe it.
 vi.mock("motion/react", async (importOriginal) => {
   const { motionDouble } = await import("./motion-test-double");
+
   return { ...(await importOriginal<typeof MotionModule>()), ...motionDouble };
 });
 
@@ -26,10 +27,16 @@ const MEDIA: ApertoMediaItem[] = [
     title: "Studio table",
     type: "image",
   },
-  { alt: "A quiet reading nook", src: "/second-large.jpg", title: "Soft afternoon", type: "image" },
+  {
+    alt: "A quiet reading nook",
+    src: "/second-large.jpg",
+    title: "Soft afternoon",
+    type: "image",
+  },
 ];
 
 const getClone = () => document.querySelector('[data-slot="aperto-transition-media"]');
+
 const getContent = () => document.querySelector('[data-slot="aperto-content"]');
 
 /** Plays Motion reporting the clone's animation finished. */
@@ -66,6 +73,7 @@ describe("Aperto.Group media transitions", () => {
     await waitFor(() => {
       expect(getClone()).not.toBeInTheDocument();
     });
+
     expect(getContent()).not.toHaveAttribute("data-aperto-transition");
   });
 
@@ -97,9 +105,11 @@ describe("Aperto.Group media transitions", () => {
     render(renderGroup());
 
     fireEvent.click(screen.getByRole("button", { name: "Open Studio table" }));
+
     expect(getContent()).toHaveAttribute("data-aperto-transition", "opening");
 
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
     expect(getContent()).toHaveAttribute("data-aperto-transition", "closing");
 
     completeFlight();
@@ -131,9 +141,11 @@ describe("Aperto.Group media transitions", () => {
   it("holds a spring opening until Motion reports it complete, past any fixed duration", () => {
     cloneAnimation.manual = true;
     vi.useFakeTimers();
+
     try {
       // Each render recreates the onIndexChange identity, mimicking a parent re-render.
       const view = render(renderGroup({ motion: "bouncy", onIndexChange: () => {} }));
+
       fireEvent.click(screen.getByRole("button", { name: "Open Studio table" }));
       act(() => {
         vi.advanceTimersByTime(300);
@@ -158,6 +170,7 @@ describe("Aperto.Group media transitions", () => {
   it("holds a spring closing until Motion reports it complete, past any fixed duration", () => {
     cloneAnimation.manual = true;
     vi.useFakeTimers();
+
     try {
       render(renderGroup({ motion: "bouncy" }));
       fireEvent.click(screen.getByRole("button", { name: "Open Studio table" }));
@@ -183,6 +196,7 @@ describe("Aperto.Group media transitions", () => {
     cloneAnimation.manual = true;
     const view = render(renderGroup());
     fireEvent.click(screen.getByRole("button", { name: "Open Studio table" }));
+
     expect(getClone()).toBeInTheDocument();
 
     view.unmount();
@@ -193,6 +207,7 @@ describe("Aperto.Group media transitions", () => {
 
   it("flies video transitions using the thumbnail image instead of mounting a duplicate video", () => {
     cloneAnimation.manual = true;
+
     const videoMedia: ApertoMediaItem[] = [
       {
         alt: "Slow interior pan",
@@ -203,6 +218,7 @@ describe("Aperto.Group media transitions", () => {
         type: "video",
       },
     ];
+
     render(
       <Aperto.Group media={videoMedia}>
         <Aperto.Thumbnail index={0} />
@@ -212,6 +228,7 @@ describe("Aperto.Group media transitions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open Room study" }));
 
     const clone = getClone();
+
     expect(clone).toBeInTheDocument();
     expect(clone?.querySelector("video")).toBeNull();
     expect(clone?.querySelector("img")).toHaveAttribute("src", "/clip-thumb.jpg");
@@ -219,12 +236,15 @@ describe("Aperto.Group media transitions", () => {
 
   it("skips a degenerate equal-rect opening flight instead of stranding the phase", () => {
     cloneAnimation.manual = true;
+
     const rectSpy = vi
       .spyOn(Element.prototype, "getBoundingClientRect")
       .mockReturnValue(new DOMRect(40, 40, 200, 150));
+
     try {
       render(renderGroup());
       fireEvent.click(screen.getByRole("button", { name: "Open Studio table" }));
+
       expect(getClone()).not.toBeInTheDocument();
       expect(getContent()).not.toHaveAttribute("data-aperto-transition");
     } finally {
@@ -234,6 +254,7 @@ describe("Aperto.Group media transitions", () => {
 
   it("wraps Aperto single expanded media in data-slot='aperto-media' with aspect ratio vars", async () => {
     const user = userEvent.setup();
+
     const media: ApertoMediaItem = {
       alt: "Tall portrait",
       height: 1600,
@@ -242,6 +263,7 @@ describe("Aperto.Group media transitions", () => {
       type: "image",
       width: 900,
     };
+
     render(<Aperto media={media} />);
 
     await user.click(screen.getByRole("button", { name: "Open Portrait" }));
@@ -270,9 +292,12 @@ describe("Aperto.Group media transitions", () => {
     const rectSpy = vi
       .spyOn(Element.prototype, "getBoundingClientRect")
       .mockReturnValue(new DOMRect(40, 40, 200, 150));
+
     try {
       fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
       expect(getClone()).not.toBeInTheDocument();
+
       await waitFor(() => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       });
@@ -285,6 +310,7 @@ describe("Aperto.Group media transitions", () => {
     cloneAnimation.manual = true;
     const view = render(renderGroup({ index: 0 }));
     fireEvent.click(screen.getByRole("button", { name: "Open Studio table" }));
+
     expect(getClone()?.querySelector("img")).toHaveAttribute("src", "/first-large.jpg");
 
     view.rerender(renderGroup({ index: 1 }));
@@ -294,11 +320,14 @@ describe("Aperto.Group media transitions", () => {
 
   it("keeps the group context value stable across unrelated parent renders", () => {
     const onRender = vi.fn<() => void>();
+
     const Probe = () => {
       useApertoGroup();
       onRender();
+
       return null;
     };
+
     const probe = <Probe />;
     const view = render(<Aperto.Group media={MEDIA}>{probe}</Aperto.Group>);
     view.rerender(<Aperto.Group media={MEDIA}>{probe}</Aperto.Group>);
@@ -308,12 +337,14 @@ describe("Aperto.Group media transitions", () => {
 
   it("registers a thumbnail ref once, not on every render", () => {
     const registerThumbnail = vi.fn<(index: number, node: HTMLButtonElement | null) => void>();
+
     const value = {
       index: 0,
       media: MEDIA,
       openAtIndex: () => {},
       registerThumbnail,
     };
+
     const tree = () => (
       // oxlint-disable-next-line react/jsx-no-constructed-context-values -- the value is built once outside the render function; the rule cannot see that.
       <ApertoGroupContext.Provider value={value}>
@@ -322,6 +353,7 @@ describe("Aperto.Group media transitions", () => {
         </ApertoRoot>
       </ApertoGroupContext.Provider>
     );
+
     const view = render(tree());
     view.rerender(tree());
 

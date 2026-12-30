@@ -16,6 +16,7 @@ describe(Aperto, () => {
 
   it("opens a single media item from the default thumbnail", async () => {
     const user = userEvent.setup();
+
     const media: ApertoMediaItem = {
       alt: "A mountain at sunrise",
       description: "A warm sunrise over a quiet mountain ridge.",
@@ -80,6 +81,7 @@ describe(Aperto, () => {
 
   it("opens the represented media item from a thumbnail inside a group", async () => {
     const user = userEvent.setup();
+
     const media: ApertoMediaItem[] = [
       {
         alt: "Ceramic vessels on linen",
@@ -115,6 +117,7 @@ describe(Aperto, () => {
 
   it("navigates between media items in an open group", async () => {
     const user = userEvent.setup();
+
     const media: ApertoMediaItem[] = [
       {
         alt: "Ceramic vessels on linen",
@@ -146,6 +149,7 @@ describe(Aperto, () => {
 
   it("renders centered svg icons for group controls", async () => {
     const user = userEvent.setup();
+
     const media: ApertoMediaItem[] = [
       {
         alt: "Ceramic vessels on linen",
@@ -181,6 +185,7 @@ describe(Aperto, () => {
 
   it("tracks navigation direction on the expanded media stage", async () => {
     const user = userEvent.setup();
+
     const media: ApertoMediaItem[] = [
       {
         alt: "Ceramic vessels on linen",
@@ -230,6 +235,7 @@ describe(Aperto, () => {
 
   it("applies the selected expanded navigation motion preset", async () => {
     const user = userEvent.setup();
+
     const media: ApertoMediaItem[] = [
       {
         alt: "Ceramic vessels on linen",
@@ -264,6 +270,7 @@ describe(Aperto, () => {
 
   it("navigates between media items with left and right arrow keys", async () => {
     const user = userEvent.setup();
+
     const media: ApertoMediaItem[] = [
       {
         alt: "Ceramic vessels on linen",
@@ -302,6 +309,7 @@ describe(Aperto, () => {
 
   it("opens a group on its close control, traps Tab and returns focus on Escape", async () => {
     const user = userEvent.setup();
+
     const media: ApertoMediaItem[] = [
       {
         alt: "Ceramic vessels on linen",
@@ -351,6 +359,7 @@ describe(Aperto, () => {
 
   it("opens a single item on its close control", async () => {
     const user = userEvent.setup();
+
     const media: ApertoMediaItem = {
       alt: "A mountain at sunrise",
       src: "/large.jpg",
@@ -370,6 +379,7 @@ describe(Aperto, () => {
 
   it("keeps group content mounted while switching media", async () => {
     const user = userEvent.setup();
+
     const media: ApertoMediaItem[] = [
       {
         alt: "Ceramic vessels on linen",
@@ -393,6 +403,7 @@ describe(Aperto, () => {
     );
 
     await user.click(screen.getByRole("button", { name: "Open Studio table" }));
+
     const openedContent = document.querySelector('[data-slot="aperto-content"]');
 
     await user.click(screen.getByRole("button", { name: "Next media" }));
@@ -403,6 +414,7 @@ describe(Aperto, () => {
 
   it("uses the custom image renderer for thumbnails and expanded media", async () => {
     const user = userEvent.setup();
+
     const media: ApertoMediaItem = {
       alt: "Minimal kitchen shelf",
       src: "/large.jpg",
@@ -442,6 +454,7 @@ describe(Aperto, () => {
 
   it("renders video media with a thumbnail and expanded controls", async () => {
     const user = userEvent.setup();
+
     const media: ApertoMediaItem = {
       alt: "A slow interior pan",
       poster: "/film-poster.jpg",
@@ -464,6 +477,7 @@ describe(Aperto, () => {
 
   it("supports a controlled active media item", async () => {
     const user = userEvent.setup();
+
     const media: ApertoMediaItem[] = [
       {
         alt: "Ceramic vessels on linen",
@@ -478,6 +492,7 @@ describe(Aperto, () => {
         type: "image",
       },
     ];
+
     const changes: number[] = [];
 
     render(

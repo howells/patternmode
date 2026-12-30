@@ -22,7 +22,7 @@
     --patternmode-swatch-size: 2rem;
     --patternmode-swatch-fill: #e3e1dc;
     --patternmode-swatch-radius: 999px;
-    @apply relative m-0 inline-flex aspect-square size-(--patternmode-swatch-size) min-inline-0 items-center justify-center rounded-(--patternmode-swatch-radius) p-0 align-middle text-white;
+    @apply relative m-0 inline-flex aspect-square size-(--patternmode-swatch-size) items-center justify-center rounded-(--patternmode-swatch-radius) p-0 align-middle text-white min-inline-0;
     @apply transition-[box-shadow,opacity,transform] duration-[140ms] ease-[ease];
     border: 0;
     box-shadow: 0 1px 2px rgb(17 24 39 / 10%);
@@ -171,7 +171,7 @@
   }
 
   .patternmode-swatch__remove:focus-visible {
-    @apply outline-2 outline-offset-2 outline-solid outline-[color:var(--ring,#315c4b)];
+    @apply outline-2 outline-offset-2 outline-[color:var(--ring,#315c4b)] outline-solid;
   }
 
   .patternmode-swatch__remove svg {
@@ -189,7 +189,7 @@
 
   .patternmode-distribution-bar,
   .patternmode-distribution-display {
-    @apply m-0 grid w-full min-inline-0 gap-[10px] p-0;
+    @apply m-0 grid w-full gap-[10px] p-0 min-inline-0;
     border: 0;
   }
 
@@ -223,7 +223,7 @@
   }
 
   button.patternmode-distribution-bar__segment:focus-visible {
-    @apply z-2 -outline-offset-2 outline-2 outline-solid outline-[color:var(--ring,#315c4b)];
+    @apply z-2 outline-2 -outline-offset-2 outline-[color:var(--ring,#315c4b)] outline-solid;
   }
 
   .patternmode-distribution-bar__segment + .patternmode-distribution-bar__segment {
@@ -262,7 +262,7 @@
   }
 
   .patternmode-distribution-bar__handle {
-    @apply absolute top-[calc(50%-1.375rem)] z-1 inline-flex size-11 cursor-ew-resize items-center justify-center rounded-[999px] p-0 touch-none;
+    @apply absolute top-[calc(50%-1.375rem)] z-1 inline-flex size-11 cursor-ew-resize touch-none items-center justify-center rounded-[999px] p-0;
     background: transparent;
     border: 0;
     pointer-events: none;
@@ -299,7 +299,7 @@
      segment colour, including one that matches the ring itself. The
      transparent outline keeps a ring in forced-colours mode. */
   .patternmode-distribution-bar__handle:focus-visible {
-    @apply outline-2 outline-solid outline-transparent;
+    @apply outline-2 outline-transparent outline-solid;
   }
 
   .patternmode-distribution-bar__handle:focus-visible:not([data-pointer-focus])::before {
@@ -331,7 +331,7 @@
   }
 
   .patternmode-distribution-bar__legend > span {
-    @apply inline-flex items-center gap-[6px] text-xs font-medium tabular-nums text-[color:var(--muted-foreground,#595853)];
+    @apply inline-flex items-center gap-[6px] text-xs font-medium text-[color:var(--muted-foreground,#595853)] tabular-nums;
   }
 
   .patternmode-distribution-bar__swatch {

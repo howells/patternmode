@@ -1,4 +1,5 @@
 import { joinClassNames } from "@patternmode/system";
+
 import { ArrowLeftIcon } from "../icons";
 import { useSheetPanel } from "../panel-context";
 import { SheetPartElement } from "./sheet-part-element";
@@ -11,10 +12,13 @@ export const SheetBack = ({
   children,
 }: SheetOptionalContentPartProps) => {
   const { back, isNested } = useSheetPanel();
+
   if (!isNested) {
     return null;
   }
+
   const defaults = render ? undefined : "patternmode-stacksheet__back";
+
   return (
     <SheetPartElement
       defaultTagName="button"

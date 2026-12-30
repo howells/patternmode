@@ -1,5 +1,8 @@
 import howells from "@howells/lint/oxfmt";
 
 export default {
-  extends: [howells],
+  ...howells,
+  printWidth: 100,
+  proseWrap: "preserve",
+  trailingComma: "all",
 };

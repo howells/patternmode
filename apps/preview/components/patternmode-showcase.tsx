@@ -1,13 +1,13 @@
 "use client";
 
-import { Deck } from "@/components/patternmode/deck";
-import { DistributionDisplay, Swatch } from "@/components/patternmode/swatch";
-import type { DistributionSegment } from "@/components/patternmode/swatch";
-import { createStacksheet } from "@/components/patternmode/stacksheet";
-import { Tag, TagSelector } from "@/components/patternmode/tags";
-import type { TagItem } from "@/components/patternmode/tags";
 import { useState } from "react";
 
+import { Deck } from "@/components/patternmode/deck";
+import { createStacksheet } from "@/components/patternmode/stacksheet";
+import { DistributionDisplay, Swatch } from "@/components/patternmode/swatch";
+import type { DistributionSegment } from "@/components/patternmode/swatch";
+import { Tag, TagSelector } from "@/components/patternmode/tags";
+import type { TagItem } from "@/components/patternmode/tags";
 import { Button } from "@/components/ui/button";
 
 /* Swatch — a small finish picker driven by real color values. */
@@ -40,7 +40,7 @@ const SwatchPanel = () => {
           <button
             aria-label={`Select ${finish.name}`}
             aria-pressed={selected === finish.color}
-            className="cursor-pointer rounded-full border-0 bg-transparent p-0 leading-none transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="focus-visible:outline-ring cursor-pointer rounded-full border-0 bg-transparent p-0 leading-none transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2"
             key={finish.color}
             onClick={() => {
               setSelected(finish.color);
@@ -85,17 +85,17 @@ const DeckPanel = () => (
     >
       {releases.map((release) => (
         <Deck.Card
-          className="flex min-h-full flex-col justify-between rounded-xl bg-card p-5 text-card-foreground shadow-lg"
+          className="bg-card text-card-foreground flex min-h-full flex-col justify-between rounded-xl p-5 shadow-lg"
           key={release.version}
         >
-          <span className="font-mono text-xs tracking-widest text-muted-foreground uppercase">
+          <span className="text-muted-foreground font-mono text-xs tracking-widest uppercase">
             {release.version}
           </span>
           <span className="text-sm font-medium">{release.note}</span>
         </Deck.Card>
       ))}
       <Deck.Empty>
-        <div className="grid h-full place-items-center text-sm text-muted-foreground">
+        <div className="text-muted-foreground grid h-full place-items-center text-sm">
           No cards left
         </div>
       </Deck.Empty>
@@ -105,7 +105,12 @@ const DeckPanel = () => (
 
 /* Tags — controlled selector plus a row of variants. */
 
-const accessible: TagItem = { id: "accessible", label: "Accessible", variant: "secondary" };
+const accessible: TagItem = {
+  id: "accessible",
+  label: "Accessible",
+  variant: "secondary",
+};
+
 const tagOptions: TagItem[] = [
   accessible,
   { id: "shadcn", label: "shadcn compatible", variant: "outline" },
@@ -158,19 +163,22 @@ const { StacksheetProvider, useSheet } = createStacksheet<PreviewSheets>({
 
 const DetailsSheet = ({ title }: { title: string }) => {
   const sheet = useSheet();
+
   return (
     <div className="flex flex-col gap-4 p-6">
-      <p className="font-mono text-xs tracking-widest text-muted-foreground uppercase">
+      <p className="text-muted-foreground font-mono text-xs tracking-widest uppercase">
         Sheet stack
       </p>
       <h3 className="text-sm font-medium">{title}</h3>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-muted-foreground text-sm">
         Push another sheet without losing the path back, then close the whole stack.
       </p>
       <div className="flex gap-2">
         <Button
           onClick={() => {
-            sheet.push("Nested", `nested-${Date.now()}`, { title: "Nested sheet" });
+            sheet.push("Nested", `nested-${Date.now()}`, {
+              title: "Nested sheet",
+            });
           }}
           size="sm"
         >
@@ -192,11 +200,12 @@ const DetailsSheet = ({ title }: { title: string }) => {
 
 const NestedSheet = ({ title }: { title: string }) => {
   const sheet = useSheet();
+
   return (
     <div className="flex flex-col gap-4 p-6">
-      <p className="font-mono text-xs tracking-widest text-muted-foreground uppercase">Nested</p>
+      <p className="text-muted-foreground font-mono text-xs tracking-widest uppercase">Nested</p>
       <h3 className="text-sm font-medium">{title}</h3>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-muted-foreground text-sm">
         Back returns to the previous sheet; close dismisses the stack.
       </p>
       <div className="flex gap-2">
@@ -225,6 +234,7 @@ const NestedSheet = ({ title }: { title: string }) => {
 
 const StackSheetLauncher = () => {
   const sheet = useSheet();
+
   return (
     <Button
       onClick={() => {

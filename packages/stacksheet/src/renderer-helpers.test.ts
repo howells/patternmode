@@ -1,4 +1,3 @@
-// oxlint-disable typescript/no-deprecated -- Exercise the legacy API contract and complete MediaQueryList test doubles.
 import { describe, expect, it } from "vitest";
 
 import {
@@ -100,10 +99,13 @@ describe("renderer helpers", () => {
   it("clears the keyboard by padding plain sheets and lifting snap sheets", () => {
     // Plain sheet: surface stays anchored at bottom 0, content pads up.
     const padded = buildPanelStyle({ zIndex: 2 }, true, true, 300, true);
+
     expect(padded).toMatchObject({ paddingBottom: 300 });
     expect(padded).not.toHaveProperty("bottom");
+
     // Snap sheet: lifted, viewport-driven sizing untouched.
     const lifted = buildPanelStyle({ zIndex: 2 }, true, true, 300, false);
+
     expect(lifted).toMatchObject({ bottom: 300 });
     expect(lifted).not.toHaveProperty("paddingBottom");
     expect(buildPanelStyle({ zIndex: 2 }, true, true, 0, true)).not.toHaveProperty("paddingBottom");

@@ -1,6 +1,7 @@
 // oxlint-disable typescript/no-deprecated -- Complete MediaQueryList test doubles.
 // @vitest-environment jsdom
 import { setTimeout as sleep } from "node:timers/promises";
+
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -41,8 +42,10 @@ const stripMotionProps = vi.hoisted(
     }: MotionDivProps | MotionButtonProps) =>
       props,
 );
+
 const NestedSheet = () => <p>Nested sheet content</p>;
 const PlainSheet = () => <Sheet.Body>Plain body</Sheet.Body>;
+
 const EscapeConsumerSheet = () => (
   <input
     aria-label="Inner field"
@@ -53,6 +56,7 @@ const EscapeConsumerSheet = () => (
     }}
   />
 );
+
 class MockCloseWatcher {
   static instances: MockCloseWatcher[] = [];
   destroyed = false;
@@ -75,6 +79,7 @@ class MockCloseWatcher {
     }
   }
 }
+
 const DetailsSheet = () => (
   <>
     <Sheet.Header>
@@ -90,21 +95,28 @@ const DetailsSheet = () => (
 vi.mock(import("focus-trap-react"), () => ({
   FocusTrap: ({ children }: { children: ReactNode }) => createElement(Fragment, null, children),
 }));
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the real motion components animate with timers; the stand-ins render plain elements and call onAnimationComplete once, and LazyMotion and domMax stay real.
-vi.mock(import("motion/react"), async (importOriginal) => {
-  const actual = await importOriginal();
-  const MotionDiv = ({ ref, ...props }: MotionDivProps) => {
+
+const { MotionDiv } = vi.hoisted(() => ({
+  MotionDiv: ({ ref, ...props }: MotionDivProps) => {
     useEffect(() => {
       props.onAnimationComplete?.();
     }, [props]);
+
     return <div ref={ref} {...stripMotionProps(props)} />;
-  };
+  },
+}));
+
+// oxlint-disable-next-line anti-slop/no-module-mocking -- the real motion components animate with timers; the stand-ins render plain elements and call onAnimationComplete once, and LazyMotion and domMax stay real.
+vi.mock(import("motion/react"), async (importOriginal) => {
+  const actual = await importOriginal();
+
   const motionComponents = {
     button: ({ ref, ...props }: MotionButtonProps) => (
       <button ref={ref} type="button" {...stripMotionProps(props)} />
     ),
     div: MotionDiv,
   };
+
   return {
     ...actual,
     AnimatePresence: ({ children }: { children: ReactNode }) =>
@@ -126,7 +138,11 @@ const stubMatchMedia = () => {
     removeEventListener: vi.fn<MediaQueryList["removeEventListener"]>(),
     removeListener: vi.fn<MediaQueryList["removeListener"]>(),
   }));
-  Object.defineProperty(window, "matchMedia", { configurable: true, value: matchMedia });
+
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: matchMedia,
+  });
 };
 
 /*
@@ -144,7 +160,7 @@ const stubMatchMedia = () => {
  * Measured 2026-08-09: with the observer stubbed and this stub removed, this
  * test fails with `TypeError: viewport.getAnimations is not a function`.
  */
-const ResizeObserverForScrollArea = function ResizeObserverForScrollArea() {
+const ResizeObserverStub = function ResizeObserverStub() {
   return {
     disconnect: vi.fn<() => void>(),
     observe: vi.fn<() => void>(),
@@ -155,7 +171,7 @@ const ResizeObserverForScrollArea = function ResizeObserverForScrollArea() {
 describe("Sheet.Body scroll area", () => {
   beforeEach(() => {
     stubMatchMedia();
-    vi.stubGlobal("ResizeObserver", ResizeObserverForScrollArea);
+    vi.stubGlobal("ResizeObserver", ResizeObserverStub);
     Object.defineProperty(Element.prototype, "getAnimations", {
       configurable: true,
       value: () => [],
@@ -179,68 +195,77 @@ describe("Sheet.Body scroll area", () => {
   });
 });
 
+const renderNestedStack = () => {
+  const { StacksheetProvider, useSheet } = createStacksheet<{
+    root: Record<string, never>;
+    nested: Record<string, never>;
+  }>();
+
+  const RootSheet = () => {
+    const { push } = useSheet();
+
+    return (
+      <div>
+        <p>Root sheet content</p>
+        <button
+          onClick={() => {
+            push("nested", "nested", {}, { ariaLabel: "Nested sheet" });
+          }}
+          type="button"
+        >
+          Open nested
+        </button>
+      </div>
+    );
+  };
+
+  const Controls = () => {
+    const { open } = useSheet();
+
+    return (
+      <button
+        onClick={() => {
+          open("root", "root", {}, { ariaLabel: "Root sheet" });
+        }}
+        type="button"
+      >
+        Open root
+      </button>
+    );
+  };
+
+  render(
+    <StacksheetProvider
+      sheets={{
+        nested: NestedSheet,
+        root: RootSheet,
+      }}
+    >
+      <Controls />
+    </StacksheetProvider>,
+  );
+};
+
 describe("SheetRenderer integration", () => {
   beforeEach(() => {
     stubMatchMedia();
   });
+
   afterEach(() => {
     cleanup();
   });
-
-  const renderNestedStack = () => {
-    const { StacksheetProvider, useSheet } = createStacksheet<{
-      root: Record<string, never>;
-      nested: Record<string, never>;
-    }>();
-    const RootSheet = () => {
-      const { push } = useSheet();
-      return (
-        <div>
-          <p>Root sheet content</p>
-          <button
-            onClick={() => {
-              push("nested", "nested", {}, { ariaLabel: "Nested sheet" });
-            }}
-            type="button"
-          >
-            Open nested
-          </button>
-        </div>
-      );
-    };
-    const Controls = () => {
-      const { open } = useSheet();
-      return (
-        <button
-          onClick={() => {
-            open("root", "root", {}, { ariaLabel: "Root sheet" });
-          }}
-          type="button"
-        >
-          Open root
-        </button>
-      );
-    };
-    render(
-      <StacksheetProvider
-        sheets={{
-          nested: NestedSheet,
-          root: RootSheet,
-        }}
-      >
-        <Controls />
-      </StacksheetProvider>,
-    );
-  };
 
   it("labels the root Sheet content as a focusable region", async () => {
     const user = userEvent.setup();
     renderNestedStack();
     await user.click(screen.getByRole("button", { name: "Open root" }));
+
     expect(screen.getByRole("dialog", { name: "Root sheet" })).toBeInTheDocument();
+
     const scrollRegion = screen
       .getByText("Root sheet content")
       .closest('[aria-label="Sheet content"]');
+
     expect(scrollRegion).toHaveAttribute("aria-label", "Sheet content");
     expect(scrollRegion).toHaveRole("region");
     expect(scrollRegion).toHaveAttribute("tabindex", "0");
@@ -251,6 +276,7 @@ describe("SheetRenderer integration", () => {
     renderNestedStack();
     await user.click(screen.getByRole("button", { name: "Open root" }));
     await user.click(screen.getByRole("button", { name: "Open nested" }));
+
     expect(screen.getByRole("dialog", { name: "Nested sheet" })).toBeInTheDocument();
     expect(screen.queryByRole("dialog", { name: "Root sheet" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Open nested" })).not.toBeInTheDocument();
@@ -265,21 +291,29 @@ describe("SheetRenderer integration", () => {
     await user.click(screen.getByRole("button", { name: "Open root" }));
     await user.click(screen.getByRole("button", { name: "Open nested" }));
     await user.click(screen.getByRole("button", { name: "Back" }));
+
     expect(screen.getByRole("dialog", { name: "Root sheet" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Open nested" })).toBeInTheDocument();
+
     const closeButton = screen.getByRole("button", { name: "Close" });
+
     expect(closeButton).toHaveClass("patternmode-stacksheet__close");
+
     await user.click(closeButton);
+
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("links composable Sheet Title and Description to the Active Sheet dialog", async () => {
     const user = userEvent.setup();
+
     const { StacksheetProvider, useSheet } = createStacksheet<{
       details: Record<string, never>;
     }>();
+
     const Controls = () => {
       const { open } = useSheet();
+
       return (
         <button
           onClick={() => {
@@ -291,16 +325,19 @@ describe("SheetRenderer integration", () => {
         </button>
       );
     };
+
     render(
       <StacksheetProvider layout="composable" sheets={{ details: DetailsSheet }}>
         <Controls />
       </StacksheetProvider>,
     );
     await user.click(screen.getByRole("button", { name: "Open details" }));
+
     const dialog = screen.getByRole("dialog", {
       description: "Choose how this Sheet should continue.",
       name: "Composable details",
     });
+
     expect(dialog).toBeInTheDocument();
     expect(dialog).toHaveAttribute("aria-labelledby");
     expect(dialog).toHaveAttribute("aria-describedby");
@@ -311,11 +348,14 @@ describe("SheetRenderer integration", () => {
 
   it("labels a composable sheet without a Sheet.Title via its ariaLabel option", async () => {
     const user = userEvent.setup();
+
     const { StacksheetProvider, useSheet } = createStacksheet<{
       plain: Record<string, never>;
     }>();
+
     const Controls = () => {
       const { open } = useSheet();
+
       return (
         <button
           onClick={() => {
@@ -327,6 +367,7 @@ describe("SheetRenderer integration", () => {
         </button>
       );
     };
+
     render(
       <StacksheetProvider layout="composable" sheets={{ plain: PlainSheet }}>
         <Controls />
@@ -334,49 +375,57 @@ describe("SheetRenderer integration", () => {
     );
     await user.click(screen.getByRole("button", { name: "Open plain" }));
     const dialog = screen.getByRole("dialog", { name: "Plain filters" });
+
     expect(dialog).toHaveAttribute("aria-label", "Plain filters");
     expect(dialog).not.toHaveAttribute("aria-labelledby");
   });
 });
 
+const renderEscapeSheet = (config?: Parameters<typeof createStacksheet>[0]) => {
+  const { StacksheetProvider, useSheet } = createStacksheet<{
+    escape: Record<string, never>;
+  }>(config);
+
+  const Controls = () => {
+    const { open } = useSheet();
+
+    return (
+      <button
+        onClick={() => {
+          open("escape", "escape", {}, { ariaLabel: "Escape sheet" });
+        }}
+        type="button"
+      >
+        Open sheet
+      </button>
+    );
+  };
+
+  render(
+    <StacksheetProvider sheets={{ escape: EscapeConsumerSheet }}>
+      <Controls />
+    </StacksheetProvider>,
+  );
+};
+
 describe("SheetRenderer escape dismissal", () => {
   beforeEach(() => {
     stubMatchMedia();
   });
+
   afterEach(() => {
     cleanup();
   });
-
-  const renderEscapeSheet = (config?: Parameters<typeof createStacksheet>[0]) => {
-    const { StacksheetProvider, useSheet } = createStacksheet<{
-      escape: Record<string, never>;
-    }>(config);
-    const Controls = () => {
-      const { open } = useSheet();
-      return (
-        <button
-          onClick={() => {
-            open("escape", "escape", {}, { ariaLabel: "Escape sheet" });
-          }}
-          type="button"
-        >
-          Open sheet
-        </button>
-      );
-    };
-    render(
-      <StacksheetProvider sheets={{ escape: EscapeConsumerSheet }}>
-        <Controls />
-      </StacksheetProvider>,
-    );
-  };
 
   it("closes the sheet when Escape is pressed", async () => {
     const user = userEvent.setup();
     renderEscapeSheet();
     await user.click(screen.getByRole("button", { name: "Open sheet" }));
+
     expect(screen.getByRole("dialog", { name: "Escape sheet" })).toBeInTheDocument();
+
     await user.keyboard("{Escape}");
+
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
@@ -386,6 +435,7 @@ describe("SheetRenderer escape dismissal", () => {
     await user.click(screen.getByRole("button", { name: "Open sheet" }));
     await user.click(screen.getByRole("textbox", { name: "Inner field" }));
     await user.keyboard("{Escape}");
+
     expect(screen.getByRole("dialog", { name: "Escape sheet" })).toBeInTheDocument();
   });
 
@@ -394,9 +444,37 @@ describe("SheetRenderer escape dismissal", () => {
     renderEscapeSheet({ closeOnEscape: false });
     await user.click(screen.getByRole("button", { name: "Open sheet" }));
     await user.keyboard("{Escape}");
+
     expect(screen.getByRole("dialog", { name: "Escape sheet" })).toBeInTheDocument();
   });
 });
+
+const renderWatcherSheet = (config?: Parameters<typeof createStacksheet>[0]) => {
+  const { StacksheetProvider, useSheet } = createStacksheet<{
+    watched: Record<string, never>;
+  }>(config);
+
+  const Controls = () => {
+    const { open } = useSheet();
+
+    return (
+      <button
+        onClick={() => {
+          open("watched", "watched", {}, { ariaLabel: "Watched sheet" });
+        }}
+        type="button"
+      >
+        Open sheet
+      </button>
+    );
+  };
+
+  render(
+    <StacksheetProvider sheets={{ watched: NestedSheet }}>
+      <Controls />
+    </StacksheetProvider>,
+  );
+};
 
 describe("SheetRenderer CloseWatcher", () => {
   beforeEach(() => {
@@ -404,43 +482,26 @@ describe("SheetRenderer CloseWatcher", () => {
     MockCloseWatcher.instances = [];
     vi.stubGlobal("CloseWatcher", MockCloseWatcher);
   });
+
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
   });
-  const renderWatcherSheet = (config?: Parameters<typeof createStacksheet>[0]) => {
-    const { StacksheetProvider, useSheet } = createStacksheet<{
-      watched: Record<string, never>;
-    }>(config);
-    const Controls = () => {
-      const { open } = useSheet();
-      return (
-        <button
-          onClick={() => {
-            open("watched", "watched", {}, { ariaLabel: "Watched sheet" });
-          }}
-          type="button"
-        >
-          Open sheet
-        </button>
-      );
-    };
-    render(
-      <StacksheetProvider sheets={{ watched: NestedSheet }}>
-        <Controls />
-      </StacksheetProvider>,
-    );
-  };
 
   it("creates a CloseWatcher while open and dismisses when it fires", async () => {
     const user = userEvent.setup();
     renderWatcherSheet();
+
     expect(MockCloseWatcher.instances).toHaveLength(0);
+
     await user.click(screen.getByRole("button", { name: "Open sheet" }));
+
     expect(MockCloseWatcher.instances).toHaveLength(1);
+
     act(() => {
       MockCloseWatcher.instances[0]?.requestClose();
     });
+
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(MockCloseWatcher.instances[0]?.destroyed).toBe(true);
   });
@@ -449,6 +510,7 @@ describe("SheetRenderer CloseWatcher", () => {
     const user = userEvent.setup();
     renderWatcherSheet({ closeOnEscape: false });
     await user.click(screen.getByRole("button", { name: "Open sheet" }));
+
     expect(screen.getByRole("dialog", { name: "Watched sheet" })).toBeInTheDocument();
     expect(MockCloseWatcher.instances).toHaveLength(0);
   });
@@ -457,6 +519,7 @@ describe("SheetRenderer CloseWatcher", () => {
     const user = userEvent.setup();
     renderWatcherSheet({ dismissible: false });
     await user.click(screen.getByRole("button", { name: "Open sheet" }));
+
     expect(screen.getByRole("dialog", { name: "Watched sheet" })).toBeInTheDocument();
     expect(MockCloseWatcher.instances).toHaveLength(0);
   });
@@ -464,20 +527,16 @@ describe("SheetRenderer CloseWatcher", () => {
 
 const FieldSheet = () => <input aria-label="Message" />;
 
-// jsdom has no ResizeObserver; the snap-point path constructs one. A function
-// expression (not an arrow) so `new ResizeObserver()` can construct it.
-const ResizeObserverStub = function ResizeObserverStub() {
-  return {
-    disconnect: vi.fn<() => void>(),
-    observe: vi.fn<() => void>(),
-    unobserve: vi.fn<() => void>(),
-  };
-};
-
 const setViewport = (innerHeight: number, visualHeight: number) => {
-  Object.defineProperty(window, "innerHeight", { configurable: true, value: innerHeight });
+  Object.defineProperty(window, "innerHeight", {
+    configurable: true,
+    value: innerHeight,
+  });
   const viewport = Object.assign(new EventTarget(), { height: visualHeight });
-  Object.defineProperty(window, "visualViewport", { configurable: true, value: viewport });
+  Object.defineProperty(window, "visualViewport", {
+    configurable: true,
+    value: viewport,
+  });
 };
 
 const focusField = () => {
@@ -488,12 +547,46 @@ const focusField = () => {
   });
 };
 
+const openBottomSheet = async (config?: Parameters<typeof createStacksheet>[0]) => {
+  const user = userEvent.setup();
+
+  const { StacksheetProvider, useSheet } = createStacksheet<{
+    field: Record<string, never>;
+  }>({
+    side: "bottom",
+    ...config,
+  });
+
+  const Controls = () => {
+    const { open } = useSheet();
+
+    return (
+      <button
+        onClick={() => {
+          open("field", "field", {}, { ariaLabel: "Field sheet" });
+        }}
+        type="button"
+      >
+        Open
+      </button>
+    );
+  };
+
+  render(
+    <StacksheetProvider sheets={{ field: FieldSheet }}>
+      <Controls />
+    </StacksheetProvider>,
+  );
+  await user.click(screen.getByRole("button", { name: "Open" }));
+};
+
 describe("SheetRenderer keyboard repositioning", () => {
   beforeEach(() => {
     stubMatchMedia();
     // Synchronous rAF so the keyboard-inset throttle resolves within `act`.
     vi.stubGlobal("requestAnimationFrame", (paint: FrameRequestCallback) => {
       paint(0);
+
       return 1;
     });
     vi.stubGlobal("cancelAnimationFrame", vi.fn());
@@ -508,38 +601,14 @@ describe("SheetRenderer keyboard repositioning", () => {
     Reflect.deleteProperty(window, "visualViewport");
   });
 
-  const openBottomSheet = async (config?: Parameters<typeof createStacksheet>[0]) => {
-    const user = userEvent.setup();
-    const { StacksheetProvider, useSheet } = createStacksheet<{ field: Record<string, never> }>({
-      side: "bottom",
-      ...config,
-    });
-    const Controls = () => {
-      const { open } = useSheet();
-      return (
-        <button
-          onClick={() => {
-            open("field", "field", {}, { ariaLabel: "Field sheet" });
-          }}
-          type="button"
-        >
-          Open
-        </button>
-      );
-    };
-    render(
-      <StacksheetProvider sheets={{ field: FieldSheet }}>
-        <Controls />
-      </StacksheetProvider>,
-    );
-    await user.click(screen.getByRole("button", { name: "Open" }));
-  };
-
   it("pads the bottom sheet's content above the keyboard when a field is focused", async () => {
     await openBottomSheet();
     const dialog = screen.getByRole("dialog", { name: "Field sheet" });
+
     expect(dialog.style.paddingBottom).toBe("");
+
     focusField();
+
     // Surface stays anchored at the bottom; content pads up past the keyboard.
     expect(dialog.style.bottom).toBe("0px");
     expect(dialog.style.paddingBottom).toBe("300px");
@@ -550,6 +619,7 @@ describe("SheetRenderer keyboard repositioning", () => {
     await openBottomSheet({ repositionInputs: false });
     const dialog = screen.getByRole("dialog", { name: "Field sheet" });
     focusField();
+
     expect(dialog.style.bottom).toBe("0px");
     expect(dialog.style.paddingBottom).toBe("");
   });
@@ -558,6 +628,7 @@ describe("SheetRenderer keyboard repositioning", () => {
     await openBottomSheet({ snapPoints: [0.5, 0.9] });
     const dialog = screen.getByRole("dialog", { name: "Field sheet" });
     focusField();
+
     expect(dialog.style.bottom).toBe("300px");
     // No maxHeight clamp — snap heights already track the shrunk viewport.
     expect(dialog.style.maxHeight).toBe("85dvh");
@@ -575,9 +646,14 @@ const ComposableSheet = () => (
 
 const openSheet = async (config?: Parameters<typeof createStacksheet>[0]) => {
   const user = userEvent.setup();
-  const { StacksheetProvider, useSheet } = createStacksheet<{ s: Record<string, never> }>(config);
+
+  const { StacksheetProvider, useSheet } = createStacksheet<{
+    s: Record<string, never>;
+  }>(config);
+
   const Controls = () => {
     const { open } = useSheet();
+
     return (
       <button
         onClick={() => {
@@ -589,6 +665,7 @@ const openSheet = async (config?: Parameters<typeof createStacksheet>[0]) => {
       </button>
     );
   };
+
   render(
     <StacksheetProvider sheets={{ s: BodySheet }}>
       <Controls />
@@ -601,6 +678,7 @@ describe("SheetRenderer handle placement", () => {
   beforeEach(() => {
     stubMatchMedia();
   });
+
   afterEach(() => {
     cleanup();
   });
@@ -608,6 +686,7 @@ describe("SheetRenderer handle placement", () => {
   it("renders the bottom handle inside the top edge by default", async () => {
     await openSheet({ side: "bottom" });
     const handle = screen.getByRole("button", { name: "Dismiss" });
+
     expect(handle).toHaveAttribute("data-stacksheet-handle-position", "inside");
     // Nested inside the overflow-hidden content wrapper.
     expect(handle.parentElement).toHaveClass("patternmode-stacksheet__panel-inner");
@@ -617,6 +696,7 @@ describe("SheetRenderer handle placement", () => {
     await openSheet({ handle: "outside", side: "bottom" });
     const handle = screen.getByRole("button", { name: "Dismiss" });
     const dialog = screen.getByRole("dialog", { name: "Sheet" });
+
     expect(handle).toHaveAttribute("data-stacksheet-handle-position", "outside");
     // Hoisted to the panel level so the content wrapper can't clip it.
     expect(handle.parentElement).toBe(dialog);
@@ -625,22 +705,29 @@ describe("SheetRenderer handle placement", () => {
   it("places the side handle on the interior edge of a right sheet by default", async () => {
     await openSheet({ side: "right" });
     const handle = screen.getByRole("button", { name: "Dismiss" });
+
     expect(handle.style.right).toBe("100%");
   });
 
   it("places the side handle on the interior edge of a left sheet by default", async () => {
     await openSheet({ side: "left" });
     const handle = screen.getByRole("button", { name: "Dismiss" });
+
     expect(handle.style.left).toBe("100%");
   });
 
   it("suppresses the auto handle in composable layout so Sheet.Handle isn't doubled", async () => {
     const user = userEvent.setup();
-    const { StacksheetProvider, useSheet } = createStacksheet<{ s: Record<string, never> }>({
+
+    const { StacksheetProvider, useSheet } = createStacksheet<{
+      s: Record<string, never>;
+    }>({
       side: "bottom",
     });
+
     const Controls = () => {
       const { open } = useSheet();
+
       return (
         <button
           onClick={() => {
@@ -652,12 +739,14 @@ describe("SheetRenderer handle placement", () => {
         </button>
       );
     };
+
     render(
       <StacksheetProvider layout="composable" sheets={{ s: ComposableSheet }}>
         <Controls />
       </StacksheetProvider>,
     );
     await user.click(screen.getByRole("button", { name: "Open" }));
+
     expect(document.querySelectorAll("[data-stacksheet-handle]")).toHaveLength(1);
   });
 });

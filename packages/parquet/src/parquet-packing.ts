@@ -47,13 +47,16 @@ interface Entry {
 const worstRatio = (row: Entry[], sideLength: number, rowArea: number): number => {
   const thickness = rowArea / sideLength;
   let worst = 0;
+
   for (const entry of row) {
     const cellLength = entry.area / thickness;
     const ratio = Math.max(thickness / cellLength, cellLength / thickness);
+
     if (ratio > worst) {
       worst = ratio;
     }
   }
+
   return worst;
 };
 
@@ -68,13 +71,21 @@ const layoutStrip = (entries: Entry[], rect: Rect, gap: number, out: PackedRect[
   // lay a row along; every remaining weight still gets a zero-sized rect.
   if (!(rect.w > 0 && rect.h > 0)) {
     for (const entry of entries) {
-      out.push({ h: 0, index: entry.index, w: 0, x: rect.x + half, y: rect.y + half });
+      out.push({
+        h: 0,
+        index: entry.index,
+        w: 0,
+        x: rect.x + half,
+        y: rect.y + half,
+      });
     }
+
     return;
   }
 
   if (entries.length === 1) {
     const [only] = entries;
+
     if (only !== undefined) {
       out.push({
         h: Math.max(rect.h - gap, 0),
@@ -84,6 +95,7 @@ const layoutStrip = (entries: Entry[], rect: Rect, gap: number, out: PackedRect[
         y: rect.y + half,
       });
     }
+
     return;
   }
 
@@ -113,6 +125,7 @@ const layoutStrip = (entries: Entry[], rect: Rect, gap: number, out: PackedRect[
 
   for (const entry of row) {
     const cellLength = entry.area / thickness;
+
     if (isWide) {
       out.push({
         h: Math.max(cellLength - gap, 0),
@@ -130,6 +143,7 @@ const layoutStrip = (entries: Entry[], rect: Rect, gap: number, out: PackedRect[
         y: rect.y + half,
       });
     }
+
     offset += cellLength;
   }
 
@@ -150,12 +164,15 @@ export const packSquarified = (weights: number[], options: PackOptions): PackedR
   const { width, height, gap } = options;
 
   const entries: { area: number; index: number }[] = [];
+
   for (const [index, weight] of weights.entries()) {
     const area = sanitizeWeight(weight);
+
     if (area > 0) {
       entries.push({ area, index });
     }
   }
+
   entries.sort((a, b) => b.area - a.area);
 
   if (entries.length === 0 || !(width > 0 && height > 0)) {
@@ -178,5 +195,6 @@ export const packSquarified = (weights: number[], options: PackOptions): PackedR
     gap,
     out,
   );
+
   return out;
 };

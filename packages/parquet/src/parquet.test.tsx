@@ -21,11 +21,13 @@ describe(Parquet, () => {
 
   it("renders one tile per positive-weight color", () => {
     const { container } = render(<Parquet colors={palette} disableMotion />);
+
     expect(tiles(container)).toHaveLength(3);
   });
 
   it("renders a fixed slot count, collapsing the extras", () => {
     const { container } = render(<Parquet colors={palette} disableMotion slotCount={5} />);
+
     expect(tiles(container)).toHaveLength(5);
     expect(
       container.querySelectorAll('.patternmode-parquet__tile[aria-hidden="true"]'),
@@ -34,9 +36,11 @@ describe(Parquet, () => {
 
   it("gives collapsed slots explicit zero percentage geometry", () => {
     const { container } = render(<Parquet colors={palette} disableMotion slotCount={5} />);
+
     const empty = container.querySelector<HTMLElement>(
       '.patternmode-parquet__tile[aria-hidden="true"]',
     );
+
     expect(empty?.style.width).toBe("0%");
     expect(empty?.style.height).toBe("0%");
     expect(empty?.style.left).toBe("0%");
@@ -47,9 +51,11 @@ describe(Parquet, () => {
     "throws for an invalid aspectRatio of %s",
     (aspectRatio) => {
       const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
       expect(() => render(<Parquet aspectRatio={aspectRatio} colors={palette} />)).toThrow(
         "aspectRatio",
       );
+
       error.mockRestore();
     },
   );
@@ -65,11 +71,13 @@ describe(Parquet, () => {
         disableMotion
       />,
     );
+
     expect(tiles(container)).toHaveLength(1);
   });
 
   it("shows built-in labels with name and rounded percentage", () => {
     render(<Parquet colors={palette} disableMotion showLabels />);
+
     expect(screen.getByText("Terracotta")).toBeInTheDocument();
     expect(screen.getByText("50%")).toBeInTheDocument();
   });
@@ -80,6 +88,7 @@ describe(Parquet, () => {
     );
 
     const terracotta = screen.getByRole("img", { name: "Terracotta, 40%" });
+
     expect(terracotta).toHaveAttribute("tabindex", "0");
     // An unlabelled tile is still named by its share.
     expect(screen.getByRole("img", { name: "20%" })).toHaveAttribute("tabindex", "0");
@@ -89,6 +98,7 @@ describe(Parquet, () => {
     const { container } = render(
       <Parquet colors={palette} disableMotion renderTile={(tile) => <span>{tile.label}</span>} />,
     );
+
     expect(container.querySelector("[tabindex]")).toBeNull();
     expect(screen.queryByRole("img")).toBeNull();
   });
@@ -97,6 +107,7 @@ describe(Parquet, () => {
     const { container } = render(
       <Parquet colors={[{ color: "#ffffff", value: 1 }]} disableMotion />,
     );
+
     expect(container.querySelector(".patternmode-parquet__tile")).toHaveAttribute("data-light");
   });
 
@@ -104,11 +115,13 @@ describe(Parquet, () => {
     const { container } = render(
       <Parquet colors={[{ color: "#1b2a4a", value: 1 }]} disableMotion />,
     );
+
     expect(container.querySelector(".patternmode-parquet__tile")).not.toHaveAttribute("data-light");
   });
 
   it("renders unparseable colors as not light, and passes that to renderTile", () => {
     const seen: boolean[] = [];
+
     const { container } = render(
       <Parquet
         colors={[
@@ -119,13 +132,16 @@ describe(Parquet, () => {
         disableMotion
         renderTile={(_tile, meta) => {
           seen.push(meta.isLight);
+
           return null;
         }}
       />,
     );
+
     for (const tile of container.querySelectorAll(".patternmode-parquet__tile")) {
       expect(tile).not.toHaveAttribute("data-light");
     }
+
     expect(seen).toStrictEqual([false, false, false]);
   });
 
@@ -139,7 +155,9 @@ describe(Parquet, () => {
         disableMotion
       />,
     );
+
     const [paper, white] = container.querySelectorAll(".patternmode-parquet__tile");
+
     expect(paper).toHaveAttribute("data-light");
     expect(white).not.toHaveAttribute("data-light");
   });
@@ -148,6 +166,7 @@ describe(Parquet, () => {
     const { container } = render(
       <Parquet colors={[{ color: "#ffffff80", value: 1 }]} disableMotion />,
     );
+
     expect(container.querySelector(".patternmode-parquet__tile")).toHaveAttribute("data-light");
   });
 
@@ -159,6 +178,7 @@ describe(Parquet, () => {
         renderTile={(tile, meta) => <span>{`${tile.label}:${Math.round(meta.percent)}`}</span>}
       />,
     );
+
     expect(screen.getByText("Terracotta:50")).toBeInTheDocument();
   });
 });

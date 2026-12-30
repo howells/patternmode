@@ -54,11 +54,16 @@ const GOLDEN = (1 + Math.sqrt(5)) / 2;
 
 export const normalizeBrioletteVec = (v: BrioletteVec3): BrioletteVec3 => {
   const length = Math.hypot(v.x, v.y, v.z) || 1;
+
   return { x: v.x / length, y: v.y / length, z: v.z / length };
 };
 
 const centroid = (a: BrioletteVec3, b: BrioletteVec3, c: BrioletteVec3): BrioletteVec3 =>
-  normalizeBrioletteVec({ x: a.x + b.x + c.x, y: a.y + b.y + c.y, z: a.z + b.z + c.z });
+  normalizeBrioletteVec({
+    x: a.x + b.x + c.x,
+    y: a.y + b.y + c.y,
+    z: a.z + b.z + c.z,
+  });
 
 const ICOSAHEDRON_VERTICES: BrioletteVec3[] = [
   { x: -1, y: GOLDEN, z: 0 },
@@ -121,6 +126,7 @@ const gridPoint = (
   const wa = (frequency - row) / frequency;
   const wb = (row - column) / frequency;
   const wc = column / frequency;
+
   return normalizeBrioletteVec({
     x: a.x * wa + b.x * wb + c.x * wc,
     y: a.y * wa + b.y * wb + c.y * wc,
@@ -136,6 +142,7 @@ const gridPoint = (
  */
 export const buildBrioletteFaces = (frequency = 2): BrioletteFace[] => {
   const faces: BrioletteFace[] = [];
+
   const pushFace = (vertices: [BrioletteVec3, BrioletteVec3, BrioletteVec3]) => {
     faces.push({
       center: centroid(vertices[0], vertices[1], vertices[2]),
@@ -148,6 +155,7 @@ export const buildBrioletteFaces = (frequency = 2): BrioletteFace[] => {
     const a = ICOSAHEDRON_VERTICES[ai];
     const b = ICOSAHEDRON_VERTICES[bi];
     const c = ICOSAHEDRON_VERTICES[ci];
+
     if (!a || !b || !c) {
       continue;
     }
@@ -159,6 +167,7 @@ export const buildBrioletteFaces = (frequency = 2): BrioletteFace[] => {
           gridPoint(a, b, c, row + 1, column, frequency),
           gridPoint(a, b, c, row + 1, column + 1, frequency),
         ]);
+
         if (column < row) {
           pushFace([
             gridPoint(a, b, c, row, column, frequency),
@@ -176,13 +185,24 @@ export const buildBrioletteFaces = (frequency = 2): BrioletteFace[] => {
 /** Ease-out cubic on `t` in `0..1`: fast start, gentle settle. */
 export const easeOutCubic = (t: number): number => 1 - (1 - t) ** 3;
 
-export const BRIOLETTE_IDENTITY_QUAT: BrioletteQuat = { w: 1, x: 0, y: 0, z: 0 };
+export const BRIOLETTE_IDENTITY_QUAT: BrioletteQuat = {
+  w: 1,
+  x: 0,
+  y: 0,
+  z: 0,
+};
 
 export const quatFromAxisAngle = (axis: BrioletteVec3, angle: number): BrioletteQuat => {
   const unit = normalizeBrioletteVec(axis);
   const half = angle / 2;
   const sin = Math.sin(half);
-  return { w: Math.cos(half), x: unit.x * sin, y: unit.y * sin, z: unit.z * sin };
+
+  return {
+    w: Math.cos(half),
+    x: unit.x * sin,
+    y: unit.y * sin,
+    z: unit.z * sin,
+  };
 };
 
 export const quatMultiply = (a: BrioletteQuat, b: BrioletteQuat): BrioletteQuat => ({
@@ -194,6 +214,7 @@ export const quatMultiply = (a: BrioletteQuat, b: BrioletteQuat): BrioletteQuat 
 
 export const quatNormalize = (q: BrioletteQuat): BrioletteQuat => {
   const length = Math.hypot(q.w, q.x, q.y, q.z) || 1;
+
   return { w: q.w / length, x: q.x / length, y: q.y / length, z: q.z / length };
 };
 
@@ -201,6 +222,7 @@ export const rotateBrioletteVec = (q: BrioletteQuat, v: BrioletteVec3): Briolett
   const tx = 2 * (q.y * v.z - q.z * v.y);
   const ty = 2 * (q.z * v.x - q.x * v.z);
   const tz = 2 * (q.x * v.y - q.y * v.x);
+
   return {
     x: v.x + q.w * tx + (q.y * tz - q.z * ty),
     y: v.y + q.w * ty + (q.z * tx - q.x * tz),
@@ -214,22 +236,27 @@ export const BRIOLETTE_FRONT: BrioletteVec3 = { x: 0, y: 0, z: 1 };
 /** Shortest-arc quaternion rotating unit vector `from` onto unit vector `to`. */
 export const quatBetweenVecs = (from: BrioletteVec3, to: BrioletteVec3): BrioletteQuat => {
   const dot = from.x * to.x + from.y * to.y + from.z * to.z;
+
   if (dot >= 0.999999) {
     return BRIOLETTE_IDENTITY_QUAT;
   }
+
   if (dot <= -0.999999) {
     // Antipodal — rotate 180° about any axis orthogonal to `from`.
     const axis =
       Math.abs(from.x) > 0.9
         ? normalizeBrioletteVec({ x: -from.y, y: from.x, z: 0 })
         : normalizeBrioletteVec({ x: 0, y: -from.z, z: from.y });
+
     return { w: 0, x: axis.x, y: axis.y, z: axis.z };
   }
+
   const cross = {
     x: from.y * to.z - from.z * to.y,
     y: from.z * to.x - from.x * to.z,
     z: from.x * to.y - from.y * to.x,
   };
+
   return quatNormalize({ w: 1 + dot, x: cross.x, y: cross.y, z: cross.z });
 };
 
@@ -237,10 +264,12 @@ export const quatBetweenVecs = (from: BrioletteVec3, to: BrioletteVec3): Briolet
 export const quatSlerp = (a: BrioletteQuat, b: BrioletteQuat, t: number): BrioletteQuat => {
   let cosom = a.w * b.w + a.x * b.x + a.y * b.y + a.z * b.z;
   let end = b;
+
   if (cosom < 0) {
     cosom = -cosom;
     end = { w: -b.w, x: -b.x, y: -b.y, z: -b.z };
   }
+
   if (cosom > 0.9995) {
     return quatNormalize({
       w: a.w + (end.w - a.w) * t,
@@ -249,10 +278,12 @@ export const quatSlerp = (a: BrioletteQuat, b: BrioletteQuat, t: number): Briole
       z: a.z + (end.z - a.z) * t,
     });
   }
+
   const omega = Math.acos(cosom);
   const sinom = Math.sin(omega);
   const scaleA = Math.sin((1 - t) * omega) / sinom;
   const scaleB = Math.sin(t * omega) / sinom;
+
   return {
     w: a.w * scaleA + end.w * scaleB,
     x: a.x * scaleA + end.x * scaleB,
@@ -270,12 +301,14 @@ export const orientationFacingFront = (
   center: BrioletteVec3,
 ): BrioletteQuat => {
   const rotated = rotateBrioletteVec(orientation, center);
+
   return quatNormalize(quatMultiply(quatBetweenVecs(rotated, BRIOLETTE_FRONT), orientation));
 };
 
 /** Angular distance between two orientations, in radians. */
 export const quatAngleBetween = (a: BrioletteQuat, b: BrioletteQuat): number => {
   const dot = Math.abs(a.w * b.w + a.x * b.x + a.y * b.y + a.z * b.z);
+
   return 2 * Math.acos(Math.min(1, dot));
 };
 
@@ -295,6 +328,7 @@ export const rotateBrioletteOrientation = (
 const projectVertex = (v: BrioletteVec3): BrioletteScreenPoint => {
   const scale = BRIOLETTE_PERSPECTIVE / (BRIOLETTE_PERSPECTIVE - v.z);
   const half = BRIOLETTE_VIEWBOX_SIZE / 2;
+
   return {
     x: half + v.x * BRIOLETTE_RADIUS * scale,
     y: half - v.y * BRIOLETTE_RADIUS * scale,
@@ -316,6 +350,7 @@ export const projectBrioletteFaces = (
 
   for (const face of faces) {
     const rotatedCenter = rotateBrioletteVec(orientation, face.center);
+
     if (rotatedCenter.z < minDepth) {
       continue;
     }
@@ -323,9 +358,11 @@ export const projectBrioletteFaces = (
     const points = face.vertices
       .map((vertex) => {
         const point = projectVertex(rotateBrioletteVec(orientation, vertex));
+
         return `${round(point.x)},${round(point.y)}`;
       })
       .join(" ");
+
     const center = projectVertex(rotatedCenter);
 
     projected.push({
@@ -351,16 +388,19 @@ export const mapBrioletteParents = (
   fineFaces.map((fine) => {
     let bestIndex = 0;
     let bestDot = -2;
+
     for (const coarse of coarseFaces) {
       const dot =
         fine.center.x * coarse.center.x +
         fine.center.y * coarse.center.y +
         fine.center.z * coarse.center.z;
+
       if (dot > bestDot) {
         bestDot = dot;
         bestIndex = coarse.index;
       }
     }
+
     return bestIndex;
   });
 
@@ -385,8 +425,10 @@ export const morphBrioletteFaces = (
   if (growth >= 1) {
     return [...fineFaces];
   }
+
   return fineFaces.map((face, index) => {
     const origin = parentCenters[index] ?? face.center;
+
     return {
       center: lerpOnSphere(origin, face.center, growth),
       index: face.index,

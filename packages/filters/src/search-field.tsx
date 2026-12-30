@@ -40,6 +40,7 @@ export const SearchField = ({
 }: SearchFieldProps) => {
   const input = useRef<HTMLInputElement>(null);
   const [composing, setComposing] = useState(false);
+
   const {
     draft: text,
     flush,
@@ -79,9 +80,12 @@ export const SearchField = ({
           setComposing(true);
         }}
         onKeyDown={(event) => {
-          if (composing || event.nativeEvent.isComposing) {
+          const isComposing = event.nativeEvent.isComposing || composing;
+
+          if (isComposing) {
             return;
           }
+
           if (event.key === "Enter") {
             flush();
           }

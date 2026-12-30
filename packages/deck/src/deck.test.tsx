@@ -61,6 +61,7 @@ const stripMotionProps = vi.hoisted(
     }: MotionTestProps) =>
       props,
 );
+
 interface Holder<TValue> {
   current: TValue;
 }
@@ -68,18 +69,17 @@ interface Holder<TValue> {
 const latestExitComplete = vi.hoisted((): Holder<(() => void) | undefined> => ({
   current: undefined,
 }));
+
 const mountedInitials = vi.hoisted((): Holder<Map<string, unknown>> => ({
   current: new Map(),
 }));
-const latestDragHandlers = vi.hoisted((): Holder<TestDragHandlers> => ({ current: {} }));
-const recordDragHandlers = vi.hoisted(() => (handlers: TestDragHandlers) => {
-  latestDragHandlers.current = handlers;
-});
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Deck imports motion/react directly; the mock strips animation props, exposes the drag handlers and reports exit completion without running animations in jsdom.
-vi.mock(import("motion/react"), async (importOriginal) => {
-  const actual = await importOriginal();
-  const AnimatePresence = ({
+const latestDragHandlers = vi.hoisted((): Holder<TestDragHandlers> => ({
+  current: {},
+}));
+
+const { AnimatePresence, MotionDiv } = vi.hoisted(() => ({
+  AnimatePresence: ({
     children,
     onExitComplete,
   }: {
@@ -87,24 +87,34 @@ vi.mock(import("motion/react"), async (importOriginal) => {
     onExitComplete?: () => void;
   }) => {
     latestExitComplete.current = onExitComplete;
+
     return createElement(Fragment, null, children);
-  };
-  const MotionDiv = ({ ref, ...props }: MotionTestProps) => {
+  },
+
+  MotionDiv: ({ ref, ...props }: MotionTestProps) => {
     const label = (Array.isArray(props.children) ? props.children : [props.children]).find(
       (child): child is string => typeof child === "string",
     );
+
     if (label !== undefined) {
       mountedInitials.current.set(label, props.initial);
     }
+
     if (props.onDragEnd !== undefined) {
-      recordDragHandlers({
+      latestDragHandlers.current = {
         onDrag: props.onDrag,
         onDragEnd: props.onDragEnd,
         onDragStart: props.onDragStart,
-      });
+      };
     }
+
     return <div ref={ref} {...stripMotionProps(props)} />;
-  };
+  },
+}));
+
+// oxlint-disable-next-line anti-slop/no-module-mocking -- Deck imports motion/react directly; the mock strips animation props, exposes the drag handlers and reports exit completion without running animations in jsdom.
+vi.mock(import("motion/react"), async (importOriginal) => {
+  const actual = await importOriginal();
 
   const motionComponents = {
     div: MotionDiv,
@@ -267,6 +277,7 @@ describe(Deck, () => {
     renderCyclicDeck();
 
     const slider = screen.getByRole("slider", { name: "Project cards" });
+
     expect(slider).toHaveAttribute("aria-valuetext", "Card 2 of 4");
     expect(slider).toHaveValue("1");
 
@@ -355,12 +366,14 @@ describe(Deck, () => {
 
   it("does not re-run a card's ref callback on re-render", () => {
     const cardRef = vi.fn<(node: HTMLDivElement | null) => void>();
+
     const tree = (label: string) => (
       <Deck aria-label={label}>
         <Deck.Card ref={cardRef}>First</Deck.Card>
         <Deck.Card>Second</Deck.Card>
       </Deck>
     );
+
     const view = render(tree("Ref cards"));
     view.rerender(tree("Ref cards again"));
 
@@ -376,9 +389,16 @@ describe(Deck, () => {
     );
 
     const slider = screen.getByRole("slider", { name: "Key guard cards" });
+
     for (const key of ["ArrowUp", "ArrowDown", "ArrowLeft", "Home", "End", "PageUp", "PageDown"]) {
-      const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key });
+      const event = new KeyboardEvent("keydown", {
+        bubbles: true,
+        cancelable: true,
+        key,
+      });
+
       slider.dispatchEvent(event);
+
       expect(event.defaultPrevented).toBe(true);
     }
   });
@@ -421,8 +441,10 @@ describe(Deck, () => {
     async (controlledIndex) => {
       const user = userEvent.setup();
       const finished: number[] = [];
+
       const Rooms = () => {
         const [index, setIndex] = useState(0);
+
         return (
           <Deck
             aria-label="Rooms"
@@ -438,14 +460,18 @@ describe(Deck, () => {
           </Deck>
         );
       };
+
       render(<Rooms />);
       screen.getByRole("slider").focus();
       await user.keyboard("{ArrowRight}{ArrowLeft}{ArrowRight}{ArrowRight}{ArrowRight}");
+
       expect(finished).toStrictEqual([]);
+
       act(() => {
         latestExitComplete.current?.();
         latestExitComplete.current?.();
       });
+
       expect(finished).toStrictEqual([0, 1, 2, 0, 1]);
     },
   );
@@ -453,12 +479,14 @@ describe(Deck, () => {
   it("does not replay an ignored gesture when a parent changes the index", async () => {
     const user = userEvent.setup();
     const onAdvanceEnd = vi.fn<(event: DeckAdvanceEvent) => void>();
+
     const show = (index: number) => (
       <Deck aria-label="Rooms" index={index} onAdvanceEnd={onAdvanceEnd}>
         <Deck.Card>Hall</Deck.Card>
         <Deck.Card>Study</Deck.Card>
       </Deck>
     );
+
     const view = render(show(0));
     screen.getByRole("slider").focus();
     await user.keyboard("{ArrowLeft}");
@@ -466,6 +494,7 @@ describe(Deck, () => {
     act(() => {
       latestExitComplete.current?.();
     });
+
     expect(screen.getByText("Study")).not.toHaveAttribute("data-direction");
     expect(onAdvanceEnd).not.toHaveBeenCalled();
   });
@@ -483,9 +512,11 @@ describe(Deck, () => {
 
     // The 0.35 ratio threshold resolves to 112px of a 320px card, not 0.35px.
     dragActiveCard(40);
+
     expect(onAdvance).not.toHaveBeenCalled();
 
     dragActiveCard(200);
+
     expect(onAdvance).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ direction: "right", index: 0 }),
     );
@@ -525,6 +556,7 @@ describe(Deck, () => {
 
     act(() => {
       latestDragHandlers.current.onDragStart?.();
+
       for (let offset = 1; offset <= 60; offset += 1) {
         latestDragHandlers.current.onDrag?.(new Event("pointermove"), {
           offset: { x: offset, y: 0 },
@@ -622,7 +654,10 @@ describe(Deck, () => {
     const { container } = renderCharacterisedDeck();
 
     expect(container.firstElementChild).toHaveClass("patternmode-deck", "custom-deck");
-    expect(describeRoot(container)).toStrictEqual({ disabled: undefined, empty: undefined });
+    expect(describeRoot(container)).toStrictEqual({
+      disabled: undefined,
+      empty: undefined,
+    });
     expect(screen.getByText("A")).toHaveClass("patternmode-deck-card", "custom-card");
     expect(describeCard("A")).toStrictEqual({
       active: "true",
@@ -676,6 +711,7 @@ describe(Deck, () => {
 
     expect(container.firstElementChild).toHaveAttribute("data-disabled", "true");
     expect(container.firstElementChild).toHaveAttribute("tabindex", "-1");
+
     screen.getByRole("slider", { name: "Disabled cards" }).focus();
     await user.keyboard("{ArrowRight}");
 

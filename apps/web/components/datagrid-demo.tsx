@@ -4,7 +4,6 @@ import "@patternmode/filters/styles.css";
 import "@patternmode/datagrid/styles.css";
 import "@patternmode/status/styles.css";
 import "./datagrid-demo.css";
-
 import { DataGrid, DataGridCellText } from "@patternmode/datagrid";
 import type { DataGridColumnDef, DataGridSelectionContext } from "@patternmode/datagrid";
 import { ToolbarControl } from "@patternmode/filters";
@@ -15,7 +14,12 @@ import { useEffect, useRef, useState } from "react";
 import { SPEC_ROWS, STATUS } from "@/lib/schedule";
 import type { SpecRow } from "@/lib/schedule";
 
-const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const day = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+
 const pounds = new Intl.NumberFormat("en-GB", {
   currency: "GBP",
   maximumFractionDigits: 0,
@@ -42,13 +46,16 @@ const scheduleColumns = (width: number, phone: boolean): DataGridColumnDef<SpecR
   const statusWidth = phone ? 120 : widths.status;
   const minimum = phone ? 112 : 212;
   let item = width - 40 - (phone ? statusWidth : widths.price);
+
   const remaining = phone
     ? [widths.price]
     : [statusWidth, widths.supplier, widths.delivery, widths.lead, widths.approved, widths.notes];
+
   for (const next of remaining) {
     if (item - next < (phone ? 160 : minimum)) {
       break;
     }
+
     item -= next;
   }
 
@@ -60,6 +67,7 @@ const scheduleColumns = (width: number, phone: boolean): DataGridColumnDef<SpecR
       ),
       footer: ({ table }) => {
         const count = table.getFilteredRowModel().rows.length;
+
         return `${count} ${count === 1 ? "item" : "items"}`;
       },
       header: "Item",
@@ -105,7 +113,11 @@ const scheduleColumns = (width: number, phone: boolean): DataGridColumnDef<SpecR
       accessorKey: "deliveryDate",
       cell: ({ getValue }) => <Quiet>{day.format(new Date(getValue<string>()))}</Quiet>,
       header: "Delivery",
-      meta: { filter: { kind: "date" }, hideOnPhone: true, width: widths.delivery },
+      meta: {
+        filter: { kind: "date" },
+        hideOnPhone: true,
+        width: widths.delivery,
+      },
     },
     {
       accessorKey: "leadWeeks",
@@ -117,7 +129,11 @@ const scheduleColumns = (width: number, phone: boolean): DataGridColumnDef<SpecR
       accessorKey: "approved",
       cell: ({ getValue }) => (getValue<boolean>() ? "Approved" : <Quiet>Waiting</Quiet>),
       header: "Client",
-      meta: { filter: { kind: "boolean" }, hideOnPhone: true, width: widths.approved },
+      meta: {
+        filter: { kind: "boolean" },
+        hideOnPhone: true,
+        width: widths.approved,
+      },
     },
     {
       accessorKey: "notes",
@@ -137,7 +153,12 @@ const scheduleColumns = (width: number, phone: boolean): DataGridColumnDef<SpecR
           table.getFilteredRowModel().rows.reduce((sum, row) => sum + row.original.price, 0),
         ),
       header: "Price",
-      meta: { align: "right", highlight: true, pinned: "right", width: widths.price },
+      meta: {
+        align: "right",
+        highlight: true,
+        pinned: "right",
+        width: widths.price,
+      },
     },
   ];
 };
@@ -165,15 +186,22 @@ const downloadSchedule = (rows: readonly SpecRow[]) => {
       row.price,
     ]),
   ];
+
   const csv = lines
     .map((row) => row.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(","))
     .join("\r\n");
+
   const file = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
   const link = document.createElement("a");
-  link.href = URL.createObjectURL(file);
-  link.download = "schedule.csv";
-  link.click();
-  URL.revokeObjectURL(link.href);
+  const url = URL.createObjectURL(file);
+
+  try {
+    link.href = url;
+    link.download = "schedule.csv";
+    link.click();
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 };
 
 const ExportSelectedAction = ({ selectedRows, table }: DataGridSelectionContext<SpecRow>) => {
@@ -189,6 +217,7 @@ const ExportSelectedAction = ({ selectedRows, table }: DataGridSelectionContext<
   const handleExport = () => {
     // Keep visible rows in display order, then include selections hidden by a filter.
     const visible = table.getRowModel().rows.filter((row) => row.getIsSelected());
+
     const ids = new Set(visible.map((row) => row.id));
     downloadSchedule([
       ...visible.map((row) => row.original),
@@ -218,19 +247,24 @@ export const DataGridDemo = () => {
   useEffect(() => {
     const element = root.current;
     let previous = 0;
+
     const observer = new ResizeObserver(([entry]) => {
       if (entry === undefined) {
         return;
       }
+
       const width = Math.floor(entry.contentRect.width);
+
       if (width > 0 && previous !== width) {
         previous = width;
         setColumns(scheduleColumns(width, window.matchMedia("(max-width: 767px)").matches));
       }
     });
+
     if (element !== null) {
       observer.observe(element);
     }
+
     return () => {
       observer.disconnect();
     };

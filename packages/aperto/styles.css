@@ -82,8 +82,10 @@
       var(--aperto-expanded-width, 76vw),
       calc(
         var(--aperto-media-max-h) *
-          (var(--aperto-expanded-aspect-ratio-width, 3) /
-            var(--aperto-expanded-aspect-ratio-height, 2))
+          (
+            var(--aperto-expanded-aspect-ratio-width, 3) /
+              var(--aperto-expanded-aspect-ratio-height, 2)
+          )
       ),
       1000px,
       90vw
@@ -147,7 +149,7 @@
   }
 
   [data-slot="aperto-title"] {
-    @apply max-w-[60ch] text-center text-[13px] font-medium leading-snug text-white/90;
+    @apply max-w-[60ch] text-center text-[13px] leading-snug font-medium text-white/90;
   }
 
   [data-slot="aperto-description"] {
@@ -200,19 +202,19 @@
   [data-slot="aperto-close"]:focus-visible,
   [data-slot="aperto-previous-button"]:focus-visible,
   [data-slot="aperto-next-button"]:focus-visible {
-    @apply outline-none ring-2 ring-white/60;
+    @apply ring-2 ring-white/60 outline-none;
   }
 
   [data-slot="aperto-close"] {
-    @apply right-3 top-3;
+    @apply top-3 right-3;
   }
 
   [data-slot="aperto-previous-button"] {
-    @apply left-3 top-1/2 -translate-y-1/2;
+    @apply top-1/2 left-3 -translate-y-1/2;
   }
 
   [data-slot="aperto-next-button"] {
-    @apply right-3 top-1/2 -translate-y-1/2;
+    @apply top-1/2 right-3 -translate-y-1/2;
   }
 
   [data-slot="aperto-close"] > svg,
@@ -247,8 +249,10 @@
         calc(100vw - 2rem),
         calc(
           var(--aperto-media-max-h) *
-            (var(--aperto-expanded-aspect-ratio-width, 3) /
-              var(--aperto-expanded-aspect-ratio-height, 2))
+            (
+              var(--aperto-expanded-aspect-ratio-width, 3) /
+                var(--aperto-expanded-aspect-ratio-height, 2)
+            )
         )
       );
     }
@@ -267,7 +271,7 @@
     }
 
     [data-slot="aperto-close"] {
-      @apply right-2 top-2;
+      @apply top-2 right-2;
     }
 
     [data-slot="aperto-previous-button"] {

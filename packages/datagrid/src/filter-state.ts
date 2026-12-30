@@ -1,5 +1,5 @@
 "use no memo";
-// oxlint-disable react-doctor/react-compiler-no-manual-memoization -- "use no memo" opts out of React Compiler for TanStack Table reads, so manual useMemo is load-bearing
+// Memoize TanStack Table reads explicitly while the compiler is off.
 
 import { initialRule } from "@patternmode/filters";
 import type { FilterKind, FilterSpec } from "@patternmode/filters";

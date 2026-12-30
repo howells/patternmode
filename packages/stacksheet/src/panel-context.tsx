@@ -1,4 +1,5 @@
 import { createContext, use } from "react";
+
 import type { Side } from "./types";
 
 export interface SheetPanelContextValue {
@@ -25,18 +26,22 @@ export interface SheetPanelContextValue {
   /** Current resolved side (left/right/bottom) */
   side: Side;
 }
+
 export const SheetPanelContext = createContext<SheetPanelContextValue | null>(null);
+
 /**
  * Access the current sheet panel's context.
  * Must be called inside a component rendered by the sheet stack.
  */
 export const useSheetPanel = (): SheetPanelContextValue => {
   const ctx = use(SheetPanelContext);
+
   if (!ctx) {
     throw new Error(
       "Sheet.* components must be used inside a sheet panel. " +
         "They should be rendered by a component opened via actions.open(), push(), etc.",
     );
   }
+
   return ctx;
 };

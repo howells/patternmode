@@ -18,10 +18,12 @@ const FACE_CACHE = new Map<number, BrioletteFace[]>();
 export const facesForDensity = (density: BrioletteDensity): BrioletteFace[] => {
   const frequency = BRIOLETTE_DENSITIES[density];
   let faces = FACE_CACHE.get(frequency);
+
   if (!faces) {
     faces = buildBrioletteFaces(frequency);
     FACE_CACHE.set(frequency, faces);
   }
+
   return faces;
 };
 
@@ -34,6 +36,7 @@ const parentCentersFor = (
 ): BrioletteVec3[] => {
   const key = `${fineDensity}->${coarseDensity}`;
   let centers = PARENT_CACHE.get(key);
+
   if (!centers) {
     const fineFaces = facesForDensity(fineDensity);
     const coarseFaces = facesForDensity(coarseDensity);
@@ -44,6 +47,7 @@ const parentCentersFor = (
     );
     PARENT_CACHE.set(key, centers);
   }
+
   return centers;
 };
 
@@ -88,8 +92,10 @@ export const useBrioletteMorph = (
         // No morph in flight.
       };
     }
+
     let frame = 0;
     let last = performance.now();
+
     const tick = (now: number) => {
       const elapsed = Math.min(now - last, MORPH_MAX_FRAME_MS);
       last = now;
@@ -97,12 +103,16 @@ export const useBrioletteMorph = (
         if (!current) {
           return current;
         }
+
         const progress = current.progress + elapsed / MORPH_MS;
+
         return progress >= 1 ? null : { from: current.from, progress };
       });
       frame = requestAnimationFrame(tick);
     };
+
     frame = requestAnimationFrame(tick);
+
     return () => {
       cancelAnimationFrame(frame);
     };

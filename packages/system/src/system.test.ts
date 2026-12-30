@@ -39,7 +39,9 @@ describe("Patternmode system utilities", () => {
       seen.push(value);
     }, "node");
     assignRef(object, "node");
+
     expect(object.current).toBe("node");
+
     assignRef(undefined, "node");
     assignRef(null, "node");
     assignRef(object, null);
@@ -75,7 +77,9 @@ describe("Patternmode system utilities", () => {
   it("normalizes CSS sizes from numbers and strings", () => {
     expect(toCssSize(12)).toBe("12px");
     expect(toCssSize("2.5rem")).toBe("2.5rem");
+
     const unset: CssSize | undefined = [12, undefined][1];
+
     expect(toCssSize(unset)).toBeUndefined();
   });
 

@@ -1,6 +1,7 @@
 import { ScrollFrame } from "@patternmode/scrollframe";
 
 import { VariantCell, VariantsBlock } from "@/components/variant-cells";
+
 import "@patternmode/scrollframe/styles.css";
 import "./scrollframe-variants.css";
 
@@ -10,7 +11,6 @@ const swatches = ["#C9B79C", "#8F7A62", "#B7B1A6", "#6D6152", "#A89883"];
 const Lines = ({ widths = lineWidths }: { widths?: number[] }) => (
   <div className="sfv-lines">
     {widths.map((width, index) => (
-      // oxlint-disable-next-line react/no-array-index-key -- fixed decorative bars
       <span className="sfv-line" key={index} style={{ width }} />
     ))}
   </div>

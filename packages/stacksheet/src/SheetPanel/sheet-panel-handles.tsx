@@ -1,6 +1,7 @@
 import { easings } from "@howells/motion";
 import { m } from "motion/react";
 import type { CSSProperties } from "react";
+
 import type { HandlePosition, Side } from "../types";
 
 export const BottomHandle = ({
@@ -21,6 +22,7 @@ export const BottomHandle = ({
     <div aria-hidden="true" className="patternmode-stacksheet__bottom-handle-pill" />
   </button>
 );
+
 export const SideHandle = ({
   side,
   isHovered,
@@ -31,6 +33,7 @@ export const SideHandle = ({
   onDismiss?: () => void;
 }) => {
   const position: CSSProperties = side === "right" ? { right: "100%" } : { left: "100%" };
+
   return (
     <m.button
       animate={{ opacity: isHovered ? 1 : 0 }}

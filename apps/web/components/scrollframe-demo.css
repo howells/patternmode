@@ -5,11 +5,11 @@
 }
 
 .scrollframe-demo-list {
-  @apply h-[300px] w-60 shrink-0 overflow-hidden rounded-xl border border-border bg-card;
+  @apply border-border bg-card h-[300px] w-60 shrink-0 overflow-hidden rounded-xl border;
 }
 
 .scrollframe-demo-row {
-  @apply mx-5 flex h-[52px] items-center justify-between border-b border-border;
+  @apply border-border mx-5 flex h-[52px] items-center justify-between border-b;
 }
 
 /* The controls sit under the strip, outside its clip, so the Root reserves
@@ -31,7 +31,7 @@
 }
 
 .scrollframe-demo-strip [data-slot="scrollframe-control"] {
-  @apply top-[calc(100%+16px)] right-0 left-auto size-9 transform-none bg-card backdrop-blur-none;
+  @apply bg-card top-[calc(100%+16px)] right-0 left-auto size-9 transform-none backdrop-blur-none;
 }
 
 .scrollframe-demo-strip [data-slot="scrollframe-control"][data-direction="start"] {

@@ -29,6 +29,7 @@ export const ALL_TILES: readonly BentoTile[] = [
 ];
 
 const missing = catalogue.filter((entry) => !ALL_TILES.some((tile) => tile.slug === entry.slug));
+
 if (missing.length > 0) {
   throw new Error(`The bento has no tile for ${missing.map((entry) => entry.slug).join(", ")}`);
 }

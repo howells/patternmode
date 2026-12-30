@@ -2,12 +2,13 @@
 
 import { HaloPicker } from "@patternmode/halo";
 import type { HaloPlacement } from "@patternmode/halo";
+import { Swatch } from "@patternmode/swatch";
 import { hslToHex } from "@patternmode/system";
 import type { HslColor } from "@patternmode/system";
-import { Swatch } from "@patternmode/swatch";
 import { useState } from "react";
 
 import { VariantCell, VariantsBlock } from "@/components/variant-cells";
+
 import "@patternmode/halo/styles.css";
 import "@patternmode/swatch/styles.css";
 import "./halo-demo.css";

@@ -59,8 +59,10 @@ export const apertoMedia = [
 
 export const getApertoImage = (id: string) => {
   const item = apertoMedia.find((candidate) => candidate.id === id);
+
   if (item === undefined) {
     throw new Error(`No media item ${id}`);
   }
+
   return item;
 };

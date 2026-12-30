@@ -15,6 +15,7 @@ npm install @patternmode/verge
 
 ```tsx
 import { Verge } from "@patternmode/verge";
+
 import "@patternmode/verge/styles.css";
 
 <Verge.Root as="li">
@@ -73,7 +74,7 @@ pointers only:
 ```tsx
 <button className="relative size-7">
   <span
-    className="pointer-fine:hidden absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2"
+    className="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden"
     aria-hidden="true"
   />
   <Icon className="size-4" />

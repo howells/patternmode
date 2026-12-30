@@ -54,6 +54,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 /** Literal paths keep Next's file tracing within the two synced directories. */
 const componentCount = readdirSync(path.join(process.cwd(), "components/patternmode")).length;
+
 const libCount = readdirSync(path.join(process.cwd(), "lib/patternmode")).length;
 
 const buttonVariants = ["default", "secondary", "outline", "ghost", "destructive", "link"] as const;
@@ -63,14 +64,14 @@ const buttonVariants = ["default", "secondary", "outline", "ghost", "destructive
  * the repeating rhythm the whole page hangs on.
  */
 const Section = ({ children, eyebrow }: { children: ReactNode; eyebrow: string }) => (
-  <section className="border-t border-border py-12">
-    <p className="mb-8 text-xs font-normal leading-4 text-muted-foreground">{eyebrow}</p>
+  <section className="border-border border-t py-12">
+    <p className="text-muted-foreground mb-8 text-xs leading-4 font-normal">{eyebrow}</p>
     {children}
   </section>
 );
 
 const Field = ({ children, label }: { children: ReactNode; label: string }) => (
-  <label className="flex flex-col gap-2 preview-control font-normal">
+  <label className="preview-control flex flex-col gap-2 font-normal">
     {label}
     {children}
   </label>
@@ -102,13 +103,13 @@ const ProjectTabs = () => (
         Members
       </TabsTrigger>
     </TabsList>
-    <TabsContent className="pt-4 text-sm text-muted-foreground" value="overview">
+    <TabsContent className="text-muted-foreground pt-4 text-sm" value="overview">
       A design system distributed as a shadcn registry, vendored into consumers.
     </TabsContent>
-    <TabsContent className="pt-4 text-sm text-muted-foreground" value="activity">
+    <TabsContent className="text-muted-foreground pt-4 text-sm" value="activity">
       Registry rebuilt and re-synced on the last preview build.
     </TabsContent>
-    <TabsContent className="pt-4 text-sm text-muted-foreground" value="members">
+    <TabsContent className="text-muted-foreground pt-4 text-sm" value="members">
       Three maintainers with publish access to the registry.
     </TabsContent>
   </Tabs>
@@ -116,7 +117,7 @@ const ProjectTabs = () => (
 
 const SampleHeader = ({ children, title }: { children: ReactNode; title: string }) => (
   <CardHeader>
-    <CardTitle className="text-sm font-normal leading-normal">{title}</CardTitle>
+    <CardTitle className="text-sm leading-normal font-normal">{title}</CardTitle>
     <CardDescription className="leading-normal">{children}</CardDescription>
   </CardHeader>
 );
@@ -175,7 +176,7 @@ const Controls = () => (
             <Switch defaultChecked />
           </div>
           <label
-            className="flex items-center gap-2 text-sm text-muted-foreground"
+            className="text-muted-foreground flex items-center gap-2 text-sm"
             htmlFor="notify-breaking-changes"
           >
             <Checkbox defaultChecked id="notify-breaking-changes" /> Notify me about breaking
@@ -200,8 +201,8 @@ const Surfaces = () => (
             { label: "Libs", value: libCount },
           ].map((stat) => (
             <div className="flex flex-col gap-1" key={stat.label}>
-              <span className="text-xl font-normal leading-7">{stat.value}</span>
-              <span className="text-xs font-normal leading-4 text-muted-foreground">
+              <span className="text-xl leading-7 font-normal">{stat.value}</span>
+              <span className="text-muted-foreground text-xs leading-4 font-normal">
                 {stat.label}
               </span>
             </div>
@@ -228,7 +229,7 @@ const Overlays = () => (
         </DialogTrigger>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="text-sm font-normal leading-normal">
+            <DialogTitle className="text-sm leading-normal font-normal">
               Invite a teammate
             </DialogTitle>
             <DialogDescription>
@@ -341,7 +342,7 @@ const PatternmodeComponents = () => (
 export default function Home() {
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur">
+      <header className="border-border bg-background/80 sticky top-0 z-40 border-b backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-3">
           <span className="preview-control">patternmode</span>
           <ThemeToggle />
@@ -350,14 +351,14 @@ export default function Home() {
 
       <main className="mx-auto max-w-5xl px-6 pb-24">
         <section className="flex flex-col items-start gap-4 py-16">
-          <h1 className="text-sm font-normal leading-normal tracking-normal">
+          <h1 className="text-sm leading-normal font-normal tracking-normal">
             Patternmode preview
           </h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+          <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed">
             Stock shadcn components and vendored patternmode components under{" "}
             <span className="text-foreground">@patternmode/theme</span>.
           </p>
-          <code className="w-fit rounded-md border border-border bg-muted px-3 py-1.5 font-mono text-sm text-muted-foreground">
+          <code className="border-border bg-muted text-muted-foreground w-fit rounded-md border px-3 py-1.5 font-mono text-sm">
             npx shadcn add @patternmode/theme
           </code>
         </section>

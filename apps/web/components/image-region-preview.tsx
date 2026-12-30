@@ -2,7 +2,7 @@ import Image from "next/image";
 
 export const ImageRegionPreview = () => (
   <div className="preview-stage flex flex-col items-center justify-center gap-3 @max-[264px]:gap-2 @max-[264px]:px-3">
-    <span className="relative aspect-79/53 w-58 shrink-0 overflow-hidden rounded-lg shadow-fixture-photo @max-[264px]:w-[min(100%,calc((100cqh-56px)*1.49))]">
+    <span className="shadow-fixture-photo relative aspect-79/53 w-58 shrink-0 overflow-hidden rounded-lg @max-[264px]:w-[min(100%,calc((100cqh-56px)*1.49))]">
       <Image
         alt=""
         className="size-full object-cover"
@@ -11,7 +11,7 @@ export const ImageRegionPreview = () => (
         src="/media/concrete-room.jpg"
         width={1264}
       />
-      <span className="absolute inset-0 rounded-lg shadow-fixture-edge" />
+      <span className="shadow-fixture-edge absolute inset-0 rounded-lg" />
       <span
         className="absolute top-[19.34%] left-[31.33%] h-[33.96%] w-[55.38%] outline-white"
         style={{
@@ -30,7 +30,7 @@ export const ImageRegionPreview = () => (
         )}
       </span>
     </span>
-    <span className="text-muted-foreground font-mono text-xs @max-[264px]:type-label">
+    <span className="text-muted-foreground @max-[264px]:type-label font-mono text-xs">
       700 × 288
     </span>
   </div>

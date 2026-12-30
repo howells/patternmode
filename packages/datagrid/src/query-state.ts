@@ -65,7 +65,11 @@ const readCachedWindowParams = (prefix: string, maxPageSize: number): GridAddres
     return cached.params;
   }
 
-  const params = readGridSearchParams(new URLSearchParams(search), { maxPageSize, prefix });
+  const params = readGridSearchParams(new URLSearchParams(search), {
+    maxPageSize,
+    prefix,
+  });
+
   snapshotCache.set(cacheKey, { params, search });
 
   return params;

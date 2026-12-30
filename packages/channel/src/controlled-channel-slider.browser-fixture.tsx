@@ -1,4 +1,5 @@
 import { useState } from "react";
+
 import { ChannelSlider } from "./index";
 
 interface ControlledChannelSliderProps {
@@ -9,6 +10,7 @@ interface ControlledChannelSliderProps {
 /** A controlled slider for browser tests; shipped code never imports it. */
 export const ControlledChannelSlider = ({ background, onCommit }: ControlledChannelSliderProps) => {
   const [value, setValue] = useState(10);
+
   return (
     <div style={{ width: 400 }}>
       <ChannelSlider

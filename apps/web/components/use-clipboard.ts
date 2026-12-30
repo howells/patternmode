@@ -24,12 +24,15 @@ export const useClipboard = () => {
       if (!(error instanceof DOMException && error.name === "NotAllowedError")) {
         throw error;
       }
+
       setCopied(null);
       setFailed(true);
     }
+
     if (timer.current !== null) {
       clearTimeout(timer.current);
     }
+
     timer.current = setTimeout(() => {
       setCopied(null);
       setFailed(false);

@@ -6,6 +6,7 @@ Composable Deck primitives for React.
 "use client";
 
 import { Deck } from "@patternmode/deck";
+
 import "@patternmode/deck/styles.css";
 
 const projects = ["Oak console", "Walnut chair", "Linen pendant"];
@@ -84,6 +85,7 @@ inside each `Deck.Card`:
 
 import { Deck } from "@patternmode/deck";
 import Image from "next/image";
+
 import "@patternmode/deck/styles.css";
 
 export function ImageDeck({ items }: { items: { alt: string; id: string; src: string }[] }) {

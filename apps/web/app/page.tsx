@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { CatalogueBento } from "@/components/catalogue-bento";
-import { FLAGSHIP_TILES } from "@/lib/bento";
 import { CopyCommand } from "@/components/copy-command";
 import { HeroSheet } from "@/components/hero-sheet";
 import { HomePane } from "@/components/home-pane";
 import { SiteFooter } from "@/components/site-footer";
+import { FLAGSHIP_TILES } from "@/lib/bento";
 import { catalogue } from "@/lib/catalogue";
 import { readTokenSwatches } from "@/lib/theme-tokens";
 import type { TokenSwatch } from "@/lib/theme-tokens";
+
 import "./home.css";
 
 export const metadata: Metadata = {
@@ -43,10 +44,26 @@ const FACES = [
 
 const TYPE_ROLES = [
   { role: "type-hero", sample: "Patternmode", spec: "Hedvig 44–64" },
-  { role: "type-display", sample: "Sheets that stack and step back", spec: "Hedvig 32–40" },
-  { role: "type-heading", sample: "The garden room", spec: "Inter 22 / 28, weight 550" },
-  { role: "type-figure", sample: "£148,920", spec: "Inter 26 / 32, weight 500" },
-  { role: "type-section", sample: "Install the theme", spec: "Inter 15 / 22, weight 500" },
+  {
+    role: "type-display",
+    sample: "Sheets that stack and step back",
+    spec: "Hedvig 32–40",
+  },
+  {
+    role: "type-heading",
+    sample: "The garden room",
+    spec: "Inter 22 / 28, weight 550",
+  },
+  {
+    role: "type-figure",
+    sample: "£148,920",
+    spec: "Inter 26 / 32, weight 500",
+  },
+  {
+    role: "type-section",
+    sample: "Install the theme",
+    spec: "Inter 15 / 22, weight 500",
+  },
   {
     role: "type-body",
     sample:
@@ -63,7 +80,11 @@ const TYPE_ROLES = [
     sample: "Rows, navigation and fields: the working size",
     spec: "Inter 13 / 20, weight 450",
   },
-  { role: "type-label", sample: "Updated 14 minutes ago", spec: "Inter 12 / 16, weight 450" },
+  {
+    role: "type-label",
+    sample: "Updated 14 minutes ago",
+    spec: "Inter 12 / 16, weight 450",
+  },
   {
     role: "type-row type-mono",
     sample: "#315C4B",

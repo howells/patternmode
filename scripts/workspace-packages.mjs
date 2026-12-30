@@ -41,7 +41,7 @@ const manifestSchema = z.object({
  * Read one directory as a package: null when it has no manifest, nothing
  * to publish when it is private, an error when it is publishable but incomplete.
  *
- * @param {string} directory Absolute path to a directory under a package root.
+ * @param {string} directory - Absolute path to a directory under a package root.
  * @returns {Promise<Package | null>} The package, or null when it is not publishable.
  */
 const readPackage = async (directory) => {
@@ -56,10 +56,12 @@ const readPackage = async (directory) => {
     if (error instanceof Error && "code" in error && error.code === "ENOENT") {
       return null;
     }
+
     throw error;
   }
 
   const manifest = manifestSchema.parse(JSON.parse(raw));
+
   if (manifest.private) {
     return null;
   }
@@ -72,7 +74,12 @@ const readPackage = async (directory) => {
     .filter(([, range]) => range.startsWith("workspace:"))
     .map(([dependency]) => dependency);
 
-  return { directory, name: manifest.name, version: manifest.version, workspaceDependencies };
+  return {
+    directory,
+    name: manifest.name,
+    version: manifest.version,
+    workspaceDependencies,
+  };
 };
 
 /**
@@ -87,12 +94,16 @@ const readPackage = async (directory) => {
 export const readPublishablePackages = async () => {
   const groups = await Promise.all(
     PACKAGE_DIRECTORIES.map(async (parent) => {
-      const entries = await readdir(path.join(REPO_ROOT, parent), { withFileTypes: true });
+      const entries = await readdir(path.join(REPO_ROOT, parent), {
+        withFileTypes: true,
+      });
+
       const found = await Promise.all(
         entries
           .filter((entry) => entry.isDirectory())
           .map(async (entry) => await readPackage(path.join(REPO_ROOT, parent, entry.name))),
       );
+
       return found.filter((entry) => entry !== null);
     }),
   );
@@ -110,7 +121,7 @@ export const readPublishablePackages = async () => {
  * hand-maintained list is one new package away from being wrong in a way that
  * only shows up mid-release.
  *
- * @param {Package[]} packages Every publishable package.
+ * @param {Package[]} packages - Every publishable package.
  * @returns {Package[]} The same packages, dependencies first.
  */
 export const inDependencyOrder = (packages) => {
@@ -122,18 +133,21 @@ export const inDependencyOrder = (packages) => {
   /** @type {Set<string>} */
   const visiting = new Set();
 
-  /** @param {Package} entry The package to place after its dependencies. */
+  /** @param {Package} entry - The package to place after its dependencies. */
   const visit = (entry) => {
     if (settled.has(entry.name)) {
       return;
     }
+
     if (visiting.has(entry.name)) {
       throw new Error(`Dependency cycle through ${entry.name}; cannot order the release.`);
     }
 
     visiting.add(entry.name);
+
     for (const dependency of entry.workspaceDependencies) {
       const target = byName.get(dependency);
+
       if (target === undefined) {
         // A workspace dependency on a private package is a packaging bug rather
         // than something to route around: it cannot be published, so the
@@ -142,8 +156,10 @@ export const inDependencyOrder = (packages) => {
           `${entry.name} depends on ${dependency}, which is not a publishable workspace package.`,
         );
       }
+
       visit(target);
     }
+
     visiting.delete(entry.name);
 
     settled.add(entry.name);

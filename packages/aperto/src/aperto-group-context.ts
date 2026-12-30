@@ -16,8 +16,10 @@ export const ApertoGroupContext = createContext<ApertoGroupContextValue | null>(
 
 export const useApertoGroup = (): ApertoGroupContextValue => {
   const ctx = use(ApertoGroupContext);
+
   if (!ctx) {
     throw new Error("Aperto.Thumbnail must be used within <Aperto.Group>");
   }
+
   return ctx;
 };

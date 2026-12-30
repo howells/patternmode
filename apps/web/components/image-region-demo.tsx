@@ -7,12 +7,20 @@ import { useState } from "react";
 
 import { VariantCell, VariantsBlock } from "@/components/variant-cells";
 import { getApertoImage } from "@/lib/aperto-media";
+
 import "@patternmode/thumbnail/styles.css";
 import "./image-region-demo.css";
 
 const WIDTH = 1264;
 const HEIGHT = 848;
-const sunlight = { h: 288 / HEIGHT, w: 700 / WIDTH, x: 396 / WIDTH, y: 164 / HEIGHT };
+
+const sunlight = {
+  h: 288 / HEIGHT,
+  w: 700 / WIDTH,
+  x: 396 / WIDTH,
+  y: 164 / HEIGHT,
+};
+
 const vase = { h: 0.35, w: 0.17, x: 0.3, y: 0.37 };
 const light = { x: 0.53, y: 0.62 };
 
@@ -22,13 +30,16 @@ const readout = (selection: Selection) => {
   if (!selection) {
     return { label: "Whole photo", text: `${WIDTH} × ${HEIGHT}` };
   }
+
   const position = `${Math.round(selection.x * WIDTH)}, ${Math.round(selection.y * HEIGHT)}`;
+
   if ("w" in selection) {
     return {
       label: "Area",
       text: `${position} · ${Math.round(selection.w * WIDTH)} × ${Math.round(selection.h * HEIGHT)}`,
     };
   }
+
   return {
     label: "Point",
     text: `${Math.min(WIDTH - 1, Math.floor(selection.x * WIDTH))}, ${Math.min(HEIGHT - 1, Math.floor(selection.y * HEIGHT))}`,

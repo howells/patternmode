@@ -30,15 +30,16 @@ const isDryRun = globalThis.process.argv.includes("--dry-run");
 /**
  * Run a command and return its stdout, throwing on a non-zero exit.
  *
- * @param {string} command The executable.
- * @param {string[]} args Its arguments.
- * @param {{cwd?: string, env?: NodeJS.ProcessEnv, quiet?: boolean}} [options] Working
+ * @param {string} command - The executable.
+ * @param {string[]} args - Its arguments.
+ * @param {{cwd?: string, env?: NodeJS.ProcessEnv, quiet?: boolean}} [options] - Working
  *   directory, environment, and whether to hold stderr back from the terminal.
  *   Held-back stderr is still carried in the error when the command fails.
  * @returns {Promise<string>} Everything the command wrote to stdout.
  */
 const run = async (command, args, options = {}) => {
   const quiet = options.quiet === true;
+
   const child = spawn(command, args, {
     cwd: options.cwd ?? REPO_ROOT,
     env: options.env ?? globalThis.process.env,
@@ -76,7 +77,7 @@ const run = async (command, args, options = {}) => {
  * through must not need unpicking by hand. Unpublishing is unavailable after 72
  * hours, so re-running is the only recovery there is.
  *
- * @param {import("./workspace-packages.mjs").Package} entry The package to look up.
+ * @param {import("./workspace-packages.mjs").Package} entry - The package to look up.
  * @returns {Promise<boolean>} True when that version is already published.
  */
 const alreadyPublished = async (entry) => {
@@ -84,7 +85,10 @@ const alreadyPublished = async (entry) => {
     // The only command in this script whose stderr is held back: a 404 here is
     // the answer to the question, not a fault, and printing one per package
     // buries a real failure in noise.
-    await run("npm", ["view", `${entry.name}@${entry.version}`, "version"], { quiet: true });
+    await run("npm", ["view", `${entry.name}@${entry.version}`, "version"], {
+      quiet: true,
+    });
+
     return true;
   } catch (error) {
     // Only the registry saying 404 means "not published". A network, auth or
@@ -92,6 +96,7 @@ const alreadyPublished = async (entry) => {
     if (error instanceof Error && /^npm error code E404$/mu.test(error.message)) {
       return false;
     }
+
     throw error;
   }
 };
@@ -104,11 +109,12 @@ const alreadyPublished = async (entry) => {
  * pipeline; an uninstallable release reads as a working one right up until
  * someone installs it.
  *
- * @param {import("./workspace-packages.mjs").Package} entry The package to pack.
+ * @param {import("./workspace-packages.mjs").Package} entry - The package to pack.
  * @returns {Promise<string>} Absolute path to the tarball.
  */
 const pack = async (entry) => {
   const destination = globalThis.process.env.RUNNER_TEMP ?? tmpdir();
+
   const output = await run("pnpm", ["pack", "--pack-destination", destination], {
     cwd: entry.directory,
     // `pnpm build` has already built the workspace through turbo in dependency
@@ -118,11 +124,13 @@ const pack = async (entry) => {
   });
 
   const tarball = output.trim().split("\n").at(-1);
+
   if (tarball === undefined || tarball === "") {
     throw new Error(`pnpm pack produced no tarball for ${entry.name}.`);
   }
 
   const manifest = await run("tar", ["-xzOf", tarball, "package/package.json"]);
+
   if (manifest.includes('"workspace:')) {
     throw new Error(
       `${entry.name}@${entry.version} still contains a workspace: protocol dependency.`,
@@ -133,13 +141,14 @@ const pack = async (entry) => {
 };
 
 const packages = inDependencyOrder(await readPublishablePackages());
+
 console.log(`Release order: ${packages.map((entry) => entry.name).join(", ")}\n`);
 
 /**
  * Pack and publish one package, or skip it when the registry already has it.
  *
- * @param {import("./workspace-packages.mjs").Package} entry The package to release.
- * @param {boolean} isOnRegistry Whether the registry already has this version.
+ * @param {import("./workspace-packages.mjs").Package} entry - The package to release.
+ * @param {boolean} isOnRegistry - Whether the registry already has this version.
  * @returns {Promise<"published" | "skipped" | "rehearsed">} What happened to it.
  */
 const release = async (entry, isOnRegistry) => {
@@ -150,6 +159,7 @@ const release = async (entry, isOnRegistry) => {
   // run still skips, because re-publishing is what would fail.
   if (isOnRegistry && !isDryRun) {
     console.log(`= ${entry.name}@${entry.version} already on the registry, skipping`);
+
     return "skipped";
   }
 
@@ -160,7 +170,9 @@ const release = async (entry, isOnRegistry) => {
     const note = isOnRegistry
       ? "already published, packed to check it still packs"
       : "would publish";
+
     console.log(`   dry run: ${note} ${tarball}`);
+
     return "rehearsed";
   }
 
@@ -174,6 +186,7 @@ const release = async (entry, isOnRegistry) => {
   // attaches the attestation. Dropping it loses provenance silently.
   await run("npm", ["publish", tarball, "--access", "public", "--provenance"]);
   console.log(`   published ${entry.name}@${entry.version}`);
+
   return "published";
 };
 
@@ -185,6 +198,7 @@ let skipped = 0;
 for (const [index, entry] of packages.entries()) {
   // oxlint-disable-next-line eslint/no-await-in-loop -- packages publish one at a time in dependency order, so a dependent never reaches the registry before what it resolves.
   const outcome = await release(entry, onRegistry[index] === true);
+
   if (outcome === "published") {
     published += 1;
   } else if (outcome === "skipped") {

@@ -1,4 +1,5 @@
 import type { TargetAndTransition } from "motion/react";
+
 import type { ApertoMediaItem } from "./types";
 
 export interface ApertoRect {
@@ -21,6 +22,7 @@ export const rectFromElement = (element: Element | null): ApertoRect | null => {
   }
 
   const rect = element.getBoundingClientRect();
+
   return {
     height: rect.height,
     left: rect.left,
@@ -44,6 +46,7 @@ export const rectFromTrigger = (trigger: Element | null): ApertoRect | null => {
   }
 
   const media = trigger.querySelector("[data-aperto-media-source], img, video");
+
   return rectFromElement(media ?? trigger);
 };
 
@@ -59,12 +62,15 @@ const hasArea = (rect: ApertoRect): boolean => rect.width > 0 && rect.height > 0
 export const isDegenerateFlight = (from: ApertoRect, to: ApertoRect): boolean => {
   const fromHasArea = hasArea(from);
   const toHasArea = hasArea(to);
+
   if (fromHasArea !== toHasArea) {
     return true;
   }
+
   if (!fromHasArea) {
     return false;
   }
+
   return (
     from.left === to.left &&
     from.top === to.top &&

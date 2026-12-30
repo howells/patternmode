@@ -45,6 +45,7 @@ type BrioletteStyle = CSSProperties & {
 };
 
 type BriolettePickerRootProps = Omit<ComponentPropsWithoutRef<"div">, "onChange">;
+
 type BriolettePointerEvent = PointerEvent<SVGSVGElement>;
 
 export interface BriolettePickerProps extends BriolettePickerRootProps {
@@ -140,6 +141,7 @@ const faceIndexFromTarget = (target: EventTarget): number | undefined => {
     target instanceof Element
       ? target.closest<SVGElement>("[data-face-index]")?.dataset.faceIndex
       : undefined;
+
   return raw === undefined ? undefined : Number(raw);
 };
 
@@ -167,15 +169,20 @@ const useExternalValueAnchor = (
      change would, instead of being silently absorbed as the baseline. */
   const [anchoredValue, setAnchoredValue] = useState<string | null>(null);
   const [anchoredFaces, setAnchoredFaces] = useState(faces);
-  const [pendingCenter, setPendingCenter] = useState<{ center: BrioletteVec3 } | null>(null);
+
+  const [pendingCenter, setPendingCenter] = useState<{
+    center: BrioletteVec3;
+  } | null>(null);
 
   if (value !== anchoredValue || faces !== anchoredFaces) {
     setAnchoredValue(value);
     setAnchoredFaces(faces);
+
     if (value === null) {
       setSelection(() => null);
     } else if (selection?.faceCount !== faces.length || value !== selection.view.anchorHex) {
       const anchorFace = nearestBrioletteFace(faces, value);
+
       if (anchorFace) {
         setSelection((current) => ({
           faceCount: faces.length,
@@ -225,9 +232,18 @@ const getRootStyle = (
 
 const useBrioletteRotation = (isDriftEnabled: boolean, isMotionReduced: boolean) => {
   const [orientation, setOrientation] = useState<BrioletteQuat>(INITIAL_ORIENTATION);
+
   const [isDragging, setIsDragging] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
-  const pointerRef = useRef({ lastTime: 0, lastX: 0, lastY: 0, movement: 0, pointerId: -1 });
+
+  const pointerRef = useRef({
+    lastTime: 0,
+    lastX: 0,
+    lastY: 0,
+    movement: 0,
+    pointerId: -1,
+  });
+
   const isPointerActiveRef = useRef(false);
   const velocityRef = useRef({ pitch: 0, yaw: 0 });
   const tweenRef = useRef<BrioletteTween | null>(null);
@@ -258,11 +274,14 @@ const useBrioletteRotation = (isDriftEnabled: boolean, isMotionReduced: boolean)
   const centerOn = (center: BrioletteVec3) => {
     const target = orientationFacingFront(orientationRef.current, center);
     velocityRef.current = { pitch: 0, yaw: 0 };
+
     if (isMotionReduced || typeof requestAnimationFrame === "undefined") {
       tweenRef.current = null;
       setOrientation(() => target);
+
       return;
     }
+
     tweenRef.current = {
       duration: CENTER_TWEEN_MS,
       elapsed: 0,
@@ -278,6 +297,7 @@ const useBrioletteRotation = (isDriftEnabled: boolean, isMotionReduced: boolean)
     if (event.button !== 0 || isPointerActiveRef.current) {
       return;
     }
+
     event.preventDefault();
     /* preventDefault suppresses click-to-focus, so focus the keyboard
        surface ourselves — "drag or use arrow keys" must work after a click.
@@ -288,9 +308,11 @@ const useBrioletteRotation = (isDriftEnabled: boolean, isMotionReduced: boolean)
     isPointerActiveRef.current = true;
     velocityRef.current = { pitch: 0, yaw: 0 };
     pressedFaceRef.current = faceIndexFromTarget(event.target) ?? null;
+
     if ("setPointerCapture" in event.currentTarget) {
       event.currentTarget.setPointerCapture(event.pointerId);
     }
+
     pointerRef.current = {
       lastTime: event.timeStamp,
       lastX: event.clientX,
@@ -305,19 +327,24 @@ const useBrioletteRotation = (isDriftEnabled: boolean, isMotionReduced: boolean)
     if (!isPointerActiveRef.current || event.pointerId !== pointerRef.current.pointerId) {
       return;
     }
+
     if (
       "hasPointerCapture" in event.currentTarget &&
       event.currentTarget.hasPointerCapture(event.pointerId)
     ) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
+
     isPointerActiveRef.current = false;
     pointerRef.current.pointerId = -1;
     setIsDragging(false);
+
     if (isMotionReduced) {
       velocityRef.current = { pitch: 0, yaw: 0 };
+
       return;
     }
+
     wakeRef.current?.();
   };
 
@@ -325,12 +352,14 @@ const useBrioletteRotation = (isDriftEnabled: boolean, isMotionReduced: boolean)
     if (!isPointerActiveRef.current || event.pointerId !== pointerRef.current.pointerId) {
       return;
     }
+
     /* If the primary button is no longer held, a pointerup was missed
        (e.g. released outside before capture) — end the session instead of
        leaving the sphere rotating on hover. */
-    // eslint-disable-next-line no-bitwise -- event.buttons is a bitmask; bit 0 is the primary button.
+    // Bit 0 of event.buttons represents the primary button.
     if ((event.buttons & 1) === 0) {
       endPointer(event);
+
       return;
     }
 
@@ -356,6 +385,7 @@ const useBrioletteRotation = (isDriftEnabled: boolean, isMotionReduced: boolean)
   const takeClickedFace = (event: MouseEvent<SVGSVGElement>): number | undefined => {
     const face = pressedFaceRef.current ?? faceIndexFromTarget(event.target);
     pressedFaceRef.current = null;
+
     return pointerRef.current.movement <= CLICK_MOVEMENT_LIMIT ? face : undefined;
   };
 
@@ -386,27 +416,32 @@ const handleBrioletteKey = (event: KeyboardEvent<HTMLDivElement>, actions: Briol
       actions.rotateBy(-KEYBOARD_STEP, 0);
       break;
     }
+
     case "ArrowRight": {
       event.preventDefault();
       actions.rotateBy(KEYBOARD_STEP, 0);
       break;
     }
+
     case "ArrowUp": {
       event.preventDefault();
       actions.rotateBy(0, -KEYBOARD_STEP);
       break;
     }
+
     case "ArrowDown": {
       event.preventDefault();
       actions.rotateBy(0, KEYBOARD_STEP);
       break;
     }
+
     case " ":
     case "Enter": {
       event.preventDefault();
       actions.selectFront();
       break;
     }
+
     case "Escape": {
       /* Escape is consumed only when it clears a selection — otherwise it
          must reach a containing dialog. Consuming it stops the same press
@@ -416,8 +451,10 @@ const handleBrioletteKey = (event: KeyboardEvent<HTMLDivElement>, actions: Briol
         event.stopPropagation();
         actions.clearSelection();
       }
+
       break;
     }
+
     default:
   }
 };
@@ -518,6 +555,7 @@ export const BriolettePicker = ({
   assertBrioletteValue(value);
   const isMotionReduced = usePrefersReducedMotion();
   const [selection, setSelection] = useState<BrioletteSelection | null>(null);
+
   const {
     centerOn,
     endPointer,
@@ -529,14 +567,17 @@ export const BriolettePicker = ({
     stageRef,
     takeClickedFace,
   } = useBrioletteRotation(value === null, isMotionReduced);
+
   const hintId = useId();
   const faces = facesForDensity(density);
+
   const { pendingCenter, setAnchoredValue } = useExternalValueAnchor(
     value,
     faces,
     selection,
     setSelection,
   );
+
   const centerOnRef = useRef(centerOn);
   useLayoutEffect(() => {
     centerOnRef.current = centerOn;
@@ -558,8 +599,8 @@ export const BriolettePicker = ({
 
   /* Memoized: idle drift re-renders every frame, and rebuilding the palette
      (320 OKLab conversions at `density="brilliant"`) is orientation-free. */
-  // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization -- the library build does not run React Compiler; without useMemo the palette rebuilds at 60fps.
   const palette = useMemo(() => buildBriolettePalette(faces, activeView), [faces, activeView]);
+
   const projected = projectBrioletteFaces(faces, orientation);
 
   // Cut changes animate: the coarser cut sits beneath while the finer cut
@@ -571,13 +612,16 @@ export const BriolettePicker = ({
     if (isMorphing) {
       return;
     }
+
     if (activeView && activeView.anchorFaceIndex === faceIndex) {
       setSelection(null);
       onChange(null);
+
       return;
     }
 
     const hex = palette[faceIndex];
+
     if (hex === undefined) {
       return;
     }
@@ -586,7 +630,9 @@ export const BriolettePicker = ({
        clicks open a fresh depth-1 neighborhood around the new color, so
        exploring outward never tightens the spread. */
     const clickedFace = faces[faceIndex];
+
     const anchorFace = activeView ? faces[activeView.anchorFaceIndex] : undefined;
+
     const angleFromAnchor =
       clickedFace && anchorFace
         ? Math.acos(
@@ -627,6 +673,7 @@ export const BriolettePicker = ({
 
   const selectFront = () => {
     const front = projected.at(-1);
+
     if (front) {
       selectFace(front.index);
     }
@@ -665,6 +712,7 @@ export const BriolettePicker = ({
           data-slot="briolette-sphere"
           onClick={(event) => {
             const faceIndex = takeClickedFace(event);
+
             if (faceIndex !== undefined) {
               selectFace(faceIndex);
             }

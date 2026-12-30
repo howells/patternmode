@@ -33,6 +33,7 @@ describe("Swatch transparency backdrop", () => {
 
     const backdrop = container.querySelector(".patternmode-swatch__backdrop");
     const fill = container.querySelector(".patternmode-swatch__fill");
+
     if (!backdrop || !fill) {
       throw new Error("expected both the backdrop and the fill layers");
     }

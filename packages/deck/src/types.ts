@@ -177,4 +177,5 @@ export interface DeckEmptyProps extends ComponentPropsWithRef<"div"> {
 }
 
 export type DeckCardElement = ReactElement<DeckCardProps>;
+
 export type DeckEmptyElement = ReactElement<DeckEmptyProps>;

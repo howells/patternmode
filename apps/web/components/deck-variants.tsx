@@ -6,11 +6,13 @@ import type { ComponentProps, ReactNode } from "react";
 
 import { VariantCell, VariantsBlock } from "@/components/variant-cells";
 import { getApertoImage } from "@/lib/aperto-media";
+
 import "@patternmode/deck/styles.css";
 import "./deck-demo.css";
 
 /** The three photographs a specimen deck holds, front to back. */
 const FRONT_PHOTO = getApertoImage("warm-chamber");
+
 const PHOTOS = [FRONT_PHOTO, getApertoImage("concrete-room"), getApertoImage("slit-window")];
 
 const ChipPhoto = ({ src }: { src: string }) => (

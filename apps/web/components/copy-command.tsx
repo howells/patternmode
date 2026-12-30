@@ -8,6 +8,7 @@ const splitCommand = (command: string): [string, string] => {
   const match = /^(?<tool>(?:npx shadcn add|pnpm add|npm install|npm i) )(?<rest>.*)$/u.exec(
     command,
   );
+
   return [match?.groups?.tool ?? "", match?.groups?.rest ?? command];
 };
 

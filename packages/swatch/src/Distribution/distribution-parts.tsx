@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+
 import type { DistributionSegment } from "./distribution-math";
 
 /**
@@ -53,10 +54,12 @@ export const DistributionSegments = ({
   <div className="patternmode-distribution-bar__segments">
     {segments.map((segment, index) => {
       const percentage = percentages[index] ?? 0;
+
       const segmentStyle = {
         "--patternmode-distribution-segment-color": segment.color,
         width: `${percentage}%`,
       } satisfies DistributionSegmentStyle;
+
       const isSelected = selectedSegmentId === segment.id;
 
       if (onSegmentSelect) {

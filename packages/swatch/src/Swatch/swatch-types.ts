@@ -8,8 +8,11 @@ export const SWATCH_VARIANTS = ["circle", "pill", "square", "block"] as const;
 export const SWATCH_TEXTURES = ["atmosphere"] as const;
 
 export type SwatchVariant = (typeof SWATCH_VARIANTS)[number];
+
 export type SwatchTexture = (typeof SWATCH_TEXTURES)[number];
+
 export type SwatchColorStop = string | { color: string; ratio?: number };
+
 type SwatchIcon = ComponentType<SVGProps<SVGSVGElement>>;
 
 /** The inline style setting `--patternmode-swatch-size` for a size token. */

@@ -99,6 +99,7 @@ const elapsedOf = (animation: Animation): number | null => {
   if (animation.pending || animation.startTime === null) {
     return null;
   }
+
   return Math.max(
     Number(animation.currentTime ?? 0),
     performance.now() - Number(animation.startTime),
@@ -134,23 +135,30 @@ const sameFrame = (a: Keyframe | undefined, b: Keyframe | undefined) =>
  */
 const toKeyframes = (times: number[], frames: Keyframe[]) => {
   let last = 0;
+
   for (let index = 1; index < frames.length; index += 1) {
     if (!sameFrame(frames[index], frames[last])) {
       last = index;
     }
   }
+
   const duration = times[last] ?? 0;
+
   if (last === 0 || duration <= 0) {
     return null;
   }
-  const keyframes = frames
-    .slice(0, last + 1)
-    .map((frame, index) => ({ ...frame, offset: (times[index] ?? 0) / duration }));
+
+  const keyframes = frames.slice(0, last + 1).map((frame, index) => ({
+    ...frame,
+    offset: (times[index] ?? 0) / duration,
+  }));
+
   return { duration, keyframes };
 };
 
 const panelKeyframes = (frames: PanelFrame[]): Keyframe[] => {
   const fades = frames.some((frame) => frame.opacity !== frames[0]?.opacity);
+
   return frames.map((frame) =>
     fades
       ? { opacity: round(frame.opacity), transform: frame.transform }
@@ -181,29 +189,39 @@ const sampleStack = (
 ): Samples => {
   // Every glide's end is a sample, so a track that stops there stops exactly on it.
   const ends = [...active.values()].map((glide) => glide.curve.duration - glide.offset);
+
   const length = Math.max(0, ...ends);
   const grid: number[] = [];
+
   for (let time = 0; time < length; time += SAMPLE_MS) {
     grid.push(time);
   }
+
   const times = [...new Set([...grid, ...ends, length])]
     .filter((time) => time >= 0)
     .toSorted((a, b) => a - b);
+
   const panels: PanelFrame[][] = entries.map(() => []);
   const backdrop: Keyframe[] = [];
+
   for (const time of times) {
     const travels = entries.map((entry) => {
       const glide = active.get(entry);
+
       return glide === undefined ? entry.travel.get() : glide.curve.value(glide.offset + time);
     });
+
     const layout = view.layout(
       entries.map((entry, index) => entry.presenceAt(travels[index] ?? 0)),
     );
+
     for (const [index, entry] of entries.entries()) {
       panels[index]?.push(entry.frameAt(travels[index] ?? 0, layout.depths[index] ?? 0));
     }
+
     backdrop.push({ opacity: round(layout.backdrop) });
   }
+
   return { backdrop, panels, times };
 };
 
@@ -222,8 +240,14 @@ const addTrack = (
     easing: "linear",
     fill: "forwards",
   });
+
   const longer = tracks.findIndex((track) => track.duration > duration);
-  tracks.splice(longer === -1 ? tracks.length : longer, 0, { animation, duration, element });
+  tracks.splice(longer === -1 ? tracks.length : longer, 0, {
+    animation,
+    duration,
+    element,
+  });
+
   return animation;
 };
 
@@ -235,14 +259,18 @@ const addTrack = (
  */
 const handBack = (tracks: Track[], active: Map<StackMotionEntry, Active>, glide: Active) => {
   const entry = [...active].find(([, candidate]) => candidate === glide)?.[0];
+
   if (entry === undefined) {
     return;
   }
+
   const index = tracks.findIndex((track) => track.element === entry.element());
   const [track] = index === -1 ? [] : tracks.splice(index, 1);
+
   if (track !== undefined) {
     commitAndCancel(track, track.duration);
   }
+
   entry.travel.jump(glide.curve.end);
   active.delete(entry);
 };
@@ -252,6 +280,7 @@ const finish = (tracks: Track[], active: Map<StackMotionEntry, Active>, glide: A
   if (glide.glide.stopAt !== undefined) {
     handBack(tracks, active, glide);
   }
+
   complete(glide);
 };
 
@@ -260,16 +289,20 @@ const stopNative = (tracks: Track[], glides: Iterable<Active>) => {
   // The longest track's clock: a finished one holds at its own end.
   const clock = tracks.at(-1);
   const elapsed = clock === undefined ? null : elapsedOf(clock.animation);
+
   // Not started yet: the screen still shows where the run starts.
   if (elapsed === null) {
     for (const track of tracks) {
       track.animation.cancel();
     }
+
     return;
   }
+
   for (const glide of glides) {
     glide.offset = Math.min(glide.curve.duration, glide.offset + elapsed + LEAD_MS);
   }
+
   for (const track of tracks) {
     commitAndCancel(track, elapsed);
   }
@@ -282,6 +315,7 @@ const startFrameloop = (
 ): AnimationPlaybackControls[] =>
   [...active].map(([entry, glide]) => {
     glide.time = glide.offset;
+
     return animate(glide.offset, glide.curve.duration, {
       duration: Math.max(0, glide.curve.duration - glide.offset) / 1000,
       ease: "linear",
@@ -312,13 +346,17 @@ const startNative = (
 ) => {
   const { active, entries, view } = stack;
   const samples = sampleStack(active, entries, view);
+
   const play = (element: HTMLElement, frames: Keyframe[], glide?: Active) => {
     // An exit ends once the Panel is out of sight, however the Panels around
     // it are still moving: its track stops there and it can be removed.
     const until =
       glide?.glide.stopAt === undefined ? Infinity : glide.curve.duration - glide.offset;
+
     const count = samples.times.filter((time) => time <= until).length;
+
     const keyframes = toKeyframes(samples.times.slice(0, count), frames.slice(0, count));
+
     if (keyframes !== null) {
       addTrack(tracks, element, keyframes).addEventListener("finish", track(glide));
     } else if (glide !== undefined) {
@@ -326,16 +364,21 @@ const startNative = (
       queueMicrotask(track(glide));
     }
   };
+
   for (const [index, entry] of entries.entries()) {
     const element = entry.element();
     const glide = active.get(entry);
+
     // Out of sight and not moving (it has left): its travel value keeps it there.
     const gone = glide === undefined && entry.presenceAt(entry.travel.get()) === 0;
+
     if (canAnimate(element) && !gone) {
       play(element, panelKeyframes(samples.panels[index] ?? []), glide);
     }
   }
+
   const backdrop = view.backdropElement();
+
   if (canAnimate(backdrop)) {
     play(backdrop, samples.backdrop);
   }
@@ -352,12 +395,15 @@ const stopAt = (current: Run, active: Map<StackMotionEntry, Active>) => {
     for (const controls of current.controls) {
       controls.stop();
     }
+
     for (const glide of active.values()) {
       glide.offset = glide.time;
     }
   }
+
   for (const [entry, glide] of active) {
     entry.travel.jump(glide.curve.value(glide.offset));
+
     if (glide.completed) {
       active.delete(entry);
     }
@@ -372,11 +418,15 @@ const endAll = (current: Run, active: Map<StackMotionEntry, Active>): Active[] =
       commitAndCancel(track, track.duration);
     }
   }
+
   const ended = [...active.values()];
+
   for (const [entry, glide] of active) {
     entry.travel.jump(glide.curve.end);
   }
+
   active.clear();
+
   return ended;
 };
 
@@ -388,6 +438,7 @@ const endAll = (current: Run, active: Map<StackMotionEntry, Active>): Active[] =
 const begin = (entry: StackMotionEntry, glide: Glide, previous: Active | undefined): Active => {
   const velocity =
     glide.velocity ?? (previous === undefined ? 0 : previous.curve.velocity(previous.offset));
+
   return {
     completed: false,
     curve: createCurve({
@@ -421,9 +472,11 @@ export const createStackPlayback = (view: StackView) => {
   /** Stop the run and write what is on screen into the travel values. */
   const stopRun = () => {
     const current = run;
+
     if (current === null) {
       return;
     }
+
     run = null;
     stopAt(current, active);
     view.update();
@@ -434,9 +487,11 @@ export const createStackPlayback = (view: StackView) => {
     if (run !== current) {
       return;
     }
+
     run = null;
     const ended = endAll(current, active);
     view.update();
+
     for (const glide of ended) {
       complete(glide);
     }
@@ -447,43 +502,53 @@ export const createStackPlayback = (view: StackView) => {
     let playing = 0;
     startNative(current.tracks, { active, entries, view }, (glide) => {
       playing += 1;
+
       return () => {
         if (run !== current) {
           return;
         }
+
         if (glide !== undefined) {
           finish(current.tracks, active, glide);
         }
+
         playing -= 1;
+
         if (playing === 0) {
           finishRun(current);
         }
       };
     });
+
     if (playing === 0) {
       // Nothing on screen changes: the glides are already where they end.
       queueMicrotask(() => {
         finishRun(current);
       });
     }
+
     return current;
   };
 
   const playFrameloop = (): Run => {
     let playing = active.size;
+
     const current: Run = {
       controls: startFrameloop(active, (glide) => {
         if (run !== current) {
           return;
         }
+
         finish([], active, glide);
         playing -= 1;
+
         if (playing === 0) {
           finishRun(current);
         }
       }),
       kind: "frameloop",
     };
+
     return current;
   };
 
@@ -491,12 +556,15 @@ export const createStackPlayback = (view: StackView) => {
     if (active.size === 0) {
       return;
     }
+
     const entries = view.entries();
+
     const native =
       !view.stepped() &&
       held.size === 0 &&
       entries.every((entry) => canAnimate(entry.element())) &&
       (view.backdropElement() === null || canAnimate(view.backdropElement()));
+
     run = native ? playNative(entries) : playFrameloop();
   };
 
@@ -504,10 +572,13 @@ export const createStackPlayback = (view: StackView) => {
     /** The Panel is leaving the stack: drop its glide without completing it. */
     forget: (entry: StackMotionEntry) => {
       held.delete(entry);
+
       if (run === null) {
         active.delete(entry);
+
         return;
       }
+
       // The run was sampled with this Panel in the stack: play the rest without it.
       stopRun();
       active.delete(entry);
@@ -527,6 +598,7 @@ export const createStackPlayback = (view: StackView) => {
     },
     isGliding: (entry: StackMotionEntry): boolean => {
       const glide = active.get(entry);
+
       return glide !== undefined && !glide.completed;
     },
     /** What a run sampled changed (a Panel's side, rest or size): play the rest from fresh samples. */
@@ -540,6 +612,7 @@ export const createStackPlayback = (view: StackView) => {
       if (!held.delete(entry)) {
         return;
       }
+
       stopRun();
       start();
     },

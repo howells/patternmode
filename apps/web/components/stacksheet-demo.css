@@ -107,7 +107,7 @@
 }
 
 .plate-actions button {
-  @apply type-body h-9 cursor-pointer whitespace-nowrap rounded-lg border border-[color:var(--border)] bg-transparent px-3.5 text-[color:var(--foreground)];
+  @apply type-body h-9 cursor-pointer rounded-lg border border-[color:var(--border)] bg-transparent px-3.5 whitespace-nowrap text-[color:var(--foreground)];
 }
 
 .plate-actions button:first-child {
@@ -204,11 +204,11 @@
    sits under them. */
 .sheet-panel-content h2,
 .sheet-panel-content h3 {
-  @apply m-0 type-section;
+  @apply type-section m-0;
 }
 
 .sheet-panel-content p {
-  @apply mx-0 mt-1.5 mb-0 max-w-[62ch] type-body text-[color:var(--muted-foreground)];
+  @apply type-body mx-0 mt-1.5 mb-0 max-w-[62ch] text-[color:var(--muted-foreground)];
 }
 
 .sheet-action-row button:focus-visible {
@@ -254,7 +254,7 @@
 }
 
 .sheet-list span {
-  @apply rounded-[7px] border border-[color:var(--border)] bg-[var(--muted)] px-3 py-2.5 type-body text-[color:var(--muted-foreground)];
+  @apply type-body rounded-[7px] border border-[color:var(--border)] bg-[var(--muted)] px-3 py-2.5 text-[color:var(--muted-foreground)];
 }
 
 .stacksheet-examples {
@@ -262,7 +262,7 @@
 }
 
 .stacksheet-group-label {
-  @apply m-0 mb-0.5 type-body text-[color:var(--muted-foreground)];
+  @apply type-body m-0 mb-0.5 text-[color:var(--muted-foreground)];
 }
 
 .stacksheet-group-rows {
@@ -292,11 +292,11 @@
 }
 
 .stacksheet-row-desc {
-  @apply col-span-2 row-start-2 type-body text-[color:var(--muted-foreground)];
+  @apply type-body col-span-2 row-start-2 text-[color:var(--muted-foreground)];
 }
 
 .stacksheet-row-open {
-  @apply col-start-2 row-start-1 type-body text-[color:var(--ring)];
+  @apply type-body col-start-2 row-start-1 text-[color:var(--ring)];
 }
 
 .sheet-link-list {
@@ -308,7 +308,7 @@
 }
 
 .sheet-form label {
-  @apply flex flex-col gap-[5px] type-body text-[color:var(--muted-foreground)];
+  @apply type-body flex flex-col gap-[5px] text-[color:var(--muted-foreground)];
 }
 
 .sheet-form input,

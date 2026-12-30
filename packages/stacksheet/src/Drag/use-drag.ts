@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
+
 import {
   CLICK_SUPPRESSION_MS,
   DEAD_ZONE,
@@ -45,9 +46,11 @@ const now = (): number => (typeof performance === "undefined" ? Date.now() : per
 const suppressNextClick = () => {
   const controller = new AbortController();
   const { signal } = controller;
+
   const stop = () => {
     controller.abort();
   };
+
   window.addEventListener(
     "click",
     (event) => {
@@ -80,6 +83,7 @@ const setSelectable = (panel: HTMLElement | null, selectable: boolean) => {
   if (panel === null) {
     return;
   }
+
   const value = selectable ? "" : "none";
   panel.style.userSelect = value;
   panel.style.setProperty("-webkit-user-select", value);
@@ -103,14 +107,19 @@ const fingerDistance = (gesture: Gesture, dx: number, dy: number): number =>
 const finish = ({ config, gesture, panelRef, target }: DragRuntime, cancelled: boolean) => {
   const { current } = gesture;
   gesture.current = null;
+
   if (current?.commit !== "drag") {
     return;
   }
+
   setSelectable(panelRef.current, true);
+
   if (cancelled) {
     target.end({ kind: "rest" }, 0);
+
     return;
   }
+
   suppressNextClick();
   const latest = current.samples.at(-1);
   const travel = latest?.offset ?? 0;
@@ -126,10 +135,13 @@ const handlePointerDown = ({ config, gesture, panelRef }: DragRuntime, e: Pointe
   if (!config.enabled || !e.isPrimary || e.button !== 0 || !(e.target instanceof Element)) {
     return;
   }
+
   const isHandle = e.target.closest("[data-stacksheet-handle]") !== null;
+
   if (!isHandle && isDragExempt(e.target)) {
     return;
   }
+
   const { axis, sign } = getDismissAxis(config.side);
   const panel = panelRef.current;
   const scrollEl = isHandle ? null : findScrollableAncestor(e.target, axis);
@@ -166,37 +178,48 @@ const commitDrag = (runtime: DragRuntime, current: Gesture, e: PointerEvent) => 
   const startTravel = target.begin();
   current.base = toFinger(startTravel, config.minTravel, size) - fingerDistance(current, dx, dy);
   current.commit = "drag";
+
   // The gesture is now a real drag. Capture so the panel keeps receiving
   // pointer events when the pointer leaves it.
   if (e.currentTarget instanceof Element) {
     e.currentTarget.setPointerCapture(e.pointerId);
   }
+
   window.getSelection()?.removeAllRanges();
   setSelectable(panelRef.current, false);
 };
 
 const handlePointerMove = (runtime: DragRuntime, e: PointerEvent) => {
   const { current } = runtime.gesture;
+
   if (current === null || e.pointerId !== current.pointerId) {
     return;
   }
+
   const { dx, dy } = getAlong(current, e.clientX, e.clientY);
+
   if (current.commit === null) {
     if (Math.hypot(dx, dy) < DEAD_ZONE) {
       return;
     }
+
     if (commitGesture(dx, dy, current.context) === "none") {
       runtime.gesture.current = null;
+
       return;
     }
+
     commitDrag(runtime, current, e);
   }
+
   const size = runtime.target.size();
+
   const travel = toTravel(
     current.base + fingerDistance(current, dx, dy),
     runtime.config.minTravel,
     size,
   );
+
   appendVelocitySample(current.samples, { offset: travel, time: now() });
   runtime.target.move(travel);
   e.preventDefault();
@@ -212,17 +235,23 @@ const handlePointerMove = (runtime: DragRuntime, e: PointerEvent) => {
 const handleTouchMove = ({ gesture }: DragRuntime, e: TouchEvent) => {
   const { current } = gesture;
   const [touch] = e.touches;
+
   if (current === null || current.pointerType !== "touch" || touch === undefined || !e.cancelable) {
     return;
   }
+
   if (e.touches.length > 1) {
     return;
   }
+
   if (current.commit === "drag") {
     e.preventDefault();
+
     return;
   }
+
   const { dx, dy } = getAlong(current, touch.clientX, touch.clientY);
+
   if (
     Math.hypot(dx, dy) >= TOUCH_CLAIM_DISTANCE &&
     commitGesture(dx, dy, current.context) === "drag"
@@ -250,6 +279,7 @@ const attachDragListeners = (el: HTMLElement, runtime: () => DragRuntime, signal
     "pointerup",
     (event) => {
       const current = runtime();
+
       if (current.gesture.current?.pointerId === event.pointerId) {
         finish(current, false);
       }
@@ -260,6 +290,7 @@ const attachDragListeners = (el: HTMLElement, runtime: () => DragRuntime, signal
     "pointercancel",
     (event) => {
       const current = runtime();
+
       if (current.gesture.current?.pointerId === event.pointerId) {
         finish(current, true);
       }
@@ -317,6 +348,7 @@ export const useDrag = (
   useEffect(() => {
     const el = panelRef.current;
     const controller = new AbortController();
+
     if (el !== null && config.enabled) {
       // The runtime is rebuilt per event from the latest props, so a re-render
       // never re-attaches the listeners and a gesture in progress keeps its state.
@@ -326,13 +358,16 @@ export const useDrag = (
         controller.signal,
       );
     }
+
     return () => {
       controller.abort();
+
       // Disabled mid-gesture (the Sheet was popped or covered): drop the
       // gesture without settling, since the panel's own transition now owns it.
       if (gesture.current?.commit === "drag") {
         setSelectable(el, true);
       }
+
       gesture.current = null;
     };
   }, [panelRef, config.enabled]);

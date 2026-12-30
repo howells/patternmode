@@ -37,6 +37,7 @@ export const FilterChip = ({
   value,
 }: FilterChipProps) => {
   const popup = useRef<HTMLDivElement>(null);
+
   const sentence = (
     <>
       <span className="patternmode-filter-chip__segment patternmode-filter-chip__field">
@@ -70,6 +71,7 @@ export const FilterChip = ({
             if (!next && details.reason === "outside-press") {
               popup.current?.querySelector<HTMLInputElement>("input:focus")?.blur();
             }
+
             onOpenChange?.(next);
           }}
           open={open}

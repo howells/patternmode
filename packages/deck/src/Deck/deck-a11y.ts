@@ -42,6 +42,7 @@ export const getDeckControlProps = ({
   cards: readonly DeckItem[];
 }) => {
   const valueMax = Math.max(cards.length - 1, 0);
+
   // Cycle mode can carry an index past the end; the card's own place is what
   // the slider should report.
   const valueNow =

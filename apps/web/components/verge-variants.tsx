@@ -2,14 +2,18 @@
 
 import { Verge } from "@patternmode/verge";
 import { useId, useState } from "react";
+
 import { VariantCell, VariantsBlock } from "@/components/variant-cells";
+
 import { ActionIcon, ActionSample } from "./verge-action";
+
 import "@patternmode/verge/styles.css";
 import "./verge-variants.css";
 
 const DetailsRow = () => {
   const detailsId = useId();
   const [open, setOpen] = useState(true);
+
   return (
     <Verge.Root
       as="div"

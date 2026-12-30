@@ -38,6 +38,7 @@ const useDeckPosition = (
   controlled: boolean,
 ) => {
   const activeId = activeCard?.id;
+
   const [position, setPosition] = useState({
     accepted: request,
     activeId,
@@ -57,13 +58,20 @@ const useDeckPosition = (
       (!controlled || activeIndex !== position.index)
         ? request
         : null;
+
     const delta = count > 0 ? (((activeIndex - position.index) % count) + count) % count : 0;
+
     const base = position.base + (accepted === null ? delta : 1);
     setPosition({ accepted, activeId, base, index: activeIndex, request });
   }
 
   const { accepted, base } = position;
-  const exitCustom = { direction: accepted?.event.direction ?? null, release: accepted?.release };
+
+  const exitCustom = {
+    direction: accepted?.event.direction ?? null,
+    release: accepted?.release,
+  };
+
   return { accepted, base, exitCustom };
 };
 
@@ -96,15 +104,23 @@ export const DeckRoot = ({
   ...props
 }: DeckRootProps) => {
   const generatedId = useId();
-  const [request, setRequest] = useState<{ advance: DeckAdvance | null; index: number }>({
+
+  const [request, setRequest] = useState<{
+    advance: DeckAdvance | null;
+    index: number;
+  }>({
     advance: null,
     index: defaultIndex,
   });
+
   const reduceMotion = useReducedMotion() === true;
   const activeIndex = index ?? request.index;
   const { cards, empty } = useDeckChildren(children, generatedId);
+
   const visibleCards = getVisibleDeckItems(cards, activeIndex, visibleCount, mode);
+
   const [activeCard] = visibleCards;
+
   const { accepted, base, exitCustom } = useDeckPosition(
     activeIndex,
     activeCard,
@@ -112,7 +128,9 @@ export const DeckRoot = ({
     request.advance,
     index !== undefined,
   );
+
   const exhausted = mode === "finite" && visibleCards.length === 0;
+
   const interactions = useDeckInteractions({
     accepted,
     activeCard,
@@ -132,6 +150,7 @@ export const DeckRoot = ({
     onKeyDown,
     velocityThreshold,
   });
+
   const perspectiveVariable = { "--deck-perspective": `${perspective}px` };
   const rootStyle: CSSProperties = { ...style, ...perspectiveVariable };
 
@@ -144,7 +163,13 @@ export const DeckRoot = ({
       style={rootStyle}
     >
       <input
-        {...getDeckControlProps({ activeCard, activeIndex, ariaLabel, ariaLabelledBy, cards })}
+        {...getDeckControlProps({
+          activeCard,
+          activeIndex,
+          ariaLabel,
+          ariaLabelledBy,
+          cards,
+        })}
         className="patternmode-deck__control"
         disabled={disabled}
         onKeyDown={interactions.handleKeyDown}

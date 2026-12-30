@@ -50,6 +50,7 @@ const ApertoContent = ({
   const ctx = useApertoContext();
   // On the render element, where Base UI merges it with the consumer's `ref`.
   const popupRef = useRef<HTMLDivElement | null>(null);
+
   /*
    * Open on the close control rather than the first tabbable element. In a
    * group that was "Previous media", so the first Enter after opening moved to
@@ -61,7 +62,9 @@ const ApertoContent = ({
    */
   const focusCloseControl = (): HTMLElement | true =>
     popupRef.current?.querySelector<HTMLElement>('[data-slot="aperto-close"]') ?? true;
+
   const [isDragging, setIsDragging] = useState(false);
+
   const resolved = resolvePreset(
     "content",
     motionOverride,
@@ -79,7 +82,9 @@ const ApertoContent = ({
   const dismissConfig: DismissibleConfig = isDismissibleConfig(ctx.dismissible)
     ? ctx.dismissible
     : {};
+
   const distanceThreshold = dismissConfig.threshold ?? DEFAULT_DISTANCE_THRESHOLD;
+
   const velocityThreshold = dismissConfig.velocity ?? DEFAULT_VELOCITY_THRESHOLD;
 
   const dragX = useMotionValue(0);
@@ -97,6 +102,7 @@ const ApertoContent = ({
     if (!isDragging) {
       setIsDragging(true);
     }
+
     const r = resistance.get();
     dragX.set(info.offset.x * r);
     dragY.set(info.offset.y * r);
@@ -109,6 +115,7 @@ const ApertoContent = ({
 
     if (speed > velocityThreshold || dist > distanceThreshold) {
       onOpenChange(false);
+
       return;
     }
 
@@ -124,6 +131,7 @@ const ApertoContent = ({
           translate: "-50% -50%",
         }
       : {};
+
   let cursor: MotionStyle["cursor"];
 
   if (isDragging) {

@@ -35,7 +35,9 @@ const isFocusLost = (control: HTMLElement) => {
   if (control.isConnected && !control.matches(":disabled")) {
     return false;
   }
+
   const active = control.ownerDocument.activeElement;
+
   return active === null || active === control || active === control.ownerDocument.body;
 };
 
@@ -48,13 +50,16 @@ const isFocusLost = (control: HTMLElement) => {
  */
 const handOffFocus = (control: HTMLElement) => {
   const root = control.closest<HTMLElement>('[data-slot="scrollframe"]');
+
   if (!root) {
     return;
   }
+
   queueMicrotask(() => {
     if (!(root.isConnected && isFocusLost(control))) {
       return;
     }
+
     const target =
       [...root.querySelectorAll<HTMLElement>('[data-slot="scrollframe-control"]')].find(
         (candidate) =>
@@ -62,6 +67,7 @@ const handOffFocus = (control: HTMLElement) => {
           !candidate.matches(':disabled, [aria-disabled="true"]') &&
           candidate.closest('[data-slot="scrollframe"]') === root,
       ) ?? root.querySelector<HTMLElement>('[data-slot="scrollframe-viewport"]');
+
     target?.focus({ preventScroll: true });
   });
 };
@@ -84,8 +90,10 @@ const ScrollFrameMovementControl = ({
   const resolvedVisibility = visibility ?? controlVisibility;
   const axisState = edgeState[resolvedAxis];
   const movementBlocked = isMovementBlocked(axisState, direction);
+
   const hidden =
     resolvedVisibility === "hidden" || (resolvedVisibility === "auto" && movementBlocked);
+
   const controlDisabled = disabled === true || movementBlocked;
   const label = getControlLabel(props["aria-label"], direction);
   const nodeRef = useRef<HTMLElement | null>(null);
@@ -97,8 +105,10 @@ const ScrollFrameMovementControl = ({
   // attached and enabled.
   const attachRef = (node: HTMLElement | null) => {
     nodeRef.current = node;
+
     return () => {
       nodeRef.current = null;
+
       if (node !== null && node.ownerDocument.activeElement === node) {
         handOffFocus(node);
       }
@@ -110,6 +120,7 @@ const ScrollFrameMovementControl = ({
   const nativelyDisabled = !isRendered && controlDisabled;
   useLayoutEffect(() => {
     const node = nodeRef.current;
+
     if (nativelyDisabled && node && node.ownerDocument.activeElement === node) {
       handOffFocus(node);
     }
@@ -131,6 +142,7 @@ const ScrollFrameMovementControl = ({
       disabled: isRendered ? undefined : controlDisabled,
       onClick: (event: MouseEvent<HTMLButtonElement>) => {
         onClick?.(event);
+
         if (!event.defaultPrevented && !controlDisabled) {
           scrollByStep(direction, resolvedAxis);
         }

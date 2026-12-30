@@ -33,14 +33,18 @@ const getSwipeExit = (direction: AdvanceDirection, release: CardRelease) => {
   const distance = release.width * EXIT_DISTANCE;
   const rate = Math.sqrt(settings.stiffness);
   const launch = Math.min(speed, distance * rate);
+
   const target = sign * Math.max(distance, sign * release.position + launch / rate);
+
   const keyframes: [number, number] = [release.position, target];
   const velocity = sign * launch;
+
   return { keyframes, settings, velocity };
 };
 
 export const getReleasePosition = (direction: AdvanceDirection, release: CardRelease) => {
   const { keyframes, settings, velocity } = getSwipeExit(direction, release);
+
   return spring({ ...settings, keyframes, velocity }).next(release.elapsed).value;
 };
 
@@ -49,9 +53,11 @@ export const cardExitVariants = {
     if (direction === null) {
       return fade;
     }
+
     const sign = direction === "left" ? -1 : 1;
     const swipe = release && getSwipeExit(direction, release);
     const settings = swipe?.settings ?? CARD_EXIT_SLOW_SPRING;
+
     return {
       opacity: 0,
       rotate: sign * EXIT_ROTATION,
@@ -64,7 +70,11 @@ export const cardExitVariants = {
         opacity: { delay: 0.24, duration: 0.16, ease: "linear" },
         velocity: 0,
         // Continue the same spring from the sample already painted on release.
-        x: { ...settings, delay: -(release?.elapsed ?? 0) / 1000, velocity: swipe?.velocity ?? 0 },
+        x: {
+          ...settings,
+          delay: -(release?.elapsed ?? 0) / 1000,
+          velocity: swipe?.velocity ?? 0,
+        },
       },
       x: swipe?.keyframes ?? `${sign * EXIT_DISTANCE * 100}%`,
     };

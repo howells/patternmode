@@ -3,6 +3,7 @@
 import { createStacksheet, Sheet, useSheetPanel } from "@patternmode/stacksheet";
 import { Fragment, useState } from "react";
 import type { ReactNode } from "react";
+
 import "@patternmode/stacksheet/styles.css";
 import "./stacksheet-demo.css";
 
@@ -33,6 +34,7 @@ const Row = ({
 
 const InfoContent = ({ title, body }: { title: string; body: string }) => {
   const { close } = useSheetPanel();
+
   return (
     <div className="sheet-panel-content">
       <h3>{title}</h3>
@@ -48,6 +50,7 @@ const InfoContent = ({ title, body }: { title: string; body: string }) => {
 
 const FormContent = () => {
   const { close } = useSheetPanel();
+
   return (
     <div className="sheet-panel-content">
       <h3>Contact</h3>
@@ -101,8 +104,10 @@ const makeExample = (opts: {
   sheet: { title: string; body: string };
 }): ReactNode => {
   const { StacksheetProvider, useSheet } = createStacksheet(opts.config);
+
   const Node = () => {
     const { open } = useSheet();
+
     return (
       <Row
         description={opts.description}
@@ -113,6 +118,7 @@ const makeExample = (opts: {
       />
     );
   };
+
   return (
     <StacksheetProvider classNames={DEMO_CLASSNAMES}>
       <Node />
@@ -129,6 +135,7 @@ const nested = createStacksheet<{ level: { depth: number } }>({
 const NestedLevel = ({ depth }: { depth: number }) => {
   const { push } = nested.useSheet();
   const { close, back, isNested } = useSheetPanel();
+
   return (
     <div className="sheet-panel-content">
       <h3>Level {depth}</h3>
@@ -152,6 +159,7 @@ const NestedLevel = ({ depth }: { depth: number }) => {
 
 const NestedRow = () => {
   const { open } = nested.useSheet();
+
   return (
     <Row
       description="Push adds layers while keeping the path back."
@@ -171,10 +179,13 @@ const nestedExample = (
 
 // ── Composable layout (Sheet.* parts) ───────────
 
-const composable = createStacksheet({ side: { desktop: "right", mobile: "bottom" } });
+const composable = createStacksheet({
+  side: { desktop: "right", mobile: "bottom" },
+});
 
 const ComposableRow = () => {
   const { open } = composable.useSheet();
+
   return (
     <Row
       description="Build the panel yourself from Sheet Parts."
@@ -198,6 +209,7 @@ const form = createStacksheet({ side: "bottom" });
 
 const FormRow = () => {
   const { open } = form.useSheet();
+
   return (
     <Row
       description="Focus a field on mobile and the sheet clears the keyboard."
@@ -242,6 +254,7 @@ const rows = createStacksheet<{ region: { depth: number; name: string } }>({
 
 const RegionSheet = ({ depth, name }: { depth: number; name: string }) => {
   const { push } = rows.useSheet();
+
   return (
     <>
       <Sheet.Handle />
@@ -257,7 +270,10 @@ const RegionSheet = ({ depth, name }: { depth: number; name: string }) => {
               className="stacksheet-row"
               key={region}
               onClick={() => {
-                push("region", `region-${depth + 1}-${region}`, { depth: depth + 1, name: region });
+                push("region", `region-${depth + 1}-${region}`, {
+                  depth: depth + 1,
+                  name: region,
+                });
               }}
               type="button"
             >
@@ -273,6 +289,7 @@ const RegionSheet = ({ depth, name }: { depth: number; name: string }) => {
 
 const RowsRow = () => {
   const { open } = rows.useSheet();
+
   return (
     <Row
       description="Drag from any row; a tap still opens the next Sheet."
@@ -301,6 +318,7 @@ const fitted = createStacksheet({ side: "bottom" });
 const FiltersContent = () => {
   const { close } = useSheetPanel();
   const [filters, setFilters] = useState(["Region", "Rep"]);
+
   return (
     <>
       <Sheet.Handle />
@@ -342,6 +360,7 @@ const FiltersContent = () => {
 
 const FittedRow = () => {
   const { open } = fitted.useSheet();
+
   return (
     <Row
       description="As tall as its content; a change in height animates."
@@ -369,7 +388,10 @@ const groups: { label: string; items: { id: string; node: ReactNode }[] }[] = [
         node: makeExample({
           description: "Side on desktop, bottom sheet on mobile.",
           name: "Default",
-          sheet: { body: "The default responsive placement.", title: "Default" },
+          sheet: {
+            body: "The default responsive placement.",
+            title: "Default",
+          },
         }),
       },
       {
@@ -413,7 +435,10 @@ const groups: { label: string; items: { id: string; node: ReactNode }[] }[] = [
           config: { dismissible: false },
           description: "No drag, backdrop, or Escape dismissal.",
           name: "Non-dismissible",
-          sheet: { body: "Only the Close button dismisses this one.", title: "Non-dismissible" },
+          sheet: {
+            body: "Only the Close button dismisses this one.",
+            title: "Non-dismissible",
+          },
         }),
       },
       {
@@ -422,7 +447,10 @@ const groups: { label: string; items: { id: string; node: ReactNode }[] }[] = [
           config: { modal: false, side: "bottom" },
           description: "No backdrop, scroll lock, or focus trap.",
           name: "Non-modal",
-          sheet: { body: "The page stays interactive behind this sheet.", title: "Non-modal" },
+          sheet: {
+            body: "The page stays interactive behind this sheet.",
+            title: "Non-modal",
+          },
         }),
       },
       {

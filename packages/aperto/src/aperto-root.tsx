@@ -52,12 +52,12 @@ const ApertoRoot = ({
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : internalOpen;
 
-  // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization -- the library build does not run React Compiler; a stable handler keeps the context value stable.
   const onOpenChange = useCallback(
     (nextOpen: boolean) => {
       if (!isControlled) {
         setInternalOpen(nextOpen);
       }
+
       controlledOnOpenChange?.(nextOpen);
     },
     [isControlled, controlledOnOpenChange],
@@ -65,11 +65,13 @@ const ApertoRoot = ({
 
   // Resolve global preset name
   const globalPresetName: MotionPresetName = isPresetName(motionProp) ? motionProp : "smooth";
+
   const variants: MotionVariants | undefined = isPresetName(motionProp) ? undefined : motionProp;
 
   const presetName: MotionPresetName = shouldReduce ? "reduced" : globalPresetName;
+
   const preset = PRESETS[presetName];
-  // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization -- the library build does not run React Compiler; without useMemo every provider render re-renders all context consumers.
+
   const contextValue = useMemo(
     () => ({
       dismissible,

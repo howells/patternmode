@@ -1,9 +1,10 @@
 import { expect, it } from "vitest";
-import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { page, userEvent } from "vitest/browser";
 
 import { FilterChip } from "./filter-chip";
 import { RuleEditor } from "./rule-editor";
+
 import "../dist/styles.css";
 
 // A native focusout can close the popover before React's bubbling blur runs.

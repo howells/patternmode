@@ -6,6 +6,7 @@ import { PATTERNMODE_EXTENDED_SIZES } from "@patternmode/system";
 import { useState } from "react";
 
 import { VariantCell, VariantsBlock } from "@/components/variant-cells";
+
 import "@patternmode/channel/styles.css";
 import "@patternmode/swatch/styles.css";
 import "./channel-demo.css";
@@ -23,6 +24,7 @@ const channel = (hex: string, offset: number) => Number.parseInt(hex.slice(offse
 const temperatureHex = (value: number) => {
   const [from, to, share] =
     value <= 50 ? [COOL, NEUTRAL, value / 50] : [NEUTRAL, WARM, (value - 50) / 50];
+
   return `#${[1, 3, 5]
     .map((offset) =>
       Math.round(channel(from, offset) + (channel(to, offset) - channel(from, offset)) * share)
@@ -34,6 +36,7 @@ const temperatureHex = (value: number) => {
 };
 
 const contrast = (value: number) => (value < 55 ? "#1d1d1b" : "rgba(255,255,255,0.85)");
+
 /* A bare glass thumb: no core dot. */
 const glass = () => "transparent";
 

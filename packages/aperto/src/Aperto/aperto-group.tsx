@@ -76,7 +76,7 @@ const ApertoMediaNavigationButtons = ({
 };
 
 const useThumbnailMap = () =>
-  // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization -- the map must keep one identity for the life of the group; the library build does not run React Compiler.
+  // Keep the same thumbnail map for the life of the group.
   useMemo(() => new Map<number, HTMLButtonElement>(), []);
 
 const clampMediaIndex = (index: number, length: number): number =>
@@ -202,37 +202,43 @@ const useApertoMediaLifecycle = ({
   // State, not a ref: the Expanded Media mounts a commit after the phase
   // changes, and measuring must re-run when it does.
   const [expandedMediaNode, setExpandedMediaNode] = useState<HTMLDivElement | null>(null);
+
   const thumbnailMap = useThumbnailMap();
 
-  // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization -- Thumbnail ref callbacks depend on this identity; an unstable one makes React 19 detach and re-attach every thumbnail ref on each render, and the library build does not run React Compiler.
+  // A new callback would detach and reattach every thumbnail ref on each render.
   const registerThumbnail = useCallback(
     (thumbIndex: number, node: HTMLButtonElement | null) => {
       if (node !== null) {
         thumbnailMap.set(thumbIndex, node);
+
         return;
       }
+
       thumbnailMap.delete(thumbIndex);
     },
     [thumbnailMap],
   );
 
   const isMeasuringOpeningTarget = phase.name === "opening" && phase.to === undefined;
+
   useLayoutEffect(() => {
     if (!isMeasuringOpeningTarget || expandedMediaNode === null) {
       return;
     }
+
     const rect = rectFromElement(expandedMediaNode);
+
     if (rect !== null) {
       dispatch({ rect, type: "measure-opening-target" });
     }
   }, [dispatch, expandedMediaNode, isMeasuringOpeningTarget]);
 
-  // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization -- feeds the memoized group context value; the library build does not run React Compiler.
   const openAtIndex = useCallback(
     (thumbIndex: number) => {
       // Fly from the media inside the trigger, not the whole card (see rectFromTrigger).
       const from = rectFromTrigger(thumbnailMap.get(thumbIndex) ?? null);
       const item = media[thumbIndex];
+
       const source = from === null || item === undefined ? null : { from, item };
 
       dispatch({ index: thumbIndex, source, type: "open-from-thumbnail" });
@@ -244,6 +250,7 @@ const useApertoMediaLifecycle = ({
   const startClose = () => {
     const from = rectFromElement(expandedMediaNode);
     const to = rectFromTrigger(thumbnailMap.get(index) ?? null);
+
     const transition =
       activeMedia === undefined || from === null || to === null || isDegenerateFlight(from, to)
         ? null
@@ -259,10 +266,17 @@ const useApertoMediaLifecycle = ({
   const finalFocus = (): HTMLElement | null => {
     const openerThumbnail =
       phase.openerIndex === null ? undefined : thumbnailMap.get(phase.openerIndex);
+
     return openerThumbnail ?? thumbnailMap.get(index) ?? null;
   };
 
-  return { finalFocus, openAtIndex, registerThumbnail, setExpandedMediaNode, startClose };
+  return {
+    finalFocus,
+    openAtIndex,
+    registerThumbnail,
+    setExpandedMediaNode,
+    startClose,
+  };
 };
 
 const useApertoGroupController = ({
@@ -275,17 +289,18 @@ const useApertoGroupController = ({
   renderVideo,
 }: Omit<ApertoGroupProps, "children" | "dismissible" | "motion" | "navigationMotion">) => {
   const [state, dispatch] = useReducer(apertoGroupReducer, initialIndex, getInitialGroupState);
+
   const isControlled = controlledIndex !== undefined;
   const rawIndex = isControlled ? controlledIndex : state.internalIndex;
   const index = clampMediaIndex(rawIndex, media.length);
   const activeMedia = media[index];
 
-  // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization -- feeds the memoized group context value; the library build does not run React Compiler.
   const selectIndex = useCallback(
     (nextIndex: number) => {
       if (!isControlled) {
         dispatch({ index: nextIndex, type: "set-index" });
       }
+
       onIndexChange?.(nextIndex);
     },
     [isControlled, onIndexChange],
@@ -307,6 +322,7 @@ const useApertoGroupController = ({
   const handleOpenChange = (nextOpen: boolean) => {
     if (nextOpen) {
       dispatch({ index, type: "open" });
+
       return;
     }
 
@@ -314,22 +330,35 @@ const useApertoGroupController = ({
   };
 
   const { openAtIndex, registerThumbnail } = lifecycle;
-  // oxlint-disable-next-line react-doctor/react-compiler-no-manual-memoization -- the library build does not run React Compiler; consumers should only re-render when the group's inputs change.
+
   const value = useMemo(
-    () => ({ classNames, index, media, openAtIndex, registerThumbnail, renderImage, renderVideo }),
+    () => ({
+      classNames,
+      index,
+      media,
+      openAtIndex,
+      registerThumbnail,
+      renderImage,
+      renderVideo,
+    }),
     [classNames, index, media, openAtIndex, registerThumbnail, renderImage, renderVideo],
   );
+
   const hasNavigation = media.length > 1;
+
   const navigateToIndex = (nextIndex: number, direction: NavigationDirection) => {
     dispatch({ direction, type: "navigate" });
     selectIndex(nextIndex);
   };
+
   const goToPrevious = () => {
     navigateToIndex((index - 1 + media.length) % media.length, -1);
   };
+
   const goToNext = () => {
     navigateToIndex((index + 1) % media.length, 1);
   };
+
   const handleContentKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (
       event.defaultPrevented ||

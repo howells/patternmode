@@ -139,6 +139,7 @@ export const parseIsoDateDay = (value: string): number | null => {
 
   const hour = Number(match.groups.hour);
   const minute = Number(match.groups.minute);
+
   const second = match.groups.second === undefined ? 0 : Number(match.groups.second);
 
   if (hour > 23 || minute > 59 || second > 59) {
@@ -241,24 +242,39 @@ export const readCellValue = (raw: unknown): Cell => {
 };
 
 type TextOperator = z.infer<typeof textOperator>;
+
 type NumberOperator = z.infer<typeof numberOperator>;
+
 type DateOperator = z.infer<typeof dateOperator>;
+
 type BooleanOperator = z.infer<typeof booleanOperator>;
 
 export type TextRule = Extract<FilterRule, { operator: TextOperator }>;
+
 export type NumberRule = Extract<FilterRule, { operator: NumberOperator }>;
+
 export type BetweenRule = Extract<FilterRule, { operator: "between" }>;
+
 export type DateRule = Extract<FilterRule, { operator: DateOperator }>;
+
 export type BetweenDatesRule = Extract<FilterRule, { operator: "between_dates" }>;
+
 export type BooleanRule = Extract<FilterRule, { operator: BooleanOperator }>;
+
 export type OptionRule = Extract<FilterRule, { operator: z.infer<typeof optionOperator> }>;
+
 type PresenceRule = Extract<FilterRule, { operator: z.infer<typeof presenceOperator> }>;
 
 const textOperators: ReadonlySet<FilterOperator> = new Set(textOperator.options);
+
 const numberOperators: ReadonlySet<FilterOperator> = new Set(numberOperator.options);
+
 const dateOperators: ReadonlySet<FilterOperator> = new Set(dateOperator.options);
+
 const booleanOperators: ReadonlySet<FilterOperator> = new Set(booleanOperator.options);
+
 const optionOperators: ReadonlySet<FilterOperator> = new Set(optionOperator.options);
+
 const presenceOperators: ReadonlySet<FilterOperator> = new Set(presenceOperator.options);
 
 export const isTextRule = (rule: FilterRule): rule is TextRule => textOperators.has(rule.operator);
@@ -351,11 +367,17 @@ const operatorTransitions: Record<FilterOperator, (rule: FilterRule) => FilterRu
   after: dateTransition("after"),
   any_of: optionTransition("any_of"),
   before: dateTransition("before"),
-  between: (rule) => ({ operator: "between", value: [firstNumber(rule), null] }),
+  between: (rule) => ({
+    operator: "between",
+    value: [firstNumber(rule), null],
+  }),
   between_dates: (rule) => {
     const start = firstDate(rule);
 
-    return { operator: "between_dates", value: [start === "" ? null : start, null] };
+    return {
+      operator: "between_dates",
+      value: [start === "" ? null : start, null],
+    };
   },
   contains: textTransition("contains"),
   empty: nullTransition("empty"),

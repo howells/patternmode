@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 
 import { CatalogueBento } from "@/components/catalogue-bento";
-import { ALL_TILES } from "@/lib/bento";
 import { ScrollPane } from "@/components/scroll-pane";
 import { SiteFooter } from "@/components/site-footer";
+import { ALL_TILES } from "@/lib/bento";
 import { catalogue } from "@/lib/catalogue";
+
 import "./components.css";
 
 export const metadata: Metadata = {

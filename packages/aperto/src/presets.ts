@@ -1,4 +1,5 @@
 import { durations, easings, springs } from "@howells/motion";
+
 import type { MotionPreset, MotionPresetName, MotionVariants } from "./types";
 
 /**

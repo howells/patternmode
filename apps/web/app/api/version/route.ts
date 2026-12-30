@@ -4,9 +4,11 @@ export const dynamic = "force-static";
 
 const readRevision = (): string => {
   const fromVercel = globalThis.process.env.VERCEL_GIT_COMMIT_SHA;
+
   if (fromVercel !== undefined && fromVercel !== "") {
     return fromVercel;
   }
+
   // Fails the build when there is no git checkout either, rather than
   // shipping a deployment that cannot say what it was built from.
   return execFileSync("git", ["rev-parse", "HEAD"], {

@@ -32,9 +32,11 @@ export const ScrollPane = ({
   ...rest
 }: ScrollPaneProps) => {
   const paneRef = useRef<HTMLElement | null>(null);
+
   const setPane = (node: HTMLElement | null) => {
     paneRef.current = node;
   };
+
   const onPaneScrollRef = useRef(onPaneScroll);
 
   useEffect(() => {
@@ -43,34 +45,43 @@ export const ScrollPane = ({
 
   useEffect(() => {
     const pane = paneRef.current;
+
     if (pane === null) {
       throw new Error(`ScrollPane "${memoryKey}" mounted without its element`);
     }
 
     let settleFrame = 0;
     const restored = readRestorableScroll(memoryKey);
+
     if (restored !== null) {
       // The router scrolls to the URL's hash after mount; put the reader's
       // own position back once it has, for a few frames.
       const restore = () => {
         pane.scrollTo({ behavior: "instant", top: restored });
       };
+
       restore();
       let frames = 0;
+
       const settle = () => {
         if (Math.abs(pane.scrollTop - restored) > 1) {
           restore();
         }
+
         frames += 1;
+
         if (frames < SETTLE_FRAMES) {
           settleFrame = requestAnimationFrame(settle);
         }
       };
+
       settleFrame = requestAnimationFrame(settle);
     }
+
     onPaneScrollRef.current?.(pane);
 
     let frame = 0;
+
     const onScroll = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
@@ -80,6 +91,7 @@ export const ScrollPane = ({
     };
 
     pane.addEventListener("scroll", onScroll, { passive: true });
+
     return () => {
       cancelAnimationFrame(frame);
       cancelAnimationFrame(settleFrame);
@@ -94,6 +106,7 @@ export const ScrollPane = ({
       </main>
     );
   }
+
   if (as === "section") {
     return (
       <section ref={setPane} {...rest}>
@@ -101,6 +114,7 @@ export const ScrollPane = ({
       </section>
     );
   }
+
   return (
     <div ref={setPane} {...rest}>
       {children}

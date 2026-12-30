@@ -43,4 +43,5 @@ export interface DragTarget {
 }
 
 export type DragAxis = "x" | "y";
+
 export type DragSign = 1 | -1;
