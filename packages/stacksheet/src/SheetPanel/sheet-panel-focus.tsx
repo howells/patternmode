@@ -85,9 +85,8 @@ const useLayeredModalFocused = (
   active: boolean,
   panelRef: RefObject<HTMLElement | null>,
   trapRef: RefObject<TrapInstance | null>,
+  beneath: WeakSet<Element>,
 ): boolean => {
-  const beneath = useMemo(() => findLayersBeneath(), []);
-
   const subscribe = useCallback(
     (onStoreChange: () => void) =>
       subscribeToFocusTarget(() => {
@@ -115,12 +114,22 @@ const useLayeredModalFocused = (
  * had focus when a Push covered it (the row that opened the next Sheet), so
  * a Pop puts focus back where the user left it; otherwise the Panel itself,
  * so screen readers announce the dialog.
+ *
+ * The trap asks a moment after it starts or resumes, and pausing it doesn't
+ * call that off. A layer that has taken focus since, such as a dialog opened
+ * from a menu, keeps it.
  */
 const getInitialFocus = (
   fallbackRef: RefObject<HTMLElement | null>,
   restoreRef: RefObject<HTMLElement | null> | undefined,
+  beneath: WeakSet<Element>,
 ): HTMLElement | undefined => {
   const panel = fallbackRef.current;
+
+  if (document.activeElement instanceof HTMLElement && isLayeredModalFocused(panel, beneath)) {
+    return document.activeElement;
+  }
+
   const restore = restoreRef?.current;
 
   if (panel !== null && restore?.isConnected === true && panel.contains(restore)) {
@@ -145,7 +154,8 @@ export const ModalFocusTrap = ({
   children: ReactNode;
 }): ReactNode => {
   const trapRef = useRef<TrapInstance>(null);
-  const paused = useLayeredModalFocused(enabled && active, fallbackRef, trapRef);
+  const beneath = useMemo(() => findLayersBeneath(), []);
+  const paused = useLayeredModalFocused(enabled && active, fallbackRef, trapRef, beneath);
 
   if (!enabled) {
     return children;
@@ -164,7 +174,7 @@ export const ModalFocusTrap = ({
 
           return document.body;
         },
-        initialFocus: () => getInitialFocus(fallbackRef, restoreRef),
+        initialFocus: () => getInitialFocus(fallbackRef, restoreRef, beneath),
         // A covered Panel's trap deactivates on every Push. Returning focus
         // then would throw it out to the page for a frame; the renderer
         // restores focus to the opener when the whole stack closes instead.

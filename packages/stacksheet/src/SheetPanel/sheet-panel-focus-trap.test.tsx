@@ -102,6 +102,40 @@ describe("ModalFocusTrap with the real focus trap", () => {
     expect(opener).toHaveFocus();
   });
 
+  it("leaves focus with a dialog opened while the trap is resuming", async () => {
+    const panelRef = createRef<HTMLDivElement>();
+    render(
+      <>
+        <ModalFocusTrap active enabled fallbackRef={panelRef}>
+          <div data-testid="panel" ref={panelRef} tabIndex={-1}>
+            <button type="button">Actions</button>
+          </div>
+        </ModalFocusTrap>
+        <div data-stacksheet-layer-exempt="">
+          <button type="button">Rename</button>
+          <input aria-label="Name" />
+        </div>
+      </>,
+    );
+    await paint();
+    act(() => {
+      screen.getByRole("button", { name: "Rename" }).focus();
+    });
+    // The menu closes and the trap resumes, which focuses the Panel a moment later.
+    act(() => {
+      screen.getByRole("button", { name: "Actions" }).focus();
+    });
+    const field = screen.getByLabelText("Name");
+    // jsdom has no layout, and the trap passes over anything without a box.
+    Object.defineProperty(field, "getClientRects", { value: () => [{}] });
+    act(() => {
+      field.focus();
+    });
+    await paint();
+
+    expect(field).toHaveFocus();
+  });
+
   it("takes focus from the trapped dialog it was opened from", async () => {
     const panelRef = createRef<HTMLDivElement>();
 
