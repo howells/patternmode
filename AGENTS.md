@@ -11,6 +11,7 @@ pnpm test
 pnpm e2e         # browser tests in packages that have them
 ```
 
+- Git deploys are off. Deploy the site from the root: `vercel pull --environment=production`, `heavy vercel build --prod`, `vercel deploy --prebuilt --prod`.
 - Releases: add a changeset, `pnpm version-packages`, then tag `release-*` or run the Publish workflow; it publishes via `scripts/release.mjs`.
 - Don't overwrite other people's uncommitted work.
 
