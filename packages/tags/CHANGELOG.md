@@ -1,5 +1,11 @@
 # @patternmode/tags
 
+## 3.2.0
+
+### Minor Changes
+
+- 8ec6df6: Pass `wrap` to TagSelector or TagSelector.Trigger to show selected tags on multiple rows. Use `portalContainer` on TagSelector or TagSelector.Content to keep the popup inside a modal dialog. The selector has larger remove targets, keeps focus in search after selection and skips disabled options during keyboard navigation.
+
 ## 3.1.1
 
 ### Patch Changes

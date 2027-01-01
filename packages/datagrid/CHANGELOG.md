@@ -1,5 +1,12 @@
 # @patternmode/datagrid
 
+## 0.1.4
+
+### Patch Changes
+
+- Updated dependencies [4afb781]
+  - @patternmode/filters@0.1.3
+
 ## 0.1.3
 
 ### Patch Changes

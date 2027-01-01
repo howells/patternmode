@@ -5,6 +5,7 @@
   "changelog": "@changesets/cli/changelog",
   "commit": false,
   "fixed": [],
+  "format": false,
   "ignore": ["@howells/patternmode-web", "@patternmode/theme"],
   "linked": [],
   "privatePackages": {

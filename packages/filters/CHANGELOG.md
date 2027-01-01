@@ -1,5 +1,11 @@
 # @patternmode/filters
 
+## 0.1.3
+
+### Patch Changes
+
+- 4afb781: Wait for the input method to finish composing text before applying a filter rule. Pressing Enter to choose a character no longer applies the unfinished text.
+
 ## 0.1.2
 
 ### Patch Changes

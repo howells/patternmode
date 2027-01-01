@@ -1,6 +1,6 @@
 {
   "name": "@patternmode/filters",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": false,
   "description": "Composable filter toolbar, search field, sentence filter chips, option pickers, and typed rule editors for React.",
   "keywords": [

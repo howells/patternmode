@@ -1,6 +1,6 @@
 {
   "name": "@patternmode/datagrid",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": false,
   "description": "Kitchen-sink React data grid built on TanStack Table and Patternmode Filters: typed filter rules, multi-sort, pinning, column reorder, foldable sections, paging, and URL state.",
   "keywords": [

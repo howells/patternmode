@@ -1,5 +1,11 @@
 # @patternmode/parquet
 
+## 0.3.1
+
+### Patch Changes
+
+- d20542a: A change of leading colour now fades between colours instead of switching at once.
+
 ## 0.3.0
 
 ### Minor Changes

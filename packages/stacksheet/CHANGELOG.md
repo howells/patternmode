@@ -1,5 +1,15 @@
 # @patternmode/stacksheet
 
+## 4.2.0
+
+### Minor Changes
+
+- 050c4ab: Pass `onDismiss` to `StacksheetProvider` to decide what happens when someone dismisses a Sheet with Escape, the backdrop, a swipe or its Close, Back and handle controls. The Sheet stays open until you close it, so an app can ask about unsaved changes first.
+
+### Patch Changes
+
+- 050c4ab: A dialog, menu or other popup opened from a Sheet keeps keyboard focus. The Sheet used to take it back before stepping aside.
+
 ## 4.1.2
 
 ### Patch Changes
