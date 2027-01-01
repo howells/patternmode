@@ -25,7 +25,7 @@
 
   .patternmode-parquet__tile {
     @apply absolute flex items-end overflow-hidden;
-    @apply transition-[left,top,width,height,opacity] duration-[600ms] ease-[cubic-bezier(0.22,1,0.36,1)];
+    @apply transition-[left,top,width,height,opacity,background-color] duration-[600ms] ease-[cubic-bezier(0.22,1,0.36,1)];
   }
 
   .patternmode-parquet[data-static] .patternmode-parquet__tile {

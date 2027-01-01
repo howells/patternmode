@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import "./globals.css";
 import "./shell.css";
 
+import { PageTransition } from "@/components/page-transition";
 import { SiteHeader } from "@/components/site-header";
 import { SITE_URL } from "@/lib/site";
 
@@ -41,7 +42,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             Skip to content
           </a>
           <SiteHeader />
-          <div className="site-main">{children}</div>
+          <PageTransition>{children}</PageTransition>
         </ThemeProvider>
       </body>
     </html>
