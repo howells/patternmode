@@ -1,5 +1,11 @@
 # @patternmode/stacksheet
 
+## 4.2.1
+
+### Patch Changes
+
+- ca1573c: A dialog opened from a menu inside a Sheet keeps keyboard focus when the menu closes.
+
 ## 4.2.0
 
 ### Minor Changes
