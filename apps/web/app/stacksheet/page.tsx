@@ -21,7 +21,7 @@ const stacksheetApi: ApiSection[] = [
       },
       {
         description:
-          "Wraps the app and renders the stack portal. Pass registered sheets and optional class overrides.",
+          "Wraps the app and renders the stack portal. Pass registered sheets and optional class overrides. Pass onDismiss to ask before a sheet closes.",
         name: "StacksheetProvider",
         type: "Component",
       },

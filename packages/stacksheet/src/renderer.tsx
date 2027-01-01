@@ -17,6 +17,7 @@ import type { StackMotion } from "./stack-motion";
 import type { SheetStoreBundle } from "./store";
 import { isComponent } from "./Store/store-args";
 import type {
+  CloseReason,
   ContentMap,
   ResolvedConfig,
   SheetActions,
@@ -155,6 +156,8 @@ type SheetRendererProps<TMap extends object> = StacksheetLayoutProps & {
   container: HTMLElement | undefined;
   /** The stack's dismissal controls, which record why the stack closed */
   dismissal: Pick<SheetStoreBundle<TMap>, "close" | "getCloseReason" | "getOpenerElement" | "pop">;
+  /** Takes over every dismissal made from the stack's own surfaces */
+  onDismiss?: (reason: CloseReason) => void;
   sheets?: ContentMap<TMap>;
   /** Motion shared by this Sheet Stack's Panels and overlay */
   stackMotion: StackMotion;
@@ -305,30 +308,45 @@ const useDismissalEffects = ({
 
 /**
  * The stack's dismissals, each naming its reason. The store's own `close` and
- * `pop` are the programmatic ones.
+ * `pop` are the programmatic ones. With `onDismiss` they only report it.
  */
 const useDismissals = <TMap extends object>(
   store: SheetStore<TMap>,
   { close, pop }: Pick<SheetStoreBundle<TMap>, "close" | "pop">,
-) =>
+  onDismiss: ((reason: CloseReason) => void) | undefined,
+) => {
+  const latestOnDismiss = useRef(onDismiss);
+  useLayoutEffect(() => {
+    latestOnDismiss.current = onDismiss;
+  }, [onDismiss]);
+
   // Keep the Escape and CloseWatcher listeners attached across renders.
-  useMemo(() => {
+  return useMemo(() => {
     const actions = store.getState();
 
+    const dismiss = (reason: CloseReason, act: (reason: CloseReason) => void) => {
+      (latestOnDismiss.current ?? act)(reason);
+    };
+
     return {
-      close: actions.close,
-      closeFromBackdrop: () => {
-        close("backdrop");
+      close: () => {
+        dismiss("programmatic", actions.close);
       },
-      pop: actions.pop,
+      closeFromBackdrop: () => {
+        dismiss("backdrop", close);
+      },
+      pop: () => {
+        dismiss("programmatic", actions.pop);
+      },
       popFromEscape: () => {
-        pop("escape");
+        dismiss("escape", pop);
       },
       popFromSwipe: () => {
-        pop("swipe");
+        dismiss("swipe", pop);
       },
     };
   }, [store, close, pop]);
+};
 
 /**
  * Root renderer component — manages the backdrop, scroll lock, snap points,
@@ -345,6 +363,7 @@ export const SheetRenderer = <TMap extends object>({
   container,
   dismissal,
   layout,
+  onDismiss,
   renderHeader,
   stackMotion,
 }: SheetRendererProps<TMap>) => {
@@ -366,6 +385,7 @@ export const SheetRenderer = <TMap extends object>({
   const { close, closeFromBackdrop, pop, popFromEscape, popFromSwipe } = useDismissals(
     store,
     dismissal,
+    onDismiss,
   );
 
   const { panelWrapperRef, keyboardInset } = usePanelKeyboardInset(config, isOpen, side, contained);

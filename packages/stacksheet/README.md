@@ -173,6 +173,24 @@ push(EditForm, { id }, { dismissible: false, width: 560 });
 
 `dismissible` decides whether Escape, a backdrop click or a drag can dismiss the Sheet. It defaults to the stack's `dismissible`. The top Sheet decides: while a non-dismissible Sheet is on top, Escape and the backdrop do nothing, the backdrop cursor is not a pointer and the Sheet cannot be dragged away. Push a dismissible Sheet over it and the stack can be dismissed again. `close()`, `pop()` and `remove()` always work, so your own buttons can still close the Sheet. `swap` keeps the top Sheet's `width` and `dismissible` unless you pass new ones.
 
+## Asking before a Sheet closes
+
+Pass `onDismiss` to decide what a dismissal does. Stacksheet calls it with the reason instead of closing anything when someone presses Escape, clicks the backdrop, swipes the Sheet away or uses its Close, Back or handle. The Sheet stays open until you close it, and a swiped Sheet settles back into place:
+
+```tsx
+<StacksheetProvider
+  onDismiss={() => {
+    if (hasUnsavedChanges) {
+      setConfirming(true);
+    } else {
+      store.getState().close();
+    }
+  }}
+>
+```
+
+`close()`, `pop()` and `remove()` from `useSheet()` and the `store` still act at once. To ignore dismissals altogether, use `dismissible: false`.
+
 ## Rendering inside an element
 
 By default the stack renders into `document.body` and covers the page. Pass `container` to render it inside an element instead, such as a demo card, a pane or a preview frame:

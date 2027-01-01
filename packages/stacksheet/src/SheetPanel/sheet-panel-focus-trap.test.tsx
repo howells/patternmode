@@ -63,6 +63,45 @@ describe("ModalFocusTrap with the real focus trap", () => {
     expect(nested).toHaveFocus();
   });
 
+  it("lets a dialog opened outside the Panel take and keep focus", async () => {
+    const panelRef = createRef<HTMLDivElement>();
+    render(
+      <>
+        <ModalFocusTrap active enabled fallbackRef={panelRef}>
+          <div data-testid="panel" ref={panelRef} tabIndex={-1}>
+            <button type="button">Rename</button>
+          </div>
+        </ModalFocusTrap>
+        <dialog data-open="" open>
+          <input aria-label="Name" />
+        </dialog>
+      </>,
+    );
+    await paint();
+    const field = screen.getByLabelText("Name");
+    await act(async () => {
+      field.focus();
+      await sleep(0);
+    });
+
+    expect(field).toHaveFocus();
+
+    await paint();
+
+    expect(field).toHaveFocus();
+
+    // Back in the Sheet, the trap holds again.
+    const opener = screen.getByRole("button", { name: "Rename" });
+    await act(async () => {
+      opener.focus();
+      await sleep(0);
+    });
+    await paint();
+
+    expect(field).not.toHaveFocus();
+    expect(opener).toHaveFocus();
+  });
+
   it("takes focus from the trapped dialog it was opened from", async () => {
     const panelRef = createRef<HTMLDivElement>();
 

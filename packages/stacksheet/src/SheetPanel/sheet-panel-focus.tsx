@@ -1,6 +1,9 @@
 import { FocusTrap } from "focus-trap-react";
 import type { ReactNode, RefObject } from "react";
-import { useSyncExternalStore } from "react";
+import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
+
+// Generic opt-out attribute for custom floating layers stacked above a sheet.
+const EXEMPT_LAYER_SELECTOR = "[data-stacksheet-layer-exempt]";
 
 // Selectors matched against the focused element to detect when a layer stacked
 // on top of the sheet (a nested dialog/popover) has focus, so the sheet's own
@@ -10,8 +13,6 @@ const LAYERED_MODAL_SELECTORS = [
   '[role="dialog"][data-open]',
   '[role="alertdialog"][data-open]',
   "[data-base-ui-focus-guard]",
-  // Generic opt-out attribute for custom floating layers stacked above a sheet.
-  "[data-stacksheet-layer-exempt]",
   // Third-party Radix content nested inside a sheet still emits these.
   '[role="dialog"][data-state="open"]',
   '[role="alertdialog"][data-state="open"]',
@@ -23,24 +24,39 @@ const noopSubscribe = () => () => {
   // Inactive panels do not subscribe to global focus events.
 };
 
+/** focus-trap-react keeps its trap on the instance, but leaves it out of its types. */
+type TrapInstance = FocusTrap & { focusTrap?: { pause: () => void } | null };
+
+/**
+ * Listens on the window, ahead of the trap's own document listener, which
+ * takes focus back from anything outside the Panel and stops the event there.
+ */
 const subscribeToFocusTarget = (onStoreChange: () => void): (() => void) => {
   const onFocusOut = () => {
     // Re-evaluate after the browser updates `document.activeElement` (e.g. when a popup unmounts).
     queueMicrotask(onStoreChange);
   };
 
-  document.addEventListener("focusin", onStoreChange, true);
-  document.addEventListener("focusout", onFocusOut, true);
+  window.addEventListener("focusin", onStoreChange, true);
+  window.addEventListener("focusout", onFocusOut, true);
 
   return () => {
-    document.removeEventListener("focusin", onStoreChange, true);
-    document.removeEventListener("focusout", onFocusOut, true);
+    window.removeEventListener("focusin", onStoreChange, true);
+    window.removeEventListener("focusout", onFocusOut, true);
   };
 };
 
 const getServerLayeredModalFocused = (): boolean => false;
 
-const isLayeredModalFocused = (panel: HTMLElement | null): boolean => {
+/** The layers open when a Sheet mounts. They are beneath it, so it keeps focus from them. */
+const findLayersBeneath = (): WeakSet<Element> =>
+  new WeakSet(
+    typeof document === "undefined"
+      ? []
+      : document.querySelectorAll(`${LAYERED_MODAL_SELECTORS}, [data-open]`),
+  );
+
+const isLayeredModalFocused = (panel: HTMLElement | null, beneath: WeakSet<Element>): boolean => {
   if (typeof document === "undefined") {
     return false;
   }
@@ -51,22 +67,43 @@ const isLayeredModalFocused = (panel: HTMLElement | null): boolean => {
     return false;
   }
 
-  if (target.closest(LAYERED_MODAL_SELECTORS) !== null) {
+  if (target.closest(EXEMPT_LAYER_SELECTOR) !== null) {
     return true;
   }
 
-  // A Base UI or Radix floating layer rendered outside this panel (such as a
-  // Popover whose Popup strips `role="dialog"` to host a combobox/listbox).
-  return panel !== null && !panel.contains(target) && target.closest("[data-open]") !== null;
+  // Failing a known layer, a Base UI or Radix floating layer rendered outside
+  // this panel (such as a Popover whose Popup strips `role="dialog"` to host a
+  // combobox/listbox).
+  const layer =
+    target.closest(LAYERED_MODAL_SELECTORS) ??
+    (panel !== null && !panel.contains(target) ? target.closest("[data-open]") : null);
+
+  return layer !== null && !beneath.has(layer);
 };
 
 const useLayeredModalFocused = (
   active: boolean,
   panelRef: RefObject<HTMLElement | null>,
+  trapRef: RefObject<TrapInstance | null>,
 ): boolean => {
+  const beneath = useMemo(() => findLayersBeneath(), []);
+
+  const subscribe = useCallback(
+    (onStoreChange: () => void) =>
+      subscribeToFocusTarget(() => {
+        // `paused` reaches the trap a render later, after it has taken focus back.
+        if (isLayeredModalFocused(panelRef.current, beneath)) {
+          trapRef.current?.focusTrap?.pause();
+        }
+
+        onStoreChange();
+      }),
+    [beneath, panelRef, trapRef],
+  );
+
   const layered = useSyncExternalStore(
-    active ? subscribeToFocusTarget : noopSubscribe,
-    () => (active ? isLayeredModalFocused(panelRef.current) : false),
+    active ? subscribe : noopSubscribe,
+    () => (active ? isLayeredModalFocused(panelRef.current, beneath) : false),
     getServerLayeredModalFocused,
   );
 
@@ -107,7 +144,8 @@ export const ModalFocusTrap = ({
   restoreRef?: RefObject<HTMLElement | null>;
   children: ReactNode;
 }): ReactNode => {
-  const paused = useLayeredModalFocused(enabled && active, fallbackRef);
+  const trapRef = useRef<TrapInstance>(null);
+  const paused = useLayeredModalFocused(enabled && active, fallbackRef, trapRef);
 
   if (!enabled) {
     return children;
@@ -133,6 +171,7 @@ export const ModalFocusTrap = ({
         returnFocusOnDeactivate: false,
       }}
       paused={paused}
+      ref={trapRef}
     >
       {children}
     </FocusTrap>

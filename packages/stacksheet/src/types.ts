@@ -392,6 +392,14 @@ export type StacksheetProviderProps<TMap extends object> = StacksheetLayoutProps
    * `document.body`.
    */
   container?: HTMLElement | null;
+  /**
+   * Called instead of closing anything when someone dismisses the top Sheet:
+   * Escape, a backdrop click, a swipe, or the Close, Back and handle controls
+   * (reason `programmatic`). The Sheet stays open until you close it, so you
+   * can ask about unsaved changes first or let a route decide. `useSheet()`
+   * and the `store` still act at once.
+   */
+  onDismiss?: (reason: CloseReason) => void;
   /** Map of sheet type keys to content components (optional — only needed for type registry pattern) */
   sheets?: ContentMap<TMap>;
 };
