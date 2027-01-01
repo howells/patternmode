@@ -25,6 +25,7 @@ export const TagsDemo = () => {
         options={tagOptions}
         placeholder="Select tags"
         value={tags}
+        wrap
       />
     </div>
   );

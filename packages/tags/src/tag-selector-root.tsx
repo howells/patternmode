@@ -207,10 +207,16 @@ const useTagSelectorRootState = (props: TagSelectorRootProps) => {
   const latestValueRef = useLatestRef(value);
 
   /** The options the list actually rendered, so custom `TagSelector.List` children navigate correctly. */
-  const getRenderedOptions = (): HTMLElement[] => {
+  const getEnabledOptions = (): HTMLElement[] => {
     const list = document.querySelector(`#${CSS.escape(listboxId)}`);
 
-    return list === null ? [] : [...list.querySelectorAll<HTMLElement>('[role="option"]')];
+    return list === null
+      ? []
+      : [
+          ...list.querySelectorAll<HTMLElement>(
+            '[role="option"]:not(:disabled, [aria-disabled="true"])',
+          ),
+        ];
   };
 
   const commitValue = (nextValue: TagItem[]) => {
@@ -240,7 +246,7 @@ const useTagSelectorRootState = (props: TagSelectorRootProps) => {
   };
 
   const moveActiveOption = (direction: "next" | "previous") => {
-    const renderedIds = getRenderedOptions().map((element) => element.id);
+    const renderedIds = getEnabledOptions().map((element) => element.id);
 
     const currentIndex = activeOptionId === null ? -1 : renderedIds.indexOf(activeOptionId);
 
@@ -254,7 +260,7 @@ const useTagSelectorRootState = (props: TagSelectorRootProps) => {
 
   /** Activates the highlighted option through its own click handler; false when none is rendered. */
   const selectActiveOption = (): boolean => {
-    const active = getRenderedOptions().find((element) => element.id === activeOptionId);
+    const active = getEnabledOptions().find((element) => element.id === activeOptionId);
 
     if (active === undefined) {
       return false;
@@ -330,6 +336,10 @@ const useTagSelectorRootState = (props: TagSelectorRootProps) => {
     commitValue(
       isSelected ? current.filter((item) => item.id !== option.item.id) : [...current, option.item],
     );
+
+    if (query !== "") {
+      updateQuery("");
+    }
   };
 
   const contextValue: TagSelectorContextValue = {

@@ -239,7 +239,7 @@ const checkTags = async (page: Page) => {
     name: "Project tags Accessible Keyboard first",
   });
 
-  const field = trigger.locator("[data-slot=scrollframe-viewport]");
+  const field = trigger.locator("[data-wrap]");
   assert.ok(await field.evaluate((el) => el.scrollWidth <= el.clientWidth), "Tag clipped");
 
   const label = "A long custom label that exceeds the space available on a phone";
@@ -266,12 +266,15 @@ const checkTags = async (page: Page) => {
   await create.tap();
   await page.keyboard.press("Escape");
   const demo = page.locator(".tags-demo");
-  const selected = demo.locator("[data-slot=scrollframe-viewport]");
+  const selected = demo.locator("[data-wrap]");
   assert.ok(
     await selected.evaluate((el) => el.scrollWidth <= el.clientWidth),
     "Remove button clipped after creating a long tag",
   );
-  await demo.getByTitle(`Remove ${label}`).tap();
+  const remove = demo.getByTitle(`Remove ${label}`);
+  const bounds = await remove.boundingBox();
+  assert.ok(bounds && bounds.width >= 44 && bounds.height >= 44, "Small touch target");
+  await remove.tap();
   await trigger.waitFor();
 };
 

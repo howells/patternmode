@@ -156,10 +156,29 @@ const SelectedTagChip = ({
   );
 };
 
+const TagSelection = ({ children, wrap }: { children: ReactNode; wrap: boolean }) =>
+  wrap ? (
+    <span className="patternmode-tag-selector__scroll-content" data-wrap="true">
+      {children}
+    </span>
+  ) : (
+    <ScrollFrame
+      axes="horizontal"
+      className="patternmode-tag-selector__scroll"
+      contentClassName="patternmode-tag-selector__scroll-content"
+      controls={false}
+      fades="end"
+      scrollbars="hidden"
+    >
+      {children}
+    </ScrollFrame>
+  );
+
 const TagSelectorTrigger = ({
   className,
   placeholder,
   ref,
+  wrap = false,
   ...triggerProps
 }: TagSelectorTriggerProps) => {
   const context = useTagSelectorContext();
@@ -187,14 +206,7 @@ const TagSelectorTrigger = ({
         />
       }
     >
-      <ScrollFrame
-        axes="horizontal"
-        className="patternmode-tag-selector__scroll"
-        contentClassName="patternmode-tag-selector__scroll-content"
-        controls={false}
-        fades="end"
-        scrollbars="hidden"
-      >
+      <TagSelection wrap={wrap}>
         {context.value.length > 0 ? (
           context.value.map((item, index) => {
             const removeProps: HTMLAttributes<HTMLSpanElement> = {
@@ -236,7 +248,7 @@ const TagSelectorTrigger = ({
         ) : (
           <span className="patternmode-tag-selector__placeholder">{emptyLabel}</span>
         )}
-      </ScrollFrame>
+      </TagSelection>
       <span aria-hidden="true" className="patternmode-tag-selector__chevron">
         <svg fill="none" viewBox="0 0 16 16">
           <path d="M4.5 6.25 8 9.75l3.5-3.5" />
@@ -249,12 +261,18 @@ const TagSelectorTrigger = ({
 const TagSelectorContent = ({
   align = "start",
   className,
+  portalContainer,
   ref,
   sideOffset = 6,
   ...contentProps
 }: TagSelectorContentProps) => (
-  <Popover.Portal>
-    <Popover.Positioner align={align} positionMethod="fixed" sideOffset={sideOffset}>
+  <Popover.Portal container={portalContainer}>
+    <Popover.Positioner
+      align={align}
+      className="patternmode-tag-selector__positioner"
+      positionMethod="fixed"
+      sideOffset={sideOffset}
+    >
       <Popover.Popup
         {...contentProps}
         className={joinClassNames("patternmode-tag-selector__content", className)}
@@ -440,6 +458,11 @@ const TagSelectorCommandOption = ({ option }: { option: CommandOption }) => {
       // rejection is meant to surface as unhandled.
       void context.selectCommandOption(option);
     },
+    // Keep focus on the combobox for the next keystroke. Pointer-down
+    // cancellation would also prevent touch scrolling of the list.
+    onMouseDown: (event: MouseEvent<HTMLButtonElement>) => {
+      event.preventDefault();
+    },
     role: "option",
     tabIndex: -1,
   };
@@ -466,7 +489,7 @@ const TagSelectorCommandOption = ({ option }: { option: CommandOption }) => {
         active={active}
         disabled={disabled}
         item={optionItem}
-        optionProps={optionProps}
+        optionProps={{ ...optionProps, type: "button" }}
         renderOption={context.renderOption}
         selected={selected}
       />
@@ -532,6 +555,8 @@ const TagSelectorList = ({ children, className, ref, ...listProps }: TagSelector
 
   return (
     <div
+      aria-label={context.ariaLabel ?? "Tags"}
+      aria-multiselectable="true"
       {...listProps}
       className={joinClassNames("patternmode-tag-selector__list", className)}
       data-slot="tag-selector-list"
@@ -551,8 +576,10 @@ const TagSelectorBase = (props: TagSelectorProps): ReactElement => {
     contentClassName,
     emptyMessage = "No tags found.",
     placeholder = "Select tags",
+    portalContainer,
     searchPlaceholder,
     triggerClassName,
+    wrap = false,
     ...rootProps
   } = props;
 
@@ -560,8 +587,8 @@ const TagSelectorBase = (props: TagSelectorProps): ReactElement => {
     <TagSelectorRoot {...rootProps} emptyMessage={emptyMessage} placeholder={placeholder}>
       {children ?? (
         <>
-          <TagSelectorTrigger className={triggerClassName} placeholder={placeholder} />
-          <TagSelectorContent className={contentClassName}>
+          <TagSelectorTrigger className={triggerClassName} placeholder={placeholder} wrap={wrap} />
+          <TagSelectorContent className={contentClassName} portalContainer={portalContainer}>
             <TagSelectorSearch placeholder={searchPlaceholder} />
             <TagSelectorList />
           </TagSelectorContent>

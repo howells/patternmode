@@ -1,3 +1,4 @@
+import type { Popover } from "@base-ui/react/popover";
 import type { useRender } from "@base-ui/react/use-render";
 import type {
   ButtonHTMLAttributes,
@@ -139,13 +140,17 @@ export interface TagSelectorProps<
   TItem extends TagItem = TagItem,
 > extends TagSelectorRootProps<TItem> {
   contentClassName?: string;
+  portalContainer?: TagSelectorContentProps["portalContainer"];
   searchPlaceholder?: string;
   triggerClassName?: string;
+  wrap?: boolean;
 }
 
 export interface TagSelectorTriggerProps extends ComponentPropsWithRef<"button"> {
   /** Placeholder shown when no tags are selected. */
   placeholder?: string;
+  /** Wrap selected tags onto new rows. The default is a horizontally scrolling row. */
+  wrap?: boolean;
 }
 
 export interface TagSelectorContentProps extends ComponentPropsWithRef<"div"> {
@@ -155,6 +160,8 @@ export interface TagSelectorContentProps extends ComponentPropsWithRef<"div"> {
    * Default `"start"`.
    */
   align?: "center" | "end" | "start";
+  /** Mount the popup inside this element or ref, for example a modal dialog. */
+  portalContainer?: Popover.Portal.Props["container"];
   /**
    * Popover offset from the trigger in pixels.
    *

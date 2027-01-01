@@ -261,6 +261,68 @@ describe(TagSelector, () => {
     expect(trigger).toHaveTextContent(/^Accessible Command menu$/u);
   });
 
+  it("wraps selections without a scroll viewport and mounts the picker inside its host", async () => {
+    const user = userEvent.setup();
+    const host = document.createElement("div");
+    document.body.append(host);
+
+    render(
+      <TagSelector
+        aria-label="Expertise"
+        onChange={() => {}}
+        options={options}
+        portalContainer={host}
+        value={[getOption(0), getOption(1)]}
+        wrap
+      />,
+      { container: host },
+    );
+
+    const trigger = screen.getByRole("button", { name: "Expertise Accessible Command menu" });
+
+    expect(trigger.querySelector("[data-wrap]")).toHaveTextContent("Accessible Command menu");
+    expect(trigger.querySelector('[data-slot="scrollframe"]')).toBeNull();
+
+    await user.click(trigger);
+
+    expect(within(host).getByRole("combobox")).toHaveFocus();
+    expect(within(host).getByRole("listbox", { name: "Expertise" })).toHaveAttribute(
+      "aria-multiselectable",
+      "true",
+    );
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(trigger).toHaveFocus();
+    });
+  });
+
+  it("keeps search ready after a click and skips disabled options when navigating", async () => {
+    const user = userEvent.setup();
+    render(<ControlledTagSelector options={[getOption(0), getOption(5), getOption(1)]} />);
+    const trigger = screen.getByRole("button", { name: /^Project tags/u });
+    await user.click(trigger);
+
+    const search = screen.getByRole("combobox");
+    await user.type(search, "Acc");
+    await user.click(screen.getByRole("option", { name: "Accessible" }));
+
+    expect(search).toHaveFocus();
+    expect(search).toHaveValue("");
+
+    await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
+
+    expect(trigger).toHaveTextContent("Accessible Command menu");
+
+    await user.keyboard("{ArrowUp}{Enter}");
+
+    expect(trigger).toHaveTextContent(/^Command menu$/u);
+
+    await user.keyboard("{Backspace}");
+
+    expect(trigger).toHaveTextContent("Select tags");
+  });
+
   it("removes a selected tag from its remove mark without opening the popover", async () => {
     const user = userEvent.setup();
 

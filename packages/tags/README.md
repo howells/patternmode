@@ -46,8 +46,9 @@ export function Example() {
 ```
 
 The classic layout renders the standard trigger, selected-tag display, search input, and
-option listbox for you. Selected tags scroll horizontally inside the trigger; the popover
-contains a filtering search and the option list.
+option listbox for you. Selected tags scroll horizontally by default. Use
+`<TagSelector wrap … />` to let the field grow as tags fill each row. With the
+composable layout, pass `wrap` to `TagSelector.Trigger`.
 
 ## Creating tags
 
@@ -100,11 +101,43 @@ context, and accessibility wiring live on `TagSelector.Root`; children you pass 
 `TagSelector.Empty` renders an empty message; leave `TagSelector.List` childless to fall
 back to the generated, filtered option list.
 
+## Inside a modal dialog
+
+Pass a ref to the dialog content as `portalContainer` on `TagSelector` or
+`TagSelector.Content`. This keeps search and scrolling inside the dialog's focus
+and scroll boundaries. Without a container the popup mounts under the document body.
+
+Radix Dialog handles Escape during capture. Let the picker close first by
+preventing the dialog's dismissal while focus is in the picker.
+
+```tsx
+<Dialog.Content
+  ref={dialogRef}
+  onEscapeKeyDown={(event) => {
+    if (
+      event.target instanceof Element &&
+      event.target.closest('[data-slot="tag-selector-content"]')
+    ) {
+      event.preventDefault();
+    }
+  }}
+>
+  <TagSelector
+    onChange={setValue}
+    options={options}
+    portalContainer={dialogRef}
+    value={value}
+    wrap
+  />
+</Dialog.Content>
+```
+
 ## Keyboard behavior
 
 - `Enter` / `Space` on the trigger opens the popover and focuses the search.
-- `ArrowDown` / `ArrowUp` move the active option; the active option is scrolled into
-  view and announced via `aria-activedescendant`.
+- `ArrowDown` / `ArrowUp` skip disabled options. The active option scrolls into
+  view and is announced via `aria-activedescendant`.
+- Choosing an option toggles its selection, clears the filter and keeps focus in search.
 - `Enter` selects the active option, or commits the current draft when no option is
   active. `,` also commits drafts; `separators` replaces `,` with your own keys, and Enter
   always commits. Commits are ignored while an IME composition is in progress.

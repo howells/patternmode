@@ -55,13 +55,24 @@ const tagsApi: ApiSection[] = [
   },
   {
     description:
-      "Controlled object-based tag selector with Popover content, ScrollFrame selected tags, creation, keyboard navigation, paste parsing, and Stacksheet-style parts.",
+      "Choose, create and remove tags by ID. Selected tags scroll horizontally by default.",
     name: "TagSelector",
     props: [
       {
         description: "The selected items. Selection order follows this array order.",
         name: "value",
         type: "readonly TagItem[]",
+      },
+      {
+        defaultValue: "false",
+        description: "Let selected tags wrap onto new rows as the field fills up.",
+        name: "wrap",
+        type: "boolean",
+      },
+      {
+        description: "Mount the popup inside an element, such as a dialog that traps focus.",
+        name: "portalContainer",
+        type: 'TagSelectorContentProps["portalContainer"]',
       },
       {
         description: "Called with the next selected item objects.",
@@ -110,12 +121,12 @@ const tagsApi: ApiSection[] = [
         type: "TagSelectorRootProps",
       },
       {
-        description: "Renders selected tags in a horizontal ScrollFrame by default.",
+        description: "Pass wrap to let selected tags flow onto new rows.",
         name: "TagSelector.Trigger",
         type: "TagSelectorTriggerProps",
       },
       {
-        description: "Popover-backed command surface.",
+        description: "Pass portalContainer to mount the popup within a dialog.",
         name: "TagSelector.Content",
         type: "TagSelectorContentProps",
       },
@@ -149,6 +160,7 @@ export function Example() {
       options={options}
       placeholder="Select tags"
       value={value}
+      wrap
     />
   );
 }`;

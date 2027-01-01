@@ -68,7 +68,7 @@
   }
 
   .patternmode-tag {
-    @apply gap-1.5;
+    @apply box-border gap-1.5 overflow-visible;
   }
 
   .patternmode-tag[data-size="base"] {
@@ -127,7 +127,7 @@
   }
 
   .patternmode-tag__remove {
-    @apply -mr-1 inline-flex size-4 flex-none cursor-pointer items-center justify-center rounded-[999px] p-0 text-current opacity-64;
+    @apply -my-1 -ms-1 -me-2 inline-flex size-6 flex-none cursor-pointer items-center justify-center p-0 text-current opacity-64;
     background: transparent;
     border: 0;
   }
@@ -139,7 +139,7 @@
   }
 
   .patternmode-tag__remove:focus-visible {
-    @apply outline-2 outline-offset-2 outline-[color:var(--ring,#315c4b)] outline-solid;
+    @apply outline-2 -outline-offset-4 outline-[color:var(--ring,#315c4b)] outline-solid;
   }
 
   .patternmode-tag__remove svg {
@@ -156,7 +156,7 @@
   }
 
   .patternmode-tag-selector__trigger {
-    @apply flex min-h-11 w-full cursor-pointer items-center rounded-[var(--radius,8px)] p-1.5 text-[color:var(--foreground,#1d1d1b)];
+    @apply box-border flex min-h-11 w-full cursor-pointer items-center rounded-[var(--radius,8px)] p-1.5 text-[color:var(--foreground,#1d1d1b)];
     @apply border border-solid border-[color:var(--border,#e3e1dc)];
     @apply transition-[border-color,box-shadow] duration-[140ms] ease-[ease];
     background: var(--card, #fff);
@@ -201,14 +201,6 @@
     }
   }
 
-  /* On touch the remove mark takes the chip's full height, which is the
-     largest target that fits inside it. */
-  @media (pointer: coarse) {
-    .patternmode-tag-selector__remove {
-      @apply -my-0.75 -ms-0.5 -me-2 size-6;
-    }
-  }
-
   .patternmode-tag-selector__scroll-content {
     @apply flex min-h-7 min-w-max items-center gap-1.5;
   }
@@ -217,12 +209,24 @@
     @apply inline-flex flex-none;
   }
 
+  .patternmode-tag-selector__scroll-content[data-wrap] {
+    @apply min-w-0 flex-1 flex-wrap;
+  }
+
+  .patternmode-tag-selector__scroll-content[data-wrap] .patternmode-tag-selector__selected-item {
+    @apply max-w-full min-w-0;
+  }
+
   .patternmode-tag-selector__placeholder {
-    @apply px-1 py-0 text-[0.875rem] whitespace-nowrap text-[color:var(--muted-foreground,#77756d)];
+    @apply min-w-0 overflow-hidden px-1 py-0 text-[0.875rem] text-ellipsis whitespace-nowrap text-[color:var(--muted-foreground,#77756d)];
+  }
+
+  .patternmode-tag-selector__positioner {
+    @apply z-50;
   }
 
   .patternmode-tag-selector__content {
-    @apply z-50 flex max-h-[min(18rem,var(--available-height))] max-w-[min(20rem,var(--available-width))] min-w-(--anchor-width) flex-col gap-1 overflow-hidden rounded-[var(--radius,8px)] p-1.5;
+    @apply box-border flex max-h-[min(18rem,var(--available-height))] max-w-[min(20rem,var(--available-width))] min-w-(--anchor-width) flex-col gap-1 overflow-hidden rounded-[var(--radius,8px)] p-1.5;
     @apply border border-solid border-[color:var(--border,#eeece7)];
     background: var(--card, #fff);
     box-shadow: 0 14px 34px rgb(17 24 39 / 14%);
@@ -231,7 +235,7 @@
   .patternmode-tag-selector__search {
     /* `font` resets `font-size`, so it comes before the size below. */
     font: inherit;
-    @apply min-h-9 w-full rounded-[6px] px-2.5 py-0 text-[0.875rem] text-[color:var(--foreground,#1d1d1b)];
+    @apply box-border min-h-9 w-full rounded-[6px] px-2.5 py-0 text-[0.875rem] text-[color:var(--foreground,#1d1d1b)];
     @apply border border-solid border-transparent;
     background: var(--muted, #f6f5f1);
     outline: 0;
@@ -254,7 +258,7 @@
   }
 
   .patternmode-tag-selector__list {
-    @apply flex max-h-52 flex-col gap-0.5 overflow-y-auto pt-0.5;
+    @apply flex max-h-52 flex-col gap-0.5 overflow-y-auto overscroll-contain pt-0.5;
   }
 
   .patternmode-tag-selector__option {
@@ -287,6 +291,26 @@
 
   .patternmode-tag-selector__option[aria-selected="true"] {
     @apply text-[color:var(--ring,#315c4b)];
+  }
+
+  /* A 32px chip plus 6px on each side leaves a full touch target even
+     between rows and at the edges of the horizontal scroll viewport. */
+  @media (pointer: coarse) {
+    .patternmode-tag-selector__trigger {
+      @apply py-0;
+    }
+
+    .patternmode-tag-selector__scroll-content {
+      @apply gap-y-3 py-1.5;
+    }
+
+    .patternmode-tag-selector__remove {
+      @apply -my-2.5 -ms-1 -me-2 size-11;
+    }
+
+    .patternmode-tag-selector__option {
+      @apply min-h-11;
+    }
   }
 
   .patternmode-tag-selector__option:disabled {
